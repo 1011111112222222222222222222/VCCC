@@ -32,7 +32,7 @@ public class SmtpEmailSender(IConfiguration cfg, ILogger<SmtpEmailSender> log) :
                 EnableSsl = cfg.GetValue("Smtp:EnableSsl", true),
                 DeliveryMethod = SmtpDeliveryMethod.Network,
                 UseDefaultCredentials = false,
-                Timeout = 30000
+                Timeout = 5000 // Giảm từ 30000 xuống 5000 (5 giây)
             };
             if (!string.IsNullOrWhiteSpace(user))
                 client.Credentials = new NetworkCredential(user, password);
@@ -47,7 +47,12 @@ public class SmtpEmailSender(IConfiguration cfg, ILogger<SmtpEmailSender> log) :
                 SubjectEncoding = Encoding.UTF8
             };
             msg.To.Add(to);
-            await client.SendMailAsync(msg, ct);
+
+            // Ép ngắt kết nối sau 5 giây nếu Render chặn cổng SMTP
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(5));
+
+            await client.SendMailAsync(msg, timeoutCts.Token);
             return new("sent", null);
         }
         catch (Exception ex)

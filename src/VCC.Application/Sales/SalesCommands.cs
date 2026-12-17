@@ -8,13 +8,18 @@ using VCC.Application.Content;
 using VCC.Contracts.Catalog;
 using VCC.Contracts.Sales;
 using VCC.Domain.Sales;
-
+using Microsoft.Extensions.DependencyInjection;
 namespace VCC.Application.Sales;
 
 public record PlaceOrderCommand(CreateOrderRequest Request, string? UserId) : ICommand<OrderDto>;
 
 /// <summary>Write side of Sales. Reads products from the read store, settings + e-mail through other modules' queries/commands.</summary>
-public class PlaceOrderHandler(IWriteDbContext db, IReadDbContext read, IDispatcher dispatcher, IConfiguration cfg) : ICommandHandler<PlaceOrderCommand, OrderDto>
+public class PlaceOrderHandler(
+    IWriteDbContext db,
+    IReadDbContext read,
+    IDispatcher dispatcher,
+    IConfiguration cfg,
+    IServiceScopeFactory scopeFactory) : ICommandHandler<PlaceOrderCommand, OrderDto>
 {
     public async Task<OrderDto> Handle(PlaceOrderCommand cmd, CancellationToken ct)
     {
@@ -87,18 +92,20 @@ public class PlaceOrderHandler(IWriteDbContext db, IReadDbContext read, IDispatc
         db.Orders.Add(order);
         await db.SaveChangesAsync(ct);
 
+        var emailCommands = new List<SendEmailCommand>();
+
         if (!string.IsNullOrEmpty(order.CustomerEmail))
         {
             var subject = isRetail
                 ? $"Vietcold Chain - Xác nhận đơn hàng {order.OrderNumber}"
                 : $"Vietcold Chain - Đã nhận yêu cầu báo giá {order.OrderNumber}";
-            await dispatcher.Send(new SendEmailCommand(
+            emailCommands.Add(new SendEmailCommand(
                 order.CustomerEmail,
                 subject,
                 isRetail ? "order_created" : "rfq_created",
                 isRetail ? "order.created" : "rfq.created",
                 OrderEmail.Created(order),
-                new { order.OrderNumber, order.Total, order.OrderType }), ct);
+                new { order.OrderNumber, order.Total, order.OrderType }));
         }
 
         var notificationEmail = cfg["Smtp:NotificationEmail"]?.Trim();
@@ -106,13 +113,33 @@ public class PlaceOrderHandler(IWriteDbContext db, IReadDbContext read, IDispatc
         if (!string.IsNullOrWhiteSpace(notificationEmail) &&
             !notificationEmail.Equals(order.CustomerEmail, StringComparison.OrdinalIgnoreCase))
         {
-            await dispatcher.Send(new SendEmailCommand(
+            emailCommands.Add(new SendEmailCommand(
                 notificationEmail,
                 $"[VCC] Đơn mới {order.OrderNumber} - {order.CustomerName}",
                 isRetail ? "order_notification" : "rfq_notification",
                 isRetail ? "order.notification" : "rfq.notification",
                 OrderEmail.Created(order, true),
-                new { order.OrderNumber, order.CustomerName, order.CustomerPhone, order.Total, order.OrderType }), ct);
+                new { order.OrderNumber, order.CustomerName, order.CustomerPhone, order.Total, order.OrderType }));
+        }
+
+        if (emailCommands.Count > 0)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var scope = scopeFactory.CreateScope();
+                    var scopedDispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+                    foreach (var mailCmd in emailCommands)
+                    {
+                        await scopedDispatcher.Send(mailCmd, CancellationToken.None);
+                    }
+                }
+                catch
+                {
+                    // Lỗi đã được SmtpEmailSender ghi log và lưu vào bảng email_logs
+                }
+            });
         }
 
         return OrderMapper.ToDto(order);
@@ -139,7 +166,6 @@ public class PlaceOrderHandler(IWriteDbContext db, IReadDbContext read, IDispatc
         return $"VCC-{kind}-{DateTime.Now:yyyyMMddHHmmss}";
     }
 }
-
 public record UpdateOrderCommand(string Id, UpdateOrderRequest Request) : ICommand<OrderDto>;
 
 public class UpdateOrderHandler(IWriteDbContext db, IDispatcher dispatcher) : ICommandHandler<UpdateOrderCommand, OrderDto>

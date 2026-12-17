@@ -16,7 +16,15 @@
 </head>
 <body>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
-    <script src="_framework/blazor.web.js"></script>
+    <script src="_framework/blazor.web.js" autostart="false"></script>
+    <script>
+        Blazor.start({
+            reconnectionOptions: {
+                maxRetries: 10,
+                retryIntervalMilliseconds: 1000
+            }
+        });
+    </script>
     <script src="js/vcc-product-motion.js?v=20261217-01"></script>
     <script>
         window.vccOpenCart = function () {
