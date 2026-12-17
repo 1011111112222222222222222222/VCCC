@@ -9,38 +9,45 @@
     <meta property="og:image" content="/assets/images/hero/hero_home_desktop.webp" />
     <base href="/" />
     <link rel="icon" href="favicon.ico" />
-    <link rel="stylesheet" href="css/app.css?v=20261211-02" />
-    <link rel="stylesheet" href="css/vcc.css?v=20261211-02" />
-    <link rel="stylesheet" href="css/admin.css?v=20261211-02" />
-    <link rel="stylesheet" href="css/admin-settings.css?v=20261211-02" />
+    <link rel="stylesheet" href="css/app.css?v=20261217-01" />
+    <link rel="stylesheet" href="css/vcc.css?v=20261217-01" />
+    <link rel="stylesheet" href="css/admin.css?v=20261217-01" />
     <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 </head>
 <body>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     <script src="_framework/blazor.web.js"></script>
-    <script src="js/vcc-product-motion.js?v=20261211-02"></script>
+    <script src="js/vcc-product-motion.js?v=20261217-01"></script>
     <script>
         window.vccOpenCart = function () {
             let host = document.getElementById('vcc-cart-overlay');
-            if (!host) {
-                host = document.createElement('div');
-                host.id = 'vcc-cart-overlay';
-                host.style.cssText = 'position:fixed;inset:0;z-index:2000;width:100vw;height:100vh;background:transparent;overflow:hidden;';
-
-                const frame = document.createElement('iframe');
-                frame.title = 'Giỏ hàng';
-                frame.src = '/cart?vccModal=1';
-                frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:transparent;';
-
-                host.appendChild(frame);
-                document.body.appendChild(host);
-                host.dataset.previousOverflow = document.body.style.overflow;
-                document.body.style.overflow = 'hidden';
-            } else {
-                host.style.display = 'block';
-                const frame = host.querySelector('iframe');
-                if (frame) frame.src = frame.src;
+            if (host) {
+                host.remove();
             }
+
+            host = document.createElement('div');
+            host.id = 'vcc-cart-overlay';
+            host.style.cssText = 'position:fixed;inset:0;z-index:2000;width:100vw;height:100vh;background:rgba(15,23,42,0.35);overflow:hidden;display:flex;align-items:center;justify-content:center;';
+
+            const loader = document.createElement('div');
+            loader.id = 'vcc-cart-loader';
+            loader.textContent = 'Đang tải giỏ hàng...';
+            loader.style.cssText = 'position:absolute;background:#fff;color:#0f172a;padding:12px 20px;border-radius:8px;font-family:sans-serif;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.15);pointer-events:none;';
+
+            const frame = document.createElement('iframe');
+            frame.title = 'Giỏ hàng';
+            frame.src = '/cart?vccModal=1';
+            frame.style.cssText = 'position:relative;z-index:1;width:100%;height:100%;border:0;display:block;background:transparent;';
+            frame.onload = function () {
+                const l = document.getElementById('vcc-cart-loader');
+                if (l) l.remove();
+            };
+
+            host.appendChild(loader);
+            host.appendChild(frame);
+            document.body.appendChild(host);
+            host.dataset.previousOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
         };
 
         window.addEventListener('message', function (event) {
