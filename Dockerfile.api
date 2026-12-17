@@ -1,20 +1,12 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
-COPY VCC.sln ./
-COPY VCC.Domain/VCC.Domain.csproj VCC.Domain/
-COPY VCC.Contracts/VCC.Contracts.csproj VCC.Contracts/
-COPY VCC.Application/VCC.Application.csproj VCC.Application/
-COPY VCC.Infrastructure/VCC.Infrastructure.csproj VCC.Infrastructure/
-COPY VCC.Api/VCC.Api.csproj VCC.Api/
-COPY VCC.Web/VCC.Web.csproj VCC.Web/
-RUN dotnet restore VCC.Api/VCC.Api.csproj
 COPY . .
-RUN dotnet publish VCC.Api/VCC.Api.csproj -c Release -o /app --no-restore
+RUN dotnet restore "src/VCC.Api/VCC.Api.csproj"
+RUN dotnet publish "src/VCC.Api/VCC.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
-COPY --from=build /app .
-ENV ASPNETCORE_URLS=http://+:80
-ENV ASPNETCORE_ENVIRONMENT=Production
-EXPOSE 80
+COPY --from=build /app/publish .
+ENV ASPNETCORE_URLS=http://+:8000
+EXPOSE 8000
 ENTRYPOINT ["dotnet", "VCC.Api.dll"]
