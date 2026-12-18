@@ -297,7 +297,6 @@
 
         try
         {
-            // 1. Dùng mảng byte khởi tạo sẵn dung lượng để tránh cấp phát lại RAM nhiều lần
             using var buffer = new MemoryStream((int)file.Size);
             await using (var stream = file.OpenReadStream(MaxFileSize))
             {
@@ -309,7 +308,6 @@
             StateHasChanged();
             await Task.Yield();
 
-            // 2. Đẩy việc giải nén ZIP & đọc XML sang luồng nền (Background Thread) để không khóa SignalR
             _text = await Task.Run(() => ReadDocx(buffer));
             Parse();
 
@@ -317,7 +315,6 @@
             StateHasChanged();
             await Task.Yield();
 
-            // 3. Kiểm tra trùng lặp
             await CheckAllAsync();
         }
         catch (Exception ex)
@@ -610,25 +607,55 @@
 
         var wasBusy = _busy;
         _busy = true;
-        _message = "Đang so sánh với dữ liệu hiện có...";
+        int processed = 0;
+        int total = _rows.Count;
+
+        _message = $"Đang so sánh {total} sản phẩm với dữ liệu hiện có...";
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
 
         try
         {
             if (!await LoadExistingAsync()) return;
 
-            foreach (var row in _rows)
+            // 1. Kiểm tra song song 5 dòng cùng lúc để tăng tốc độ
+            using var semaphore = new SemaphoreSlim(5);
+            var tasks = _rows.Select(async row =>
             {
-                row.ExistingId = _bySlug.TryGetValue(SlugOf(row), out var id)
-                                 || _byName.TryGetValue(row.Name.Trim(), out id) ? id : null;
-                await CheckRowAsync(row);
-            }
+                await semaphore.WaitAsync();
+                try
+                {
+                    row.ExistingId = _bySlug.TryGetValue(SlugOf(row), out var id)
+                                     || _byName.TryGetValue(row.Name.Trim(), out id) ? id : null;
+                    await CheckRowAsync(row);
+                }
+                finally
+                {
+                    semaphore.Release();
+                    var current = Interlocked.Increment(ref processed);
+                    if (current % 5 == 0 || current == total)
+                    {
+                        _message = $"Đang kiểm tra {current}/{total} sản phẩm...";
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+            });
+
+            await Task.WhenAll(tasks);
 
             _checked = true;
-            _message = $"Đọc được {_rows.Count} sản phẩm: " +
-                       $"{_rows.Count(r => r.StatusClass == "is-new")} mới, " +
-                       $"{_rows.Count(r => r.StatusClass == "is-update")} cần cập nhật, " +
-                       $"{_rows.Count(r => r.StatusClass == "is-dup")} trùng, " +
-                       $"{_rows.Count(r => r.StatusClass == "is-error")} lỗi.";
+
+            // 2. Tự động lưu ngay lập tức nếu có sản phẩm mới hoặc cần cập nhật
+            if (_rows.Any(r => !r.DuplicateInFile && (r.StatusClass == "is-new" || r.StatusClass == "is-update")))
+            {
+                await Import();
+            }
+            else
+            {
+                _message = $"Đọc được {_rows.Count} sản phẩm: " +
+                           $"{_rows.Count(r => r.StatusClass == "is-dup")} trùng, " +
+                           $"{_rows.Count(r => r.StatusClass == "is-error")} lỗi (không có sản phẩm mới để lưu).";
+            }
         }
         catch (Exception ex)
         {
@@ -637,6 +664,7 @@
         finally
         {
             _busy = wasBusy;
+            await InvokeAsync(StateHasChanged);
         }
     }
 

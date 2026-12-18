@@ -1,0 +1,100 @@
+﻿@page "/admin/analytics"
+@using VCC.Web.Modules.Communication
+@using static VCC.Web.Modules.Communication.CommunicationApi
+@inject CommunicationApi CommApi
+@inject AuthSession Session
+
+<div class="admin-analytics" style="padding: 20px; max-width: 1100px; margin: auto;">
+    <h2>📊 Thống kê lượt truy cập hàng ngày</h2>
+    <table class="table" style="width:100%; border-collapse: collapse; margin-bottom: 30px; background:#fff;">
+        <thead>
+            <tr style="background:#f1f5f9; text-align:left;">
+                <th style="padding:10px; border:1px solid #e2e8f0;">Ngày</th>
+                <th style="padding:10px; border:1px solid #e2e8f0;">Tổng lượt truy cập (Page Views)</th>
+                <th style="padding:10px; border:1px solid #e2e8f0;">Khách duy nhất (Unique Visitors)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in _stats)
+            {
+                <tr>
+                    <td style="padding:10px; border:1px solid #e2e8f0;"><strong>@s.Date.ToString("dd/MM/yyyy")</strong></td>
+                    <td style="padding:10px; border:1px solid #e2e8f0;">@s.TotalViews</td>
+                    <td style="padding:10px; border:1px solid #e2e8f0;">@s.UniqueVisitors</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h2>💬 Tin nhắn tư vấn khách hàng</h2>
+    <div style="display:grid; grid-template-columns: 300px 1fr; gap: 16px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; min-height: 360px;">
+        <div style="border-right:1px solid #e2e8f0; overflow-y:auto;">
+            @foreach (var ses in _sessions)
+            {
+                <div @onclick="() => SelectSession(ses.SessionId)"
+                     style="padding:12px; border-bottom:1px solid #f1f5f9; cursor:pointer; background:@(_selectedId == ses.SessionId ? "#eff6ff" : "#fff")">
+                    <div style="display:flex; justify-content:space-between;">
+                        <strong>@(string.IsNullOrEmpty(ses.CustomerPhone) ? ses.CustomerName : ses.CustomerPhone)</strong>
+                        @if (ses.UnreadCount > 0)
+                        {
+                            <span style="background:#ef4444; color:#fff; border-radius:99px; padding:1px 7px; font-size:11px;">@ses.UnreadCount</span>
+                        }
+                    </div>
+                    <small style="color:#64748b; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@ses.LastMessage</small>
+                </div>
+            }
+        </div>
+
+        <div style="display:flex; flex-direction:column; padding:12px;">
+            <div style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                @foreach (var m in _chatMsgs)
+                {
+                    <div style="align-self:@(m.Sender == "Admin" ? "flex-end" : "flex-start"); background:@(m.Sender == "Admin" ? "#0f4c81" : "#f1f5f9"); color:@(m.Sender == "Admin" ? "#fff" : "#0f172a"); padding:8px 12px; border-radius:10px; max-width:75%;">
+                        <div>@m.Message</div>
+                        <small style="opacity:.7; font-size:10px;">@m.CreatedAt.AddHours(7).ToString("HH:mm dd/MM")</small>
+                    </div>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(_selectedId))
+            {
+                <form @onsubmit="Reply" style="display:flex; gap:8px;">
+                    <input @bind="_replyText" placeholder="Nhập nội dung trả lời khách..." style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:8px;" />
+                    <button type="submit" style="background:#0f4c81; color:#fff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer;">Gửi</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<DailyStatDto> _stats = new();
+    private List<ChatSessionDto> _sessions = new();
+    private List<ChatMsgDto> _chatMsgs = new();
+    private string _selectedId = "";
+    private string _replyText = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r1 = await CommApi.DailyStatsAsync(14);
+        if (r1.Ok && r1.Data is not null) _stats = r1.Data;
+
+        var r2 = await CommApi.ChatSessionsAsync();
+        if (r2.Ok && r2.Data is not null) _sessions = r2.Data;
+    }
+
+    private async Task SelectSession(string sid)
+    {
+        _selectedId = sid;
+        var res = await CommApi.ChatMessagesAsync(sid);
+        if (res.Ok && res.Data is not null) _chatMsgs = res.Data;
+    }
+
+    private async Task Reply()
+    {
+        if (string.IsNullOrWhiteSpace(_replyText) || string.IsNullOrEmpty(_selectedId)) return;
+        var text = _replyText.Trim();
+        _replyText = "";
+        await CommApi.SendChatAsync(_selectedId, "Admin", text);
+        _chatMsgs.Add(new ChatMsgDto { Sender = "Admin", Message = text, CreatedAt = DateTime.UtcNow });
+    }
+}

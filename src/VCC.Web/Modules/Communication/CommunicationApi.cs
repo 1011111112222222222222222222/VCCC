@@ -1,3 +1,4 @@
+using VCC.Api.Controllers;
 using VCC.Contracts.Common;
 using VCC.Contracts.Communication;
 using VCC.Web.Services;
@@ -13,4 +14,43 @@ public class CommunicationApi(HttpClient http, AuthSession session) : ApiClientB
         SendAsync<object>(HttpMethod.Patch, $"api/communication/messages/{Uri.EscapeDataString(id)}/status", new UpdateMessageStatusRequest { Status = status });
     public Task<ApiResult<PagedResult<EmailLogDto>>> EmailLogsAsync(string? status, string? eventType, int page, int pageSize) =>
         GetAsync<PagedResult<EmailLogDto>>("api/communication/email-logs" + Qs(("status", status), ("eventType", eventType), ("page", page), ("pageSize", pageSize)));
+    public Task<ApiResult<object>> TrackVisitAsync(string visitorId, string path) =>
+        PostAsync<object>("api/analytics/track", new { VisitorId = visitorId, Path = path });
+
+    public Task<ApiResult<List<DailyStatDto>>> DailyStatsAsync(int days = 14) =>
+        GetAsync<List<DailyStatDto>>($"api/analytics/daily?days={days}");
+
+    public Task<ApiResult<object>> SendChatAsync(string sessionId, string sender, string message, string? name = null, string? phone = null) =>
+        PostAsync<object>("api/analytics/chat/send", new { SessionId = sessionId, Sender = sender, Message = message, CustomerName = name, CustomerPhone = phone });
+
+    public Task<ApiResult<List<ChatSessionDto>>> ChatSessionsAsync() =>
+        GetAsync<List<ChatSessionDto>>("api/analytics/chat/sessions");
+
+    public Task<ApiResult<List<ChatMsgDto>>> ChatMessagesAsync(string sessionId) =>
+        GetAsync<List<ChatMsgDto>>($"api/analytics/chat/{Uri.EscapeDataString(sessionId)}");
+    public class DailyStatDto
+    {
+        public DateTime Date { get; set; }
+        public int TotalViews { get; set; }
+        public int UniqueVisitors { get; set; }
+    }
+
+    public class ChatSessionDto
+    {
+        public string SessionId { get; set; } = "";
+        public string CustomerName { get; set; } = "";
+        public string CustomerPhone { get; set; } = "";
+        public string LastMessage { get; set; } = "";
+        public DateTime LastTime { get; set; }
+        public int UnreadCount { get; set; }
+    }
+
+    public class ChatMsgDto
+    {
+        public string Sender { get; set; } = "";
+        public string Message { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+    }
+
+
 }
