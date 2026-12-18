@@ -93,10 +93,13 @@ public static class DependencyInjection
         s.AddSingleton<ITokenService, JwtTokenService>();
 
         // =====================================================
-        // 8. EMAIL SERVICE
+        // 8. EMAIL SERVICE - RESEND
         // =====================================================
-        s.AddSingleton<IEmailSender, SmtpEmailSender>();
-
+        s.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
+        {
+            client.BaseAddress = new Uri("https://api.resend.com/");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
         // =====================================================
         // 9. IDENTITY SEEDER
         // =====================================================
