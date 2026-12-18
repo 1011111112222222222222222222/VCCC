@@ -16,12 +16,17 @@ builder.Services.AddResponseCompression(opts =>
     opts.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
         new[] { "application/octet-stream" });
 });
-
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents(options =>
     {
         options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromMinutes(3);
+    })
+    .AddHubOptions(options =>
+    {
+        options.MaximumReceiveMessageSize = 20 * 1024 * 1024; // 20MB
+        options.ClientTimeoutInterval = TimeSpan.FromMinutes(2);
     });
+
 
 builder.Services.AddScoped(typeof(AuthSession));
 builder.Services.AddScoped(typeof(UiState));

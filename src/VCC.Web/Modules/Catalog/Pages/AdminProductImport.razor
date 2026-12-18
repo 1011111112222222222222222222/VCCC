@@ -291,19 +291,33 @@
         }
 
         _busy = true;
-        _message = "Đang đọc file...";
+        _message = "Đang tải file lên server...";
+        StateHasChanged();
+        await Task.Yield();
 
         try
         {
-            using var buffer = new MemoryStream();
+            // 1. Dùng mảng byte khởi tạo sẵn dung lượng để tránh cấp phát lại RAM nhiều lần
+            using var buffer = new MemoryStream((int)file.Size);
             await using (var stream = file.OpenReadStream(MaxFileSize))
             {
                 await stream.CopyToAsync(buffer);
             }
             buffer.Position = 0;
 
-            _text = ReadDocx(buffer);
+            _message = "Đang phân tích nội dung file Word...";
+            StateHasChanged();
+            await Task.Yield();
+
+            // 2. Đẩy việc giải nén ZIP & đọc XML sang luồng nền (Background Thread) để không khóa SignalR
+            _text = await Task.Run(() => ReadDocx(buffer));
             Parse();
+
+            _message = $"Đang kiểm tra dữ liệu ({_rows.Count} dòng)...";
+            StateHasChanged();
+            await Task.Yield();
+
+            // 3. Kiểm tra trùng lặp
             await CheckAllAsync();
         }
         catch (Exception ex)
@@ -313,6 +327,7 @@
         finally
         {
             _busy = false;
+            StateHasChanged();
         }
     }
 
@@ -773,21 +788,30 @@
     {
         _busy = true;
         int added = 0, updated = 0, duplicate = 0, failed = 0;
+        int processed = 0;
+        int total = _rows.Count;
+
+        _message = $"Đang chuẩn bị lưu {total} sản phẩm...";
+        StateHasChanged();
+        await Task.Yield();
 
         try
         {
-            // Tải lại để không tạo trùng nếu người khác vừa thêm
+            // 1. Tải lại danh sách hiện có 1 lần duy nhất
             if (!await LoadExistingAsync()) return;
 
-            foreach (var row in _rows)
+            // 2. Xử lý song song tối đa 5 request cùng lúc để tăng tốc nhưng không làm quá tải Somee DB
+            using var semaphore = new SemaphoreSlim(5);
+            var tasks = _rows.Select(async row =>
             {
+                await semaphore.WaitAsync();
                 try
                 {
                     if (row.DuplicateInFile)
                     {
                         row.Set("Bỏ qua (trùng trong file)", "is-dup");
-                        duplicate++;
-                        continue;
+                        Interlocked.Increment(ref duplicate);
+                        return;
                     }
 
                     var slug = SlugOf(row);
@@ -798,8 +822,8 @@
                         if (!full.Ok || full.Data is not { } p)
                         {
                             row.Set("Lỗi: " + (full.Error ?? "Không tải được sản phẩm."), "is-error");
-                            failed++;
-                            continue;
+                            Interlocked.Increment(ref failed);
+                            return;
                         }
 
                         row.ExistingId = id;
@@ -808,12 +832,12 @@
                         if (error is not null)
                         {
                             row.Set("Lỗi: " + error, "is-error");
-                            failed++;
+                            Interlocked.Increment(ref failed);
                         }
                         else if (changes.Count == 0)
                         {
                             row.Set("Trùng dữ liệu, không đổi gì", "is-dup");
-                            duplicate++;
+                            Interlocked.Increment(ref duplicate);
                         }
                         else
                         {
@@ -821,12 +845,12 @@
                             if (saved.Ok)
                             {
                                 row.Set("Đã cập nhật: " + string.Join(", ", changes), "is-update");
-                                updated++;
+                                Interlocked.Increment(ref updated);
                             }
                             else
                             {
                                 row.Set("Lỗi: " + saved.Error, "is-error");
-                                failed++;
+                                Interlocked.Increment(ref failed);
                             }
                         }
                     }
@@ -836,27 +860,37 @@
                         if (result.Ok)
                         {
                             row.Set("Đã thêm", "is-new");
-                            added++;
+                            Interlocked.Increment(ref added);
                         }
                         else
                         {
                             row.Set("Lỗi: " + result.Error, "is-error");
-                            failed++;
+                            Interlocked.Increment(ref failed);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
                     row.Set("Lỗi: " + ex.Message, "is-error");
-                    failed++;
+                    Interlocked.Increment(ref failed);
                 }
+                finally
+                {
+                    semaphore.Release();
+                    var current = Interlocked.Increment(ref processed);
+                    // Chỉ cập nhật giao diện mỗi 5 dòng để tránh nghẽn SignalR
+                    if (current % 5 == 0 || current == total)
+                    {
+                        _message = $"Đang xử lý {current}/{total} sản phẩm...";
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+            });
 
-                StateHasChanged();
-            }
+            await Task.WhenAll(tasks);
 
             _message = $"Xong: thêm {added}, cập nhật {updated}, trùng {duplicate}, lỗi {failed}.";
 
-            // Báo cho trang khách tự tải lại
             if (added + updated > 0)
             {
                 try { await Site.EnsureAsync(force: true); } catch { }
@@ -870,6 +904,7 @@
         finally
         {
             _busy = false;
+            await InvokeAsync(StateHasChanged);
         }
     }
 
