@@ -432,15 +432,24 @@
     // Mã các nhóm còn sản phẩm đang hiển thị (null = chưa tải được)
     private HashSet<string>? _activeCats;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Session.Changed += Refresh; Ui.Changed += Refresh; Cart.Changed += Refresh; Site.Changed += Refresh;
         SyncBus.CatalogChanged += OnCatalogChanged;
-        await Site.EnsureAsync();
-        await LoadCatsAsync();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender) { if (firstRender) { await Session.InitAsync(); await Cart.InitAsync(); } }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Session.InitAsync();
+            await Cart.InitAsync();
+            await Site.EnsureAsync();
+            await LoadCatsAsync();
+            StateHasChanged();
+        }
+    }
+
     private void Refresh() => InvokeAsync(StateHasChanged);
     private void ToggleMenu() => _menuOpen = !_menuOpen;
     private void CloseMenu() => _menuOpen = false;

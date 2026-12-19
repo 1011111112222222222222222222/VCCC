@@ -2,80 +2,82 @@
 @using static VCC.Web.Modules.Communication.CommunicationApi
 @inject CommunicationApi CommApi
 @inject UiState Ui
-@inject IJSRuntime JS
 @inject NavigationManager Nav
 
-<div class="vcc-chat-box @(IsOpen ? "open" : "")">
-    @if (!IsOpen)
-    {
-        <button class="vcc-chat-trigger" type="button" @onclick="() => IsOpen = true">
-            💬 <span>@Ui.T("Tư vấn trực tuyến", "Live Support")</span>
-            @if (_hasUnreadBot)
-            {
-                <b class="badge">1</b>
-            }
-        </button>
-    }
-    else
-    {
-        <div class="vcc-chat-window">
-            <div class="vcc-chat-head">
-                <div>
-                    <strong>@Ui.T("Linh - Tư vấn viên VCC", "Linh - VCC Support")</strong>
-                    <small>● @Ui.T("Đang trực tuyến", "Online")</small>
-                </div>
-                <button type="button" @onclick="() => IsOpen = false">×</button>
-            </div>
-
-            <div class="vcc-chat-body">
-                @foreach (var m in _messages)
+@if (!IsAdminPage)
+{
+    <div class="vcc-chat-box @(IsOpen ? "open" : "")">
+        @if (!IsOpen)
+        {
+            <button class="vcc-chat-trigger" type="button" @onclick="OpenChat">
+                💬 <span>@Ui.T("Tư vấn trực tuyến", "Live Support")</span>
+                @if (_hasUnreadBot)
                 {
-                    <div class="msg @(m.Sender == "Customer" ? "me" : "bot")">
-                        <div class="bubble">@m.Message</div>
-                    </div>
+                    <b class="badge">1</b>
                 }
+            </button>
+        }
+        else
+        {
+            <div class="vcc-chat-window">
+                <div class="vcc-chat-head">
+                    <div>
+                        <strong>@Ui.T("Linh - Tư vấn viên VCC", "Linh - VCC Support")</strong>
+                        <small>● @Ui.T("Đang trực tuyến", "Online")</small>
+                    </div>
+                    <button type="button" @onclick="CloseChat">×</button>
+                </div>
 
-                @if (_isTyping)
-                {
-                    <div class="msg bot">
-                        <div class="bubble" style="color:#64748b; font-style:italic;">
-                            @Ui.T("Linh đang soạn tin...", "Linh is typing...")
+                <div class="vcc-chat-body">
+                    @foreach (var m in _messages)
+                    {
+                        <div class="msg @(m.Sender == "Customer" ? "me" : "bot")">
+                            <div class="bubble">@m.Message</div>
                         </div>
-                    </div>
-                }
+                    }
 
-                @if (_messages.Count <= 1)
-                {
-                    <div class="quick-replies">
-                        <button type="button" @onclick='() => QuickAsk("Tôi cần báo giá sản phẩm bán lẻ")'>💰 Báo giá bán lẻ</button>
-                        <button type="button" @onclick='() => QuickAsk("Tôi muốn nhập sỉ / OEM xuất khẩu")'>📦 Tư vấn nhập sỉ / OEM</button>
-                        <button type="button" @onclick='() => QuickAsk("Chính sách giao hàng như thế nào?")'>🚚 Chính sách giao hàng</button>
-                    </div>
-                }
-            </div>
+                    @if (_isTyping)
+                    {
+                        <div class="msg bot">
+                            <div class="bubble" style="color:#64748b; font-style:italic;">
+                                @Ui.T("Linh đang soạn tin...", "Linh is typing...")
+                            </div>
+                        </div>
+                    }
 
-            @if (string.IsNullOrEmpty(_phone))
-            {
-                <div class="vcc-chat-phone">
-                    <input @bind="_phoneInput" placeholder="@Ui.T("Nhập SĐT/Zalo để nhận báo giá...", "Phone/Zalo for quick reply...")" />
-                    <button type="button" @onclick="SavePhone">OK</button>
+                    @if (_messages.Count == 1 && !_isTyping)
+                    {
+                        <div class="quick-replies">
+                            <button type="button" @onclick='() => QuickAsk("Tôi cần báo giá sản phẩm bán lẻ")'>💰 Báo giá bán lẻ</button>
+                            <button type="button" @onclick='() => QuickAsk("Tôi muốn nhập sỉ / OEM xuất khẩu")'>📦 Tư vấn nhập sỉ / OEM</button>
+                            <button type="button" @onclick='() => QuickAsk("Chính sách giao hàng như thế nào?")'>🚚 Chính sách giao hàng</button>
+                        </div>
+                    }
                 </div>
-            }
 
-            <form class="vcc-chat-foot" @onsubmit="SendText">
-                <input @bind="_input" placeholder="@Ui.T("Nhập câu hỏi của bạn...", "Type your message...")" />
-                <button type="submit">➤</button>
-            </form>
-        </div>
-    }
-</div>
+                @if (string.IsNullOrEmpty(_phone))
+                {
+                    <div class="vcc-chat-phone">
+                        <input @bind="_phoneInput" placeholder="@Ui.T("Nhập SĐT/Zalo để nhận báo giá...", "Phone/Zalo for quick reply...")" />
+                        <button type="button" @onclick="SavePhone">OK</button>
+                    </div>
+                }
+
+                <form class="vcc-chat-foot" @onsubmit="SendText">
+                    <input @bind="_input" placeholder="@Ui.T("Nhập câu hỏi của bạn...", "Type your message...")" />
+                    <button type="submit">➤</button>
+                </form>
+            </div>
+        }
+    </div>
+}
 
 <style>
     .vcc-chat-box {
         position: fixed;
         right: 18px;
         bottom: 82px;
-        z-index: 990;
+        z-index: 9999;
         font-family: system-ui, sans-serif;
     }
 
@@ -241,58 +243,58 @@
 </style>
 
 @code {
-    private bool IsOpen;
-    private bool _hasUnreadBot;
-    private bool _isTyping;
-    private string _sessionId = "";
+    private bool IsOpen = true;
+    private bool _hasUnreadBot = true;
+    private bool _isTyping = true;
+    private string _sessionId = Guid.NewGuid().ToString("N");
     private string _input = "";
     private string _phone = "";
     private string _phoneInput = "";
     private List<ChatMsgDto> _messages = new();
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private bool IsAdminPage => new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
     {
-        if (!firstRender) return;
-
-        var visitorId = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
-        if (string.IsNullOrEmpty(visitorId))
+        if (IsAdminPage)
         {
-            visitorId = Guid.NewGuid().ToString("N");
-            await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", visitorId);
-        }
-        var path = new Uri(Nav.Uri).AbsolutePath;
-        if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
-        {
-            _ = CommApi.TrackVisitAsync(visitorId, path);
+            IsOpen = false;
+            return;
         }
 
-        _sessionId = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_chat_sid") ?? "";
-        if (string.IsNullOrEmpty(_sessionId))
-        {
-            _sessionId = Guid.NewGuid().ToString("N");
-            await JS.InvokeVoidAsync("localStorage.setItem", "vcc_chat_sid", _sessionId);
-        }
+        // Vừa vào web: mở sẵn khung chat và hiện trạng thái "Linh đang soạn tin..."
+        IsOpen = true;
+        _isTyping = true;
 
-        var old = await CommApi.ChatMessagesAsync(_sessionId);
-        if (old.Ok && old.Data is { Count: > 0 })
+        // Tạo hiệu ứng tư vấn viên đang gõ trong 1 giây rồi tự động gửi tin nhắn hỏi khách
+        await Task.Delay(1000);
+
+        var greeting = Ui.T(
+            "Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị đang tìm hiểu dòng nông sản sấy thăng hoa, cấp đông IQF hay cần báo giá sỉ/lẻ ạ?",
+            "Hello! I'm Linh from Vietcold Chain. Are you looking for freeze-dried fruits, IQF frozen products, or wholesale/retail quotes?");
+
+        _isTyping = false;
+        _messages.Add(new ChatMsgDto
         {
-            _messages = old.Data;
-            await InvokeAsync(StateHasChanged);
-        }
-        else
-        {
-            if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
-            {
-                await Task.Delay(3000);
-                var greeting = Ui.T(
-                    "Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị đang tìm hiểu dòng nông sản sấy thăng hoa, cấp đông IQF hay cần báo giá sỉ/lẻ ạ?",
-                    "Hello! I'm Linh from Vietcold Chain. Are you looking for freeze-dried fruits, IQF frozen products, or wholesale/retail quotes?");
-                _messages.Add(new ChatMsgDto { Sender = "Bot", Message = greeting, CreatedAt = DateTime.UtcNow });
-                IsOpen = true;
-                _hasUnreadBot = true;
-                await InvokeAsync(StateHasChanged);
-            }
-        }
+            Sender = "Bot",
+            Message = greeting,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        // Lưu tin nhắn tự động chào này vào phiên chat trên API
+        _ = CommApi.SendChatAsync(_sessionId, "Bot", greeting);
+    }
+
+    private void OpenChat()
+    {
+        IsOpen = true;
+        _hasUnreadBot = false;
+    }
+
+    private void CloseChat()
+    {
+        IsOpen = false;
+        _hasUnreadBot = false;
     }
 
     private async Task QuickAsk(string text)
