@@ -9,7 +9,8 @@
 @inject IJSRuntime JS
 @inject CatalogApi Api
 @inject CatalogSyncBus SyncBus
-
+@inject CommunicationApi CommApi
+@inject NavigationManager Nav
 <header class="vcc-header">
     <div class="vcc-header-inner">
         <a class="vcc-logo" href="/" aria-label="Vietcold Chain"><img src="/assets/images/branding/logo_vcc_header.webp" alt="Vietcold Chain (VCC)" /></a>
@@ -331,7 +332,6 @@
             max-height: 30px !important;
             max-width: 180px !important;
             object-fit: contain !important;
-            image-rendering: -webkit-optimize-contrast;
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -446,11 +446,27 @@
             await Cart.InitAsync();
             await Site.EnsureAsync();
             await LoadCatsAsync();
+
+            // Ghi nhận lượt truy cập của người dùng (bỏ qua các trang /admin)
+            var path = new Uri(Nav.Uri).AbsolutePath;
+            if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
+            {
+                var vid = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
+                if (string.IsNullOrEmpty(vid))
+                {
+                    vid = Guid.NewGuid().ToString("N");
+                    await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", vid);
+                }
+                _ = CommApi.TrackVisitAsync(vid, path);
+            }
+
             StateHasChanged();
         }
     }
 
-    private void Refresh() => InvokeAsync(StateHasChanged);
+    // Được gọi khi Session/Ui/Cart/Site thay đổi -> vẽ lại layout (an toàn với thread khác)
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
     private void ToggleMenu() => _menuOpen = !_menuOpen;
     private void CloseMenu() => _menuOpen = false;
     private void OpenCart(MouseEventArgs args) => Cart.Open();

@@ -1,100 +1,351 @@
 ﻿@page "/admin/analytics"
+@implements IDisposable
 @using VCC.Web.Modules.Communication
 @using static VCC.Web.Modules.Communication.CommunicationApi
 @inject CommunicationApi CommApi
 @inject AuthSession Session
+@inject NavigationManager Nav
 
-<div class="admin-analytics" style="padding: 20px; max-width: 1100px; margin: auto;">
-    <h2>📊 Thống kê lượt truy cập hàng ngày</h2>
-    <table class="table" style="width:100%; border-collapse: collapse; margin-bottom: 30px; background:#fff;">
-        <thead>
-            <tr style="background:#f1f5f9; text-align:left;">
-                <th style="padding:10px; border:1px solid #e2e8f0;">Ngày</th>
-                <th style="padding:10px; border:1px solid #e2e8f0;">Tổng lượt truy cập (Page Views)</th>
-                <th style="padding:10px; border:1px solid #e2e8f0;">Khách duy nhất (Unique Visitors)</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var s in _stats)
-            {
-                <tr>
-                    <td style="padding:10px; border:1px solid #e2e8f0;"><strong>@s.Date.ToString("dd/MM/yyyy")</strong></td>
-                    <td style="padding:10px; border:1px solid #e2e8f0;">@s.TotalViews</td>
-                    <td style="padding:10px; border:1px solid #e2e8f0;">@s.UniqueVisitors</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
-    <h2>💬 Tin nhắn tư vấn khách hàng</h2>
-    <div style="display:grid; grid-template-columns: 300px 1fr; gap: 16px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; min-height: 360px;">
-        <div style="border-right:1px solid #e2e8f0; overflow-y:auto;">
-            @foreach (var ses in _sessions)
-            {
-                <div @onclick="() => SelectSession(ses.SessionId)"
-                     style="padding:12px; border-bottom:1px solid #f1f5f9; cursor:pointer; background:@(_selectedId == ses.SessionId ? "#eff6ff" : "#fff")">
-                    <div style="display:flex; justify-content:space-between;">
-                        <strong>@(string.IsNullOrEmpty(ses.CustomerPhone) ? ses.CustomerName : ses.CustomerPhone)</strong>
-                        @if (ses.UnreadCount > 0)
-                        {
-                            <span style="background:#ef4444; color:#fff; border-radius:99px; padding:1px 7px; font-size:11px;">@ses.UnreadCount</span>
-                        }
-                    </div>
-                    <small style="color:#64748b; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@ses.LastMessage</small>
-                </div>
-            }
+<div class="vcc-analytics-wrap">
+    <div class="analytics-header">
+        <div>
+            <h1>📊 Thống kê lưu lượng truy cập Website</h1>
+            <p>Theo dõi lượt xem trang (Page Views) và lượng khách truy cập thực tế (Unique Visitors)</p>
         </div>
-
-        <div style="display:flex; flex-direction:column; padding:12px;">
-            <div style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
-                @foreach (var m in _chatMsgs)
-                {
-                    <div style="align-self:@(m.Sender == "Admin" ? "flex-end" : "flex-start"); background:@(m.Sender == "Admin" ? "#0f4c81" : "#f1f5f9"); color:@(m.Sender == "Admin" ? "#fff" : "#0f172a"); padding:8px 12px; border-radius:10px; max-width:75%;">
-                        <div>@m.Message</div>
-                        <small style="opacity:.7; font-size:10px;">@m.CreatedAt.AddHours(7).ToString("HH:mm dd/MM")</small>
-                    </div>
-                }
-            </div>
-            @if (!string.IsNullOrEmpty(_selectedId))
-            {
-                <form @onsubmit="Reply" style="display:flex; gap:8px;">
-                    <input @bind="_replyText" placeholder="Nhập nội dung trả lời khách..." style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:8px;" />
-                    <button type="submit" style="background:#0f4c81; color:#fff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer;">Gửi</button>
-                </form>
-            }
+        <div class="header-actions">
+            <select @bind="_days" @bind:after="LoadStatsAsync" class="days-select">
+                <option value="7">7 ngày gần nhất</option>
+                <option value="14">14 ngày gần nhất</option>
+                <option value="30">30 ngày gần nhất</option>
+            </select>
+            <button type="button" class="btn-refresh" @onclick="LoadStatsAsync">↻ Làm mới</button>
+            <a href="/admin" class="btn-back">← Quản trị</a>
         </div>
+    </div>
+
+    @* 4 Thẻ chỉ số tổng quan *@
+    <div class="kpi-grid">
+        <div class="kpi-card primary">
+            <span class="kpi-label">Lượt xem hôm nay</span>
+            <strong class="kpi-val">@TodayStat.TotalViews.ToString("N0")</strong>
+            <small>Tính theo giờ Việt Nam (GMT+7)</small>
+        </div>
+        <div class="kpi-card success">
+            <span class="kpi-label">Khách duy nhất hôm nay</span>
+            <strong class="kpi-val">@TodayStat.UniqueVisitors.ToString("N0")</strong>
+            <small>Thiết bị / trình duyệt khác nhau</small>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Tổng lượt xem (@_days ngày)</span>
+            <strong class="kpi-val">@_stats.Sum(x => x.TotalViews).ToString("N0")</strong>
+            <small>Trung bình @AvgViews.ToString("N0") lượt/ngày</small>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Tổng khách truy cập (@_days ngày)</span>
+            <strong class="kpi-val">@_stats.Sum(x => x.UniqueVisitors).ToString("N0")</strong>
+            <small>Tỷ lệ @(AvgPagesPerUser.ToString("0.0")) trang/khách</small>
+        </div>
+    </div>
+
+    @* Bảng thống kê chi tiết từng ngày kèm thanh trực quan *@
+    <div class="table-card">
+        @if (_loading)
+        {
+            <div class="empty-state">Đang tải dữ liệu thống kê...</div>
+        }
+        else if (_stats.Count == 0)
+        {
+            <div class="empty-state">Chưa có dữ liệu truy cập trong khoảng thời gian này.</div>
+        }
+        else
+        {
+            var maxViews = Math.Max(1, _stats.Max(x => x.TotalViews));
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Ngày</th>
+                        <th>Khách duy nhất (Unique)</th>
+                        <th>Tổng lượt xem (Page Views)</th>
+                        <th style="width: 35%;">Biểu đồ lưu lượng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in _stats)
+                    {
+                        var isToday = s.Date.Date == DateTime.UtcNow.AddHours(7).Date;
+                        var percent = (int)Math.Round((double)s.TotalViews / maxViews * 100);
+                        <tr class="@(isToday ? "today-row" : "")">
+                            <td>
+                                <strong>@s.Date.ToString("dd/MM/yyyy")</strong>
+                                @if (isToday)
+                                {
+                                    <span class="today-badge">Hôm nay</span>
+                                }
+                            </td>
+                            <td><b>@s.UniqueVisitors.ToString("N0")</b> khách</td>
+                            <td><b>@s.TotalViews.ToString("N0")</b> lượt</td>
+                            <td>
+                                <div class="bar-bg">
+                                    <div class="bar-fill" style="width:@(percent)%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </div>
 </div>
 
+<style>
+    .vcc-analytics-wrap {
+        max-width: 1180px;
+        margin: 20px auto;
+        padding: 0 16px;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: #1e293b;
+    }
+
+    .analytics-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+        .analytics-header h1 {
+            margin: 0 0 4px;
+            font-size: 22px;
+            color: #0f172a;
+        }
+
+        .analytics-header p {
+            margin: 0;
+            font-size: 13.5px;
+            color: #64748b;
+        }
+
+    .header-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .days-select {
+        padding: 8px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 13.5px;
+        background: #fff;
+    }
+
+    .btn-refresh {
+        background: #0f4c81;
+        color: #fff;
+        border: none;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-back {
+        background: #f1f5f9;
+        color: #334155;
+        text-decoration: none;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 13.5px;
+        font-weight: 500;
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .kpi-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+        .kpi-card.primary {
+            border-top: 4px solid #0f4c81;
+        }
+
+        .kpi-card.success {
+            border-top: 4px solid #10b981;
+        }
+
+    .kpi-label {
+        font-size: 13px;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .kpi-val {
+        font-size: 26px;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+
+    .kpi-card small {
+        font-size: 12px;
+        color: #94a3b8;
+    }
+
+    .table-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .stats-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .stats-table th {
+            background: #f8fafc;
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .stats-table td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+    .today-row {
+        background: #f0f9ff;
+    }
+
+    .today-badge {
+        background: #0284c7;
+        color: #fff;
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 99px;
+        margin-left: 6px;
+    }
+
+    .bar-bg {
+        width: 100%;
+        height: 10px;
+        background: #e2e8f0;
+        border-radius: 99px;
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #0f4c81, #38bdf8);
+        border-radius: 99px;
+        transition: width .3s ease;
+    }
+
+    .empty-state {
+        padding: 36px;
+        text-align: center;
+        color: #64748b;
+    }
+
+    @@media (max-width: 900px) {
+        .kpi-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 520px) {
+        .kpi-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
 @code {
     private List<DailyStatDto> _stats = new();
-    private List<ChatSessionDto> _sessions = new();
-    private List<ChatMsgDto> _chatMsgs = new();
-    private string _selectedId = "";
-    private string _replyText = "";
+    private int _days = 14;
+    private bool _loading = true;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
 
-    protected override async Task OnInitializedAsync()
+    private DailyStatDto TodayStat => _stats.FirstOrDefault(x => x.Date.Date == DateTime.UtcNow.AddHours(7).Date) ?? new DailyStatDto();
+    private double AvgViews => _stats.Count > 0 ? _stats.Average(x => x.TotalViews) : 0;
+    private double AvgPagesPerUser => _stats.Sum(x => x.UniqueVisitors) > 0
+        ? (double)_stats.Sum(x => x.TotalViews) / _stats.Sum(x => x.UniqueVisitors)
+        : 0;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var r1 = await CommApi.DailyStatsAsync(14);
-        if (r1.Ok && r1.Data is not null) _stats = r1.Data;
+        if (!firstRender) return;
+        await Session.InitAsync();
+        if (!Session.IsStaff)
+        {
+            Nav.NavigateTo("/account");
+            return;
+        }
 
-        var r2 = await CommApi.ChatSessionsAsync();
-        if (r2.Ok && r2.Data is not null) _sessions = r2.Data;
+        await LoadStatsAsync();
+        StartAutoRefresh();
     }
 
-    private async Task SelectSession(string sid)
+    private async Task LoadStatsAsync()
     {
-        _selectedId = sid;
-        var res = await CommApi.ChatMessagesAsync(sid);
-        if (res.Ok && res.Data is not null) _chatMsgs = res.Data;
+        _loading = true;
+        StateHasChanged();
+
+        var res = await CommApi.DailyStatsAsync(_days);
+        if (res.Ok && res.Data is not null)
+        {
+            _stats = res.Data;
+        }
+
+        _loading = false;
+        StateHasChanged();
     }
 
-    private async Task Reply()
+    private void StartAutoRefresh()
     {
-        if (string.IsNullOrWhiteSpace(_replyText) || string.IsNullOrEmpty(_selectedId)) return;
-        var text = _replyText.Trim();
-        _replyText = "";
-        await CommApi.SendChatAsync(_selectedId, "Admin", text);
-        _chatMsgs.Add(new ChatMsgDto { Sender = "Admin", Message = text, CreatedAt = DateTime.UtcNow });
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (await _timer.WaitForNextTickAsync(_cts.Token))
+                {
+                    var res = await CommApi.DailyStatsAsync(_days);
+                    if (res.Ok && res.Data is not null)
+                    {
+                        _stats = res.Data;
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+            }
+            catch { }
+        });
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _timer?.Dispose();
+        _cts?.Dispose();
     }
 }
