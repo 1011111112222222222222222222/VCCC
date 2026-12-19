@@ -35,6 +35,15 @@
                     </div>
                 }
 
+                @if (_isTyping)
+                {
+                    <div class="msg bot">
+                        <div class="bubble" style="color:#64748b; font-style:italic;">
+                            @Ui.T("Linh đang soạn tin...", "Linh is typing...")
+                        </div>
+                    </div>
+                }
+
                 @if (_messages.Count <= 1)
                 {
                     <div class="quick-replies">
@@ -234,6 +243,7 @@
 @code {
     private bool IsOpen;
     private bool _hasUnreadBot;
+    private bool _isTyping;
     private string _sessionId = "";
     private string _input = "";
     private string _phone = "";
@@ -244,7 +254,6 @@
     {
         if (!firstRender) return;
 
-        // 1. Lấy/tạo VisitorId và ghi nhận lượt truy cập hàng ngày
         var visitorId = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
         if (string.IsNullOrEmpty(visitorId))
         {
@@ -257,7 +266,6 @@
             _ = CommApi.TrackVisitAsync(visitorId, path);
         }
 
-        // 2. Khởi tạo phiên chat
         _sessionId = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_chat_sid") ?? "";
         if (string.IsNullOrEmpty(_sessionId))
         {
@@ -269,10 +277,10 @@
         if (old.Ok && old.Data is { Count: > 0 })
         {
             _messages = old.Data;
+            await InvokeAsync(StateHasChanged);
         }
         else
         {
-            // Tự động mở khung chat chào khách sau 3 giây (chỉ ở trang khách)
             if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
             {
                 await Task.Delay(3000);
@@ -303,10 +311,25 @@
 
     private async Task SendText()
     {
-        if (string.IsNullOrWhiteSpace(_input)) return;
+        if (string.IsNullOrWhiteSpace(_input) || _isTyping) return;
         var text = _input.Trim();
         _input = "";
         _messages.Add(new ChatMsgDto { Sender = "Customer", Message = text });
-        await CommApi.SendChatAsync(_sessionId, "Customer", text, phone: _phone);
+        _isTyping = true;
+        StateHasChanged();
+
+        try
+        {
+            var res = await CommApi.SendChatAsync(_sessionId, "Customer", text, phone: _phone);
+            if (res.Ok && !string.IsNullOrWhiteSpace(res.Data?.BotReply))
+            {
+                _messages.Add(new ChatMsgDto { Sender = "Bot", Message = res.Data.BotReply });
+            }
+        }
+        finally
+        {
+            _isTyping = false;
+            StateHasChanged();
+        }
     }
 }

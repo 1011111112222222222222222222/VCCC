@@ -1,4 +1,3 @@
-using VCC.Api.Controllers;
 using VCC.Contracts.Common;
 using VCC.Contracts.Communication;
 using VCC.Web.Services;
@@ -20,14 +19,15 @@ public class CommunicationApi(HttpClient http, AuthSession session) : ApiClientB
     public Task<ApiResult<List<DailyStatDto>>> DailyStatsAsync(int days = 14) =>
         GetAsync<List<DailyStatDto>>($"api/analytics/daily?days={days}");
 
-    public Task<ApiResult<object>> SendChatAsync(string sessionId, string sender, string message, string? name = null, string? phone = null) =>
-        PostAsync<object>("api/analytics/chat/send", new { SessionId = sessionId, Sender = sender, Message = message, CustomerName = name, CustomerPhone = phone });
+    public Task<ApiResult<ChatSendRes>> SendChatAsync(string sessionId, string sender, string message, string? name = null, string? phone = null) =>
+        PostAsync<ChatSendRes>("api/analytics/chat/send", new { SessionId = sessionId, Sender = sender, Message = message, CustomerName = name, CustomerPhone = phone });
 
     public Task<ApiResult<List<ChatSessionDto>>> ChatSessionsAsync() =>
         GetAsync<List<ChatSessionDto>>("api/analytics/chat/sessions");
 
     public Task<ApiResult<List<ChatMsgDto>>> ChatMessagesAsync(string sessionId) =>
         GetAsync<List<ChatMsgDto>>($"api/analytics/chat/{Uri.EscapeDataString(sessionId)}");
+
     public class DailyStatDto
     {
         public DateTime Date { get; set; }
@@ -52,5 +52,9 @@ public class CommunicationApi(HttpClient http, AuthSession session) : ApiClientB
         public DateTime CreatedAt { get; set; }
     }
 
-
+    public class ChatSendRes
+    {
+        public bool Ok { get; set; }
+        public string? BotReply { get; set; }
+    }
 }

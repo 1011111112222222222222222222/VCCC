@@ -107,12 +107,7 @@
                         <span>@Ui.T("Thanh toán COD (Khi nhận)", "Cash on delivery (COD)")</span>
                     </label>
 
-                    <label class="ck-option @(_f.PaymentMethod == "vietqr" ? "selected" : "")">
-                        <input type="radio" name="payment-method" value="vietqr"
-                               checked="@(_f.PaymentMethod == "vietqr")"
-                               @onchange="@(() => SelectPayment("vietqr"))" />
-                        <span>@Ui.T("Chuyển khoản VietQR", "VietQR bank transfer")</span>
-                    </label>
+                   
                 </div>
             </div>
         </div>

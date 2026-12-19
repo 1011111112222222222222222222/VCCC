@@ -1,5 +1,6 @@
 ﻿@page "/admin/products/import"
 @layout AdminLayout
+@using System.Diagnostics
 @using System.Globalization
 @using System.IO.Compression
 @using System.Text
@@ -7,11 +8,12 @@
 @using System.Text.Json.Nodes
 @using System.Text.RegularExpressions
 @using System.Xml.Linq
+@using Microsoft.JSInterop
 @using VCC.Web.Modules.Content
 @inject CatalogApi Api
 @inject CatalogSyncBus SyncBus
 @inject SiteContentState Site
-
+@inject IJSRuntime JS
 <PageTitle>Thêm nhiều sản phẩm | Admin</PageTitle>
 
 <section class="vcc-imp">
@@ -30,8 +32,7 @@
 
     <div class="vcc-imp-card">
         <h2>Bước 2. Chọn file Word (.docx)</h2>
-        <InputFile OnChange="OnWordSelected" accept=".docx" disabled="@_busy" />
-
+        <InputFile @ref="_input" OnChange="OnWordSelected" accept=".docx" disabled="@_busy" />
         <details>
             <summary>Hoặc dán nội dung Word vào đây</summary>
             <textarea rows="10" @bind="_text" disabled="@_busy"></textarea>
@@ -93,11 +94,11 @@
 
             <div class="vcc-imp-row">
                 <label><input type="checkbox" @bind="_show" /> Hiển thị sản phẩm mới ngay trên website</label>
-                <label><input type="checkbox" @bind="_updatePrice" @bind:after="CheckAllAsync" disabled="@_busy" /> Đổi giá nếu file khác giá đang có</label>
+                <label><input type="checkbox" @bind="_updatePrice" @bind:after="RecheckAllInMemory" disabled="@_busy" /> Đổi giá nếu file khác giá đang có</label>
             </div>
 
             <div class="vcc-imp-row">
-                <button type="button" class="primary" @onclick="Import"
+                <button type="button" class="primary" @onclick="() => Import(true)"
                         disabled="@(_busy || !_checked || _rows.Any(r => Problem(r) is not null))">
                     @(_busy ? "Đang xử lý..." : $"Lưu {_rows.Count} sản phẩm")
                 </button>
@@ -246,12 +247,21 @@
 @code {
     private const long MaxFileSize = 20 * 1024 * 1024;
     private const string ImagePattern = @"[^\\/\t]+\.(jpg|jpeg|png|webp)$";
+    private InputFile? _input;
+    // Số request lưu chạy song song
+    private const int MaxParallelSave = 8;
+
+    // true: dùng luôn dữ liệu đã tải trong danh sách để cập nhật (nhanh nhất).
+    // Nếu API ListAsync trả về bản rút gọn (thiếu Specs, mô tả...) thì đổi thành false,
+    // khi đó chỉ những sản phẩm CÓ THAY ĐỔI mới gọi thêm ByIdAsync.
+    private const bool FullDataFromList = true;
 
     private string _text = "";
     private string _catFreeze = "freeze_dried", _catCrispy = "say_gion", _catSoft = "say_deo";
     private bool _show, _busy, _checked, _updatePrice = true;
     private string _message = "";
     private List<Row> _rows = new();
+    private Dictionary<string, ProductDto> _byId = new();
 
     // Sản phẩm đang có: tra theo slug và theo tên
     private readonly Dictionary<string, string> _bySlug = new(StringComparer.OrdinalIgnoreCase);
@@ -266,6 +276,7 @@
         public List<string> Highlights = new();
         public string? ExistingId;
         public bool DuplicateInFile;
+        public bool Done;
 
         public void Set(string status, string css) => (Status, StatusClass) = (status, css);
     }
@@ -284,31 +295,41 @@
             _message = "Chỉ đọc được file .docx. Nếu là file .doc, hãy mở bằng Word và Lưu thành .docx.";
             return;
         }
-        if (file.Size > MaxFileSize)
-        {
-            _message = "File lớn hơn 20MB. Hãy xóa ảnh trong file Word rồi chọn lại.";
-            return;
-        }
 
         _busy = true;
-        _message = "Đang tải file lên server...";
+        _message = "Đang đọc file Word...";
         StateHasChanged();
         await Task.Yield();
 
         try
         {
-            using var buffer = new MemoryStream((int)file.Size);
-            await using (var stream = file.OpenReadStream(MaxFileSize))
+            try
             {
-                await stream.CopyToAsync(buffer);
+                // Đọc ngay trên trình duyệt, ảnh trong file không phải tải lên server
+                _text = await ReadDocxInBrowserAsync();
             }
-            buffer.Position = 0;
+            catch (JSException)
+            {
+                // Trình duyệt quá cũ: quay về cách tải lên server như trước
+                if (file.Size > MaxFileSize)
+                {
+                    _message = "File lớn hơn 20MB. Hãy xóa ảnh trong file Word rồi chọn lại.";
+                    return;
+                }
 
-            _message = "Đang phân tích nội dung file Word...";
-            StateHasChanged();
-            await Task.Yield();
+                _message = "Đang tải file lên server...";
+                StateHasChanged();
+                await Task.Yield();
 
-            _text = await Task.Run(() => ReadDocx(buffer));
+                using var buffer = new MemoryStream((int)file.Size);
+                await using (var stream = file.OpenReadStream(MaxFileSize))
+                {
+                    await stream.CopyToAsync(buffer);
+                }
+                buffer.Position = 0;
+                _text = await Task.Run(() => ReadDocx(buffer));
+            }
+
             Parse();
 
             _message = $"Đang kiểm tra dữ liệu ({_rows.Count} dòng)...";
@@ -328,6 +349,16 @@
         }
     }
 
+    private async Task<string> ReadDocxInBrowserAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/word-reader.js");
+        var length = await module.InvokeAsync<int>("readDocx", _input!.Element);
+
+        var sb = new StringBuilder(length);
+        for (var i = 0; i < length; i += 16000)
+            sb.Append(await module.InvokeAsync<string>("chunk", i, 16000));
+        return sb.ToString();
+    }
     private async Task PreviewTextAsync()
     {
         Parse();
@@ -568,37 +599,58 @@
             $"{(i < labels.Count ? labels[i] + ": " : "")}{p:N0}đ"));
     }
 
-    // ===== Kiểm tra với dữ liệu đang có =====
+    // ===== Tải danh sách hiện có (trang 1 trước, các trang còn lại tải song song) =====
 
     private async Task<bool> LoadExistingAsync()
     {
+        const int pageSize = 200;
+
+        var first = await Api.ListAsync(new ProductQuery { IncludeInactive = true, PageSize = pageSize, Page = 1 });
+        if (!first.Ok || first.Data is not { } d1)
+        {
+            _message = "Không tải được danh sách hiện có: " + first.Error;
+            return false;
+        }
+
+        var all = new List<ProductDto>(d1.Items ?? new());
+
+        if (d1.TotalPages > 1)
+        {
+            var pageTasks = Enumerable.Range(2, d1.TotalPages - 1).Select(page =>
+                Api.ListAsync(new ProductQuery { IncludeInactive = true, PageSize = pageSize, Page = page }));
+
+            var results = await Task.WhenAll(pageTasks);
+            foreach (var res in results)
+            {
+                if (!res.Ok || res.Data is not { } d)
+                {
+                    _message = "Không tải được danh sách hiện có: " + res.Error;
+                    return false;
+                }
+                all.AddRange(d.Items ?? new());
+            }
+        }
+
         _bySlug.Clear();
         _byName.Clear();
+        _byId = new Dictionary<string, ProductDto>();
 
-        var q = new ProductQuery { IncludeInactive = true, PageSize = 100 };
-        q.Page = 1;
-
-        while (true)
+        foreach (var p in all)
         {
-            var list = await Api.ListAsync(q);
-            if (!list.Ok || list.Data is not { } d)
-            {
-                _message = "Không tải được danh sách hiện có: " + list.Error;
-                return false;
-            }
-
-            foreach (var p in d.Items ?? new())
-            {
-                if (!string.IsNullOrWhiteSpace(p.Slug)) _bySlug[p.Slug] = p.Id;
-                if (!string.IsNullOrWhiteSpace(p.TitleVi)) _byName[p.TitleVi.Trim().Normalize()] = p.Id;
-            }
-
-            if (q.Page >= d.TotalPages) break;
-            q.Page++;
+            if (!string.IsNullOrWhiteSpace(p.Slug)) _bySlug[p.Slug] = p.Id;
+            if (!string.IsNullOrWhiteSpace(p.TitleVi)) _byName[p.TitleVi.Trim().Normalize()] = p.Id;
+            _byId[p.Id] = p;
         }
 
         return true;
     }
+
+    private string? FindExistingId(Row row) =>
+        _bySlug.TryGetValue(SlugOf(row), out var id) || _byName.TryGetValue(row.Name.Trim().Normalize(), out id)
+            ? id
+            : null;
+
+    // ===== Kiểm tra =====
 
     private async Task CheckAllAsync()
     {
@@ -607,54 +659,40 @@
 
         var wasBusy = _busy;
         _busy = true;
-        int processed = 0;
         int total = _rows.Count;
+        var watch = Stopwatch.StartNew();
 
-        _message = $"Đang so sánh {total} sản phẩm với dữ liệu hiện có...";
+        _message = $"Đang đối chiếu {total} sản phẩm...";
         await InvokeAsync(StateHasChanged);
         await Task.Yield();
 
         try
         {
+            // Chỉ tải danh sách sản phẩm hiện có 1 lần duy nhất
             if (!await LoadExistingAsync()) return;
 
-            // 1. Kiểm tra song song 5 dòng cùng lúc để tăng tốc độ
-            using var semaphore = new SemaphoreSlim(5);
-            var tasks = _rows.Select(async row =>
+            // Đối chiếu trực tiếp trên RAM
+            foreach (var row in _rows)
             {
-                await semaphore.WaitAsync();
-                try
-                {
-                    row.ExistingId = _bySlug.TryGetValue(SlugOf(row), out var id)
-                                     || _byName.TryGetValue(row.Name.Trim(), out id) ? id : null;
-                    await CheckRowAsync(row);
-                }
-                finally
-                {
-                    semaphore.Release();
-                    var current = Interlocked.Increment(ref processed);
-                    if (current % 5 == 0 || current == total)
-                    {
-                        _message = $"Đang kiểm tra {current}/{total} sản phẩm...";
-                        await InvokeAsync(StateHasChanged);
-                    }
-                }
-            });
-
-            await Task.WhenAll(tasks);
+                row.Done = false;
+                row.ExistingId = FindExistingId(row);
+                Classify(row);
+            }
 
             _checked = true;
+            await InvokeAsync(StateHasChanged);
 
-            // 2. Tự động lưu ngay lập tức nếu có sản phẩm mới hoặc cần cập nhật
+            // Tự động lưu nếu có sản phẩm mới hoặc cần cập nhật (dùng lại dữ liệu vừa tải, không tải lại)
             if (_rows.Any(r => !r.DuplicateInFile && (r.StatusClass == "is-new" || r.StatusClass == "is-update")))
             {
-                await Import();
+                await Import(false);
             }
             else
             {
                 _message = $"Đọc được {_rows.Count} sản phẩm: " +
                            $"{_rows.Count(r => r.StatusClass == "is-dup")} trùng, " +
-                           $"{_rows.Count(r => r.StatusClass == "is-error")} lỗi (không có sản phẩm mới để lưu).";
+                           $"{_rows.Count(r => r.StatusClass == "is-error")} lỗi (không có sản phẩm mới để lưu). " +
+                           $"({watch.Elapsed.TotalSeconds:0.0}s)";
             }
         }
         catch (Exception ex)
@@ -668,24 +706,37 @@
         }
     }
 
-    private async Task CheckRowAsync(Row row)
+    // Khi đổi checkbox "Đổi giá": chỉ tính lại trên RAM, không gọi API, không tự lưu
+    private async Task RecheckAllInMemory()
+    {
+        if (_rows.Count == 0 || _byId.Count == 0) return;
+        foreach (var row in _rows.Where(r => !r.Done)) Classify(row);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Khi sửa giá 1 dòng: tính lại dòng đó trên RAM
+    private Task CheckRowAsync(Row row)
+    {
+        row.Done = false;
+        Classify(row);
+        return Task.CompletedTask;
+    }
+
+    // Tính trạng thái của 1 dòng. Merge chạy trên BẢN SAO nên không làm hỏng dữ liệu gốc.
+    private void Classify(Row row)
     {
         try
         {
             if (row.DuplicateInFile) row.Set("Trùng dòng trong file, sẽ bỏ qua", "is-dup");
             else if (Problem(row) is { } problem) row.Set(problem, "is-error");
             else if (row.ExistingId is null) row.Set("Mới, sẽ thêm", "is-new");
+            else if (!_byId.TryGetValue(row.ExistingId, out var p))
+            {
+                row.Set("Lỗi: Không tìm thấy dữ liệu sản phẩm hiện có.", "is-error");
+            }
             else
             {
-                var full = await Api.ByIdAsync(row.ExistingId);
-                if (!full.Ok || full.Data is not { } p)
-                {
-                    row.Set("Lỗi: " + (full.Error ?? "Không tải được sản phẩm."), "is-error");
-                    return;
-                }
-
-                // Chạy thử trên bản tải về, chưa lưu
-                var (changes, error) = Merge(p, row);
+                var (changes, error) = Merge(Clone(p), row);
                 if (error is not null) row.Set(error, "is-error");
                 else if (changes.Count == 0) row.Set("Trùng dữ liệu", "is-dup");
                 else row.Set("Trùng, sẽ cập nhật: " + string.Join(", ", changes), "is-update");
@@ -696,6 +747,9 @@
             row.Set("Lỗi: " + ex.Message, "is-error");
         }
     }
+
+    private static ProductDto Clone(ProductDto p) =>
+        JsonSerializer.Deserialize<ProductDto>(JsonSerializer.Serialize(p))!;
 
     private static string Key(string? label) =>
         Regex.Replace(label ?? "", @"gói|\s", "", RegexOptions.IgnoreCase).ToLowerInvariant();
@@ -812,49 +866,71 @@
 
     // ===== Lưu =====
 
-    private async Task Import()
+    // reload = false: dùng lại dữ liệu vừa tải ở bước kiểm tra (nhanh, dùng cho tự động lưu)
+    // reload = true : tải lại danh sách trước khi lưu (dùng khi bấm nút Lưu)
+    private async Task Import(bool reload)
     {
         _busy = true;
-        int added = 0, updated = 0, duplicate = 0, failed = 0;
-        int processed = 0;
-        int total = _rows.Count;
+        var watch = Stopwatch.StartNew();
+        int added = 0, updated = 0, failed = 0, processed = 0;
 
-        _message = $"Đang chuẩn bị lưu {total} sản phẩm...";
-        StateHasChanged();
+        _message = "Đang chuẩn bị lưu...";
+        await InvokeAsync(StateHasChanged);
         await Task.Yield();
 
         try
         {
-            // 1. Tải lại danh sách hiện có 1 lần duy nhất
-            if (!await LoadExistingAsync()) return;
+            if (reload)
+            {
+                if (!await LoadExistingAsync()) return;
 
-            // 2. Xử lý song song tối đa 5 request cùng lúc để tăng tốc nhưng không làm quá tải Somee DB
-            using var semaphore = new SemaphoreSlim(5);
-            var tasks = _rows.Select(async row =>
+                foreach (var row in _rows.Where(r => !r.Done))
+                {
+                    row.ExistingId = FindExistingId(row);
+                    Classify(row);
+                }
+            }
+
+            // Chỉ xử lý dòng thật sự cần ghi. Dòng trùng / lỗi bỏ qua hoàn toàn, không gọi API.
+            var todo = _rows
+                .Where(r => !r.Done && !r.DuplicateInFile && (r.StatusClass == "is-new" || r.StatusClass == "is-update"))
+                .ToList();
+
+            int total = todo.Count;
+            int duplicate = _rows.Count(r => r.StatusClass == "is-dup");
+            int skippedError = _rows.Count(r => r.StatusClass == "is-error");
+
+            if (total == 0)
+            {
+                _message = $"Không có gì cần lưu: {duplicate} trùng, {skippedError} lỗi.";
+                return;
+            }
+
+            using var semaphore = new SemaphoreSlim(MaxParallelSave);
+
+            var tasks = todo.Select(async row =>
             {
                 await semaphore.WaitAsync();
                 try
                 {
-                    if (row.DuplicateInFile)
+                    if (row.ExistingId is { } id)
                     {
-                        row.Set("Bỏ qua (trùng trong file)", "is-dup");
-                        Interlocked.Increment(ref duplicate);
-                        return;
-                    }
+                        // Lấy dữ liệu từ RAM; chỉ gọi API khi bản trong danh sách là bản rút gọn
+                        ProductDto? p = null;
+                        if (FullDataFromList) _byId.TryGetValue(id, out p);
 
-                    var slug = SlugOf(row);
-
-                    if (_bySlug.TryGetValue(slug, out var id) || _byName.TryGetValue(row.Name.Trim(), out id))
-                    {
-                        var full = await Api.ByIdAsync(id);
-                        if (!full.Ok || full.Data is not { } p)
+                        if (p is null)
                         {
-                            row.Set("Lỗi: " + (full.Error ?? "Không tải được sản phẩm."), "is-error");
-                            Interlocked.Increment(ref failed);
-                            return;
+                            var full = await Api.ByIdAsync(id);
+                            if (!full.Ok || full.Data is not { } fp)
+                            {
+                                row.Set("Lỗi: " + (full.Error ?? "Không tải được sản phẩm."), "is-error");
+                                Interlocked.Increment(ref failed);
+                                return;
+                            }
+                            p = fp;
                         }
 
-                        row.ExistingId = id;
                         var (changes, error) = Merge(p, row);
 
                         if (error is not null)
@@ -865,13 +941,13 @@
                         else if (changes.Count == 0)
                         {
                             row.Set("Trùng dữ liệu, không đổi gì", "is-dup");
-                            Interlocked.Increment(ref duplicate);
                         }
                         else
                         {
                             var saved = await Api.UpdateAsync(id, p);
                             if (saved.Ok)
                             {
+                                row.Done = true;
                                 row.Set("Đã cập nhật: " + string.Join(", ", changes), "is-update");
                                 Interlocked.Increment(ref updated);
                             }
@@ -884,9 +960,10 @@
                     }
                     else
                     {
-                        var result = await Api.CreateAsync(ToProduct(row, slug));
+                        var result = await Api.CreateAsync(ToProduct(row, SlugOf(row)));
                         if (result.Ok)
                         {
+                            row.Done = true;
                             row.Set("Đã thêm", "is-new");
                             Interlocked.Increment(ref added);
                         }
@@ -906,7 +983,6 @@
                 {
                     semaphore.Release();
                     var current = Interlocked.Increment(ref processed);
-                    // Chỉ cập nhật giao diện mỗi 5 dòng để tránh nghẽn SignalR
                     if (current % 5 == 0 || current == total)
                     {
                         _message = $"Đang xử lý {current}/{total} sản phẩm...";
@@ -917,12 +993,19 @@
 
             await Task.WhenAll(tasks);
 
-            _message = $"Xong: thêm {added}, cập nhật {updated}, trùng {duplicate}, lỗi {failed}.";
+            _message = $"Xong: thêm {added}, cập nhật {updated}, trùng {duplicate}, lỗi {failed + skippedError}. " +
+                       $"({watch.Elapsed.TotalSeconds:0.0}s)";
 
             if (added + updated > 0)
             {
-                try { await Site.EnsureAsync(force: true); } catch { }
+                // Báo ngay cho các trang khác cập nhật, KHÔNG chờ tải lại nội dung website
                 SyncBus.NotifyCatalogChanged();
+
+                // Làm mới cache website ở chế độ chạy nền, không chặn giao diện
+                _ = Task.Run(async () =>
+                {
+                    try { await Site.EnsureAsync(force: true); } catch { }
+                });
             }
         }
         catch (Exception ex)

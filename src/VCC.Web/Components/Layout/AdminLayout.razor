@@ -190,28 +190,60 @@ else
 
         <nav class="vcc-admin-tabs" aria-label="Admin navigation">
             <div class="vcc-admin-tabs-inner">
-                <NavLink href="/admin/settings" class="vcc-admin-tab-link">
-                    ◎ @Ui.T("Nội Dung Website (CMS)", "Website Content (CMS)")
+
+                <NavLink href="/admin/settings"
+                         class="vcc-admin-tab-link">
+                    <span class="vcc-tab-icon">◎</span>
+                    @Ui.T("Nội Dung Website (CMS)", "Website Content (CMS)")
                 </NavLink>
+
                 @if (Session.IsAdminOrManager)
                 {
-                    <NavLink href="/admin/products" class="vcc-admin-tab-link">
-                        ▦ @Ui.T("Quản Lý Sản Phẩm (20)", "Product Management (20)")
+                    <NavLink href="/admin/products"
+                             class="vcc-admin-tab-link">
+                        <span class="vcc-tab-icon">▦</span>
+                        @Ui.T("Quản Lý Sản Phẩm (20)", "Product Management (20)")
                     </NavLink>
                 }
-                <NavLink href="/admin/orders" class="vcc-admin-tab-link">
-                    ▧ @Ui.T("Yêu Cầu Báo Giá (23)", "Quotation Requests (23)")
+
+                <NavLink href="/admin/orders"
+                         class="vcc-admin-tab-link">
+                    <span class="vcc-tab-icon">▧</span>
+                    @Ui.T("Yêu Cầu Báo Giá (23)", "Quotation Requests (23)")
                 </NavLink>
+
+                @if (Session.IsAdminOrManager)
+                {
+                    <NavLink href="/admin/analytics"
+                             class="vcc-admin-tab-link">
+                        <span class="vcc-tab-icon">▥</span>
+                        @Ui.T("Thống Kê Truy Cập", "Website Analytics")
+                    </NavLink>
+
+                    <NavLink href="/admin/chat"
+                             class="vcc-admin-tab-link">
+                        <span class="vcc-tab-icon">▤</span>
+                        @Ui.T("Quản Lý Chat", "Chat Management")
+                    </NavLink>
+                }
+
                 @if (Session.IsAdmin)
                 {
-                    <NavLink href="/admin/accounts" class="vcc-admin-tab-link">
-                        ♙ @Ui.T("Tài Khoản Nhân Viên", "Staff Accounts")
+                    <NavLink href="/admin/accounts"
+                             class="vcc-admin-tab-link">
+                        <span class="vcc-tab-icon">♙</span>
+                        @Ui.T("Tài Khoản Nhân Viên", "Staff Accounts")
                     </NavLink>
-                    <NavLink href="/admin/revenue">📊 Báo Cáo Doanh Thu</NavLink>
+
+                    <NavLink href="/admin/revenue"
+                             class="vcc-admin-tab-link">
+                        <span class="vcc-tab-icon">📊</span>
+                        @Ui.T("Báo Cáo Doanh Thu", "Revenue Reports")
+                    </NavLink>
                 }
+
             </div>
         </nav>
-
         <main class="vcc-admin-content">
             @Body
         </main>
@@ -271,6 +303,65 @@ else
         font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
     }
 
+    .vcc-admin-tabs {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: #fff;
+        border-bottom: 1px solid #e5e7eb;
+        overflow-x: auto;
+    }
+
+    .vcc-admin-tabs-inner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 24px;
+        min-width: max-content;
+    }
+
+    .vcc-admin-tab-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        color: #475569;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all .2s ease;
+    }
+
+        .vcc-admin-tab-link:hover {
+            color: #ea6a1a;
+            background: #fff4ed;
+        }
+
+        .vcc-admin-tab-link.active {
+            color: #ea6a1a;
+            background: #fff0e6;
+        }
+
+    .vcc-tab-icon {
+        font-size: 17px;
+    }
+
+    @@media (max-width: 768px) {
+        .vcc-admin-tabs-inner
+
+    {
+        padding: 10px 12px;
+        gap: 4px;
+    }
+
+    .vcc-admin-tab-link {
+        padding: 9px 11px;
+        font-size: 13px;
+    }
+
+    }
     .vcc-login-loading {
         color: #94a3b8;
         font-size: 13px;
