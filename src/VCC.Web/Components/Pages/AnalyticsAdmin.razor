@@ -1,5 +1,6 @@
 ﻿@page "/admin/analytics"
 @implements IDisposable
+@rendermode InteractiveServer
 @using VCC.Web.Modules.Communication
 @using static VCC.Web.Modules.Communication.CommunicationApi
 @inject CommunicationApi CommApi
@@ -284,8 +285,11 @@
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
 
-    private DailyStatDto TodayStat => _stats.FirstOrDefault(x => x.Date.Date == DateTime.UtcNow.AddHours(7).Date) ?? new DailyStatDto();
+    private DailyStatDto TodayStat =>
+        _stats.FirstOrDefault(x => x.Date.Date == DateTime.UtcNow.AddHours(7).Date) ?? new DailyStatDto();
+
     private double AvgViews => _stats.Count > 0 ? _stats.Average(x => x.TotalViews) : 0;
+
     private double AvgPagesPerUser => _stats.Sum(x => x.UniqueVisitors) > 0
         ? (double)_stats.Sum(x => x.TotalViews) / _stats.Sum(x => x.UniqueVisitors)
         : 0;
@@ -293,6 +297,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
+
         await Session.InitAsync();
         if (!Session.IsStaff)
         {
@@ -304,6 +309,7 @@
         StartAutoRefresh();
     }
 
+    // Dùng cho @onclick và @bind:after (không có tham số)
     private async Task LoadStatsAsync()
     {
         _loading = true;
@@ -319,10 +325,21 @@
         StateHasChanged();
     }
 
+    // Dùng cho tự động làm mới: không hiện "Đang tải..." để tránh nhấp nháy
+    private async Task RefreshSilentAsync()
+    {
+        var res = await CommApi.DailyStatsAsync(_days);
+        if (res.Ok && res.Data is not null)
+        {
+            _stats = res.Data;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
     private void StartAutoRefresh()
     {
         _cts = new CancellationTokenSource();
-        _timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(2)); // Cập nhật mỗi 2 giây
 
         _ = Task.Run(async () =>
         {
@@ -330,15 +347,14 @@
             {
                 while (await _timer.WaitForNextTickAsync(_cts.Token))
                 {
-                    var res = await CommApi.DailyStatsAsync(_days);
-                    if (res.Ok && res.Data is not null)
+                    try
                     {
-                        _stats = res.Data;
-                        await InvokeAsync(StateHasChanged);
+                        await RefreshSilentAsync();
                     }
+                    catch { }
                 }
             }
-            catch { }
+            catch (OperationCanceledException) { }
         });
     }
 

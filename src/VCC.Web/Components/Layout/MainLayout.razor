@@ -424,49 +424,62 @@
         }
     }
 </style>
-
 @code {
     private bool _menuOpen;
     private bool _checkoutOpen;
-
-    // Mã các nhóm còn sản phẩm đang hiển thị (null = chưa tải được)
     private HashSet<string>? _activeCats;
 
     protected override void OnInitialized()
     {
-        Session.Changed += Refresh; Ui.Changed += Refresh; Cart.Changed += Refresh; Site.Changed += Refresh;
+        Session.Changed += Refresh;
+        Ui.Changed += Refresh;
+        Cart.Changed += Refresh;
+        Site.Changed += Refresh;
         SyncBus.CatalogChanged += OnCatalogChanged;
+        Nav.LocationChanged += OnLocationChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            // 1. Ghi nhận lượt truy cập NGAY LẬP TỨC khi khách vừa mở web
+            _ = TrackCurrentPageAsync();
+
+            // 2. Sau đó mới khởi tạo giỏ hàng, phiên đăng nhập và danh mục
             await Session.InitAsync();
             await Cart.InitAsync();
             await Site.EnsureAsync();
             await LoadCatsAsync();
-
-            // Ghi nhận lượt truy cập của người dùng (bỏ qua các trang /admin)
-            var path = new Uri(Nav.Uri).AbsolutePath;
-            if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
-            {
-                var vid = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
-                if (string.IsNullOrEmpty(vid))
-                {
-                    vid = Guid.NewGuid().ToString("N");
-                    await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", vid);
-                }
-                _ = CommApi.TrackVisitAsync(vid, path);
-            }
-
             StateHasChanged();
         }
     }
 
-    // Được gọi khi Session/Ui/Cart/Site thay đổi -> vẽ lại layout (an toàn với thread khác)
-    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _ = TrackCurrentPageAsync();
+    }
 
+    private async Task TrackCurrentPageAsync()
+    {
+        try
+        {
+            var path = new Uri(Nav.Uri).AbsolutePath;
+            if (path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase)) return;
+
+            var vid = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
+            if (string.IsNullOrEmpty(vid))
+            {
+                vid = Guid.NewGuid().ToString("N");
+                await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", vid);
+            }
+
+            await CommApi.TrackVisitAsync(vid, path);
+        }
+        catch { }
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
     private void ToggleMenu() => _menuOpen = !_menuOpen;
     private void CloseMenu() => _menuOpen = false;
     private void OpenCart(MouseEventArgs args) => Cart.Open();
@@ -494,10 +507,7 @@
 
             _activeCats = cats;
         }
-        catch
-        {
-            // Lỗi thì giữ dữ liệu cũ
-        }
+        catch { }
     }
 
     private void OnCatalogChanged() => _ = InvokeAsync(async () =>
@@ -535,5 +545,6 @@
         Cart.Changed -= Refresh;
         Site.Changed -= Refresh;
         SyncBus.CatalogChanged -= OnCatalogChanged;
+        Nav.LocationChanged -= OnLocationChanged;
     }
 }

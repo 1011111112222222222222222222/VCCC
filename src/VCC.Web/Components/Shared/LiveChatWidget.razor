@@ -1,8 +1,10 @@
-﻿@using VCC.Web.Modules.Communication
+﻿@rendermode InteractiveServer
+@using VCC.Web.Modules.Communication
 @using static VCC.Web.Modules.Communication.CommunicationApi
 @inject CommunicationApi CommApi
 @inject UiState Ui
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 @if (!IsAdminPage)
 {
@@ -254,37 +256,7 @@
 
     private bool IsAdminPage => new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
 
-    protected override async Task OnInitializedAsync()
-    {
-        if (IsAdminPage)
-        {
-            IsOpen = false;
-            return;
-        }
-
-        // Vừa vào web: mở sẵn khung chat và hiện trạng thái "Linh đang soạn tin..."
-        IsOpen = true;
-        _isTyping = true;
-
-        // Tạo hiệu ứng tư vấn viên đang gõ trong 1 giây rồi tự động gửi tin nhắn hỏi khách
-        await Task.Delay(1000);
-
-        var greeting = Ui.T(
-            "Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị đang tìm hiểu dòng nông sản sấy thăng hoa, cấp đông IQF hay cần báo giá sỉ/lẻ ạ?",
-            "Hello! I'm Linh from Vietcold Chain. Are you looking for freeze-dried fruits, IQF frozen products, or wholesale/retail quotes?");
-
-        _isTyping = false;
-        _messages.Add(new ChatMsgDto
-        {
-            Sender = "Bot",
-            Message = greeting,
-            CreatedAt = DateTime.UtcNow
-        });
-
-        // Lưu tin nhắn tự động chào này vào phiên chat trên API
-        _ = CommApi.SendChatAsync(_sessionId, "Bot", greeting);
-    }
-
+   
     private void OpenChat()
     {
         IsOpen = true;
@@ -333,5 +305,42 @@
             _isTyping = false;
             StateHasChanged();
         }
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || IsAdminPage) return;
+
+        // 1. Ghi nhận lượt truy cập ngay lập tức
+        try
+        {
+            var path = new Uri(Nav.Uri).AbsolutePath;
+            var vid = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
+            if (string.IsNullOrEmpty(vid))
+            {
+                vid = Guid.NewGuid().ToString("N");
+                await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", vid);
+            }
+
+            await CommApi.TrackVisitAsync(vid, path);
+        }
+        catch { }
+
+        // 2. Gửi câu chào tự động (chỉ chạy 1 lần)
+        await Task.Delay(800);
+
+        var greeting = Ui.T(
+            "Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị đang tìm hiểu dòng nông sản sấy thăng hoa, cấp đông IQF hay cần báo giá sỉ/lẻ ạ?",
+            "Hello! I'm Linh from Vietcold Chain. Are you looking for freeze-dried fruits, IQF frozen products, or wholesale/retail quotes?");
+
+        _isTyping = false;
+        _messages.Add(new ChatMsgDto
+        {
+            Sender = "Bot",
+            Message = greeting,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        StateHasChanged();
+        _ = CommApi.SendChatAsync(_sessionId, "Bot", greeting);
     }
 }
