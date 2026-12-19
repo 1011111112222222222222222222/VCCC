@@ -442,20 +442,17 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            // 1. Ghi nhận lượt truy cập NGAY LẬP TỨC khi khách vừa mở web
-            _ = TrackCurrentPageAsync();
+        if (!firstRender) return;
 
-            // 2. Sau đó mới khởi tạo giỏ hàng, phiên đăng nhập và danh mục
-            await Session.InitAsync();
-            await Cart.InitAsync();
-            await Site.EnsureAsync();
-            await LoadCatsAsync();
-            StateHasChanged();
-        }
+        _ = TrackCurrentPageAsync();
+
+        try { await Session.InitAsync(); } catch (Exception ex) { Console.WriteLine($"Session: {ex.Message}"); }
+        try { await Cart.InitAsync(); } catch (Exception ex) { Console.WriteLine($"Cart: {ex.Message}"); }
+        try { await Site.EnsureAsync(); } catch (Exception ex) { Console.WriteLine($"Site: {ex.Message}"); }
+        try { await LoadCatsAsync(); } catch (Exception ex) { Console.WriteLine($"Cats: {ex.Message}"); }
+
+        StateHasChanged();
     }
-
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         _ = TrackCurrentPageAsync();
@@ -549,18 +546,3 @@
         Nav.LocationChanged -= OnLocationChanged;
     }
 }
-<script>
-    (function () {
-        if (window.location.pathname.toLowerCase().startsWith('/admin')) return;
-        let vid = localStorage.getItem('vcc_vid');
-        if (!vid) {
-            vid = Math.random().toString(36).substring(2) + Date.now().toString(36);
-            localStorage.setItem('vcc_vid', vid);
-        }
-        fetch('/track-visit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ visitorId: vid, path: window.location.pathname })
-        }).catch(() => {});
-    })();
-</script>
