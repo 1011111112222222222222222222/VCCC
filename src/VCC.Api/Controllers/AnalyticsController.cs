@@ -1,7 +1,8 @@
-﻿using System.Text;
-using System.Text.Json;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text;
+using System.Text.Json;
 using VCC.Domain.Analytics;
 using VCC.Infrastructure.Persistence;
 
@@ -99,6 +100,8 @@ public class AnalyticsController(
     }
 
     [HttpGet("chat/sessions")]
+
+    [Authorize(Roles = "ADMIN,MANAGER,SALE")]
     public async Task<IActionResult> Sessions()
     {
         var list = await db.ChatMessages
