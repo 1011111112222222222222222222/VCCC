@@ -1,0 +1,24 @@
+﻿@rendermode InteractiveServer
+@using VCC.Web.Modules.Communication
+@inject CommunicationApi CommApi
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var path = new Uri(Nav.Uri).AbsolutePath;
+        if (path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase)) return;
+
+        var vid = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
+        if (string.IsNullOrEmpty(vid))
+        {
+            vid = Guid.NewGuid().ToString("N");
+            await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", vid);
+        }
+
+        await CommApi.TrackVisitAsync(vid, path);
+    }
+}
