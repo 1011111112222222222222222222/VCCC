@@ -1,4 +1,4 @@
-﻿FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY . .
 
@@ -14,4 +14,4 @@ COPY --from=build /app/api ./api
 COPY --from=build /app/web ./web
 
 EXPOSE 8000
-CMD sh -c "dotnet /app/api/VCC.Api.dll --urls http://127.0.0.1:5001 & sleep 2 && dotnet /app/web/VCC.Web.dll --urls http://0.0.0:${PORT:-8000}"
+CMD sh -c "dotnet /app/api/VCC.Api.dll --urls http://127.0.0.1:5001 & sleep 2 && dotnet /app/web/VCC.Web.dll --urls http://0.0.0.0:${PORT:-8000}"
