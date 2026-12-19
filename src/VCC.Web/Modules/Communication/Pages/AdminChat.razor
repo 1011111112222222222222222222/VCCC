@@ -4,6 +4,7 @@
 @inject CommunicationApi CommApi
 @inject AuthSession Session
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 @implements IDisposable
 <div class="vcc-admin-page">
     <div class="vcc-admin-topbar">
@@ -21,9 +22,11 @@
     <div class="vcc-admin-toolbar">
         <div class="stat-pills">
             <span class="pill">Tổng phiên chat: <b>@_sessions.Count</b></span>
+            <span class="pill msg-count">Tin nhắn phiên này: <b>@_messages.Count</b></span>
             <span class="pill phone">Có SĐT/Zalo: <b>@_sessions.Count(x => !string.IsNullOrWhiteSpace(x.CustomerPhone))</b></span>
             <span class="pill unread">Chưa đọc: <b>@_sessions.Sum(x => x.UnreadCount)</b></span>
         </div>
+
 
         <div class="search-box">
             <input @bind="_keyword" @bind:event="oninput" placeholder="Tìm theo SĐT, tên khách hoặc nội dung tin nhắn..." />
@@ -427,6 +430,7 @@
     private bool _loadingMsgs;
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
+    private DateTime _latestSeenTime = DateTime.MinValue;
 
     private IEnumerable<CommunicationApi.ChatSessionDto> FilteredSessions => string.IsNullOrWhiteSpace(_keyword)
         ? _sessions
@@ -452,7 +456,7 @@
     private void StartAutoRefresh()
     {
         _cts = new CancellationTokenSource();
-        _timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        _timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1500)); // Cập nhật mỗi 1.5 giây
 
         _ = Task.Run(async () =>
         {
@@ -460,7 +464,11 @@
             {
                 while (await _timer.WaitForNextTickAsync(_cts.Token))
                 {
-                    await InvokeAsync(SilentRefreshAsync);
+                    try
+                    {
+                        await InvokeAsync(SilentRefreshAsync);
+                    }
+                    catch { }
                 }
             }
             catch (OperationCanceledException) { }
@@ -470,16 +478,31 @@
     private async Task SilentRefreshAsync()
     {
         var res = await CommApi.ChatSessionsAsync();
-        if (res.Ok && res.Data is not null)
+        if (!res.Ok || res.Data is null) return;
+
+        _sessions = res.Data;
+        if (_sessions.Count == 0) return;
+
+        var newest = _sessions[0];
+
+        // Nếu có cuộc trò chuyện mới nhất vừa phát sinh tin nhắn -> tự động mở ngay bên phải
+        if (newest.LastTime > _latestSeenTime && newest.SessionId != _selectedSessionId)
         {
-            _sessions = res.Data;
-            if (_selectedSession is not null)
+            _latestSeenTime = newest.LastTime;
+            await ViewLog(newest, silent: true);
+            return;
+        }
+
+        if (_selectedSession is not null)
+        {
+            var updated = _sessions.FirstOrDefault(x => x.SessionId == _selectedSessionId);
+            if (updated is not null)
             {
-                var updated = _sessions.FirstOrDefault(x => x.SessionId == _selectedSessionId);
-                if (updated is not null)
+                _selectedSession = updated;
+                _selectedSession.UnreadCount = 0;
+                if (updated.LastTime > _latestSeenTime)
                 {
-                    _selectedSession = updated;
-                    _selectedSession.UnreadCount = 0;
+                    _latestSeenTime = updated.LastTime;
                 }
             }
         }
@@ -490,6 +513,9 @@
             if (msgRes.Ok && msgRes.Data is not null && msgRes.Data.Count != _messages.Count)
             {
                 _messages = msgRes.Data;
+                StateHasChanged();
+                await ScrollLogToBottomAsync();
+                return;
             }
         }
 
@@ -505,21 +531,30 @@
         if (res.Ok && res.Data is not null)
         {
             _sessions = res.Data;
-            if (_selectedSession is null && _sessions.Count > 0)
+            if (_sessions.Count > 0)
             {
-                await ViewLog(_sessions[0]);
+                _latestSeenTime = _sessions[0].LastTime;
+                if (_selectedSession is null)
+                {
+                    await ViewLog(_sessions[0]);
+                }
             }
         }
         _loading = false;
         StateHasChanged();
     }
 
-    private async Task ViewLog(CommunicationApi.ChatSessionDto session)
+    private async Task ViewLog(CommunicationApi.ChatSessionDto session, bool silent = false)
     {
         _selectedSession = session;
         _selectedSessionId = session.SessionId;
-        _loadingMsgs = true;
-        StateHasChanged();
+        if (session.LastTime > _latestSeenTime) _latestSeenTime = session.LastTime;
+
+        if (!silent)
+        {
+            _loadingMsgs = true;
+            StateHasChanged();
+        }
 
         var res = await CommApi.ChatMessagesAsync(session.SessionId);
         if (res.Ok && res.Data is not null)
@@ -527,8 +562,19 @@
             _messages = res.Data;
             session.UnreadCount = 0;
         }
+
         _loadingMsgs = false;
         StateHasChanged();
+        await ScrollLogToBottomAsync();
+    }
+
+    private async Task ScrollLogToBottomAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("eval", "var el=document.querySelector('.log-list'); if(el) el.scrollTop=el.scrollHeight;");
+        }
+        catch { }
     }
 
     public void Dispose()
