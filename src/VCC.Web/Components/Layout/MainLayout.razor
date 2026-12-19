@@ -549,3 +549,18 @@
         Nav.LocationChanged -= OnLocationChanged;
     }
 }
+<script>
+    (function () {
+        if (window.location.pathname.toLowerCase().startsWith('/admin')) return;
+        let vid = localStorage.getItem('vcc_vid');
+        if (!vid) {
+            vid = Math.random().toString(36).substring(2) + Date.now().toString(36);
+            localStorage.setItem('vcc_vid', vid);
+        }
+        fetch('/track-visit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visitorId: vid, path: window.location.pathname })
+        }).catch(() => {});
+    })();
+</script>

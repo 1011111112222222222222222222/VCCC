@@ -82,5 +82,13 @@ var mapMethod = typeof(RazorComponentsEndpointRouteBuilderExtensions)
 
 var endpointBuilder = (RazorComponentsEndpointConventionBuilder)mapMethod.Invoke(null, new object[] { app })!;
 endpointBuilder.AddInteractiveServerRenderMode();
-
+app.MapPost("/track-visit", async (HttpContext ctx, IHttpClientFactory factory) =>
+{
+    using var reader = new StreamReader(ctx.Request.Body);
+    var body = await reader.ReadToEndAsync();
+    var client = factory.CreateClient();
+    var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+    var res = await client.PostAsync(new Uri(apiBase, "api/analytics/track"), content);
+    return Results.StatusCode((int)res.StatusCode);
+});
 app.Run();
