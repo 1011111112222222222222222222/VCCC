@@ -4,7 +4,7 @@
 @inject CommunicationApi CommApi
 @inject AuthSession Session
 @inject NavigationManager Nav
-
+@implements IDisposable
 <div class="vcc-admin-page">
     <div class="vcc-admin-topbar">
         <div>
@@ -417,17 +417,18 @@
         }
     }
 </style>
-
 @code {
-    private List<ChatSessionDto> _sessions = new();
-    private List<ChatMsgDto> _messages = new();
-    private ChatSessionDto? _selectedSession;
+    private List<CommunicationApi.ChatSessionDto> _sessions = new();
+    private List<CommunicationApi.ChatMsgDto> _messages = new();
+    private CommunicationApi.ChatSessionDto? _selectedSession;
     private string _selectedSessionId = "";
     private string _keyword = "";
     private bool _loading = true;
     private bool _loadingMsgs;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
 
-    private IEnumerable<ChatSessionDto> FilteredSessions => string.IsNullOrWhiteSpace(_keyword)
+    private IEnumerable<CommunicationApi.ChatSessionDto> FilteredSessions => string.IsNullOrWhiteSpace(_keyword)
         ? _sessions
         : _sessions.Where(s =>
             (s.CustomerPhone?.Contains(_keyword, StringComparison.OrdinalIgnoreCase) ?? false) ||
@@ -437,7 +438,6 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-
         await Session.InitAsync();
         if (!Session.IsStaff)
         {
@@ -446,6 +446,54 @@
         }
 
         await LoadSessions();
+        StartAutoRefresh();
+    }
+
+    private void StartAutoRefresh()
+    {
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (await _timer.WaitForNextTickAsync(_cts.Token))
+                {
+                    await InvokeAsync(SilentRefreshAsync);
+                }
+            }
+            catch (OperationCanceledException) { }
+        });
+    }
+
+    private async Task SilentRefreshAsync()
+    {
+        var res = await CommApi.ChatSessionsAsync();
+        if (res.Ok && res.Data is not null)
+        {
+            _sessions = res.Data;
+            if (_selectedSession is not null)
+            {
+                var updated = _sessions.FirstOrDefault(x => x.SessionId == _selectedSessionId);
+                if (updated is not null)
+                {
+                    _selectedSession = updated;
+                    _selectedSession.UnreadCount = 0;
+                }
+            }
+        }
+
+        if (!string.IsNullOrEmpty(_selectedSessionId))
+        {
+            var msgRes = await CommApi.ChatMessagesAsync(_selectedSessionId);
+            if (msgRes.Ok && msgRes.Data is not null && msgRes.Data.Count != _messages.Count)
+            {
+                _messages = msgRes.Data;
+            }
+        }
+
+        StateHasChanged();
     }
 
     private async Task LoadSessions()
@@ -457,18 +505,16 @@
         if (res.Ok && res.Data is not null)
         {
             _sessions = res.Data;
-
             if (_selectedSession is null && _sessions.Count > 0)
             {
                 await ViewLog(_sessions[0]);
             }
         }
-
         _loading = false;
         StateHasChanged();
     }
 
-    private async Task ViewLog(ChatSessionDto session)
+    private async Task ViewLog(CommunicationApi.ChatSessionDto session)
     {
         _selectedSession = session;
         _selectedSessionId = session.SessionId;
@@ -481,8 +527,14 @@
             _messages = res.Data;
             session.UnreadCount = 0;
         }
-
         _loadingMsgs = false;
         StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _timer?.Dispose();
+        _cts?.Dispose();
     }
 }
