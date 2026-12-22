@@ -4515,3 +4515,54 @@ section img[src*="about"] {
     object-fit: cover !important;
     border-radius: 0 !important;
 }
+
+/* === FIX ẢNH TRÀN ĐẦY KHUNG NGAY CẢ KHI CHƯA HOVER (TRANG CHỦ & TRANG SẢN PHẨM) === */
+main section:not(.vh) [class*="card"]:not(.vpm-panel *),
+main section:not(.vh) [class*="prod"]:not(.vpm-panel *),
+.kfm-sec [class*="card"]:not(.vpm-panel *),
+.products-page [class*="card"] {
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Khung bọc ảnh luôn tràn khít 3 cạnh (trên, trái, phải) */
+main section:not(.vh) [class*="card"]:not(.vpm-panel *) > *:first-child,
+main section:not(.vh) [class*="prod"]:not(.vpm-panel *) > *:first-child,
+.kfm-sec [class*="card"]:not(.vpm-panel *) > *:first-child,
+.products-page [class*="card"] > *:first-child {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    position: relative !important;
+}
+
+/* Ảnh bên trong luôn phóng đầy 100% khung ở trạng thái bình thường (chưa hover) */
+main section:not(.vh) [class*="card"]:not(.vpm-panel *) img,
+main section:not(.vh) [class*="prod"]:not(.vpm-panel *) img,
+.kfm-sec [class*="card"]:not(.vpm-panel *) img,
+.products-page [class*="card"] img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 0 !important;
+    transform: scale(1.01) !important;
+    transition: transform 0.35s ease !important;
+}
+
+/* Khi hover vào thì phóng nhẹ thêm từ 1.01 lên 1.07 mượt mà */
+main section:not(.vh) [class*="card"]:not(.vpm-panel *):hover img,
+main section:not(.vh) [class*="prod"]:not(.vpm-panel *):hover img,
+.kfm-sec [class*="card"]:not(.vpm-panel *):hover img,
+.products-page [class*="card"]:hover img {
+    transform: scale(1.07) !important;
+}
