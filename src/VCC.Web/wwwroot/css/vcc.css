@@ -4566,3 +4566,42 @@ main section:not(.vh) [class*="prod"]:not(.vpm-panel *):hover img,
 .products-page [class*="card"]:hover img {
     transform: scale(1.07) !important;
 }
+
+/* === FIX CHÍNH XÁC KHUNG ẢNH THẺ SẢN PHẨM TRANG CHỦ (.home-product-card) & TRANG SẢN PHẨM (.vcc-product-card) === */
+.home-product-card,
+.vcc-product-card,
+.retail-product-card {
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+.home-product-image,
+.vcc-product-image,
+.retail-product-image {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+}
+
+.home-product-image img,
+.vcc-product-image img,
+.retail-product-image img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    border-radius: 0 !important;
+}
+
+/* Tạo lại khoảng đệm gọn gàng cho phần chữ và nút bên dưới ảnh sau khi đã bỏ padding của thẻ cha */
+.home-product-card .home-product-body,
+.home-product-card > div:not(.home-product-image),
+.vcc-product-card .vcc-product-body,
+.vcc-product-card > div:not(.vcc-product-image),
+.retail-product-card > div:not(.retail-product-image) {
+    padding: 14px 16px 16px 16px !important;
+}
