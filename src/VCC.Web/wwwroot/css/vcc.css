@@ -4594,3 +4594,8 @@ main section a:has(> img) > img {
     object-fit: cover !important;
     border-radius: 0 !important;
 }
+
+/* === FIX TRAN VIEN ANH TRANG CHU === */
+main section div:has(, main section div:has(, main section article:has(img), main section a:has( { padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow: hidden !important; }
+main section div:has(, main section a:has( { margin: 0 !important; padding: 0 !important; width: 100% !important; border-radius: 0 !important; overflow: hidden !important; }
+main section div:has(, main section a:has( { display: block !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; object-fit: cover !important; border-radius: 0 !important; }
