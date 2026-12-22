@@ -19,7 +19,9 @@
                 @onclick="CloseCart"></button>
 
         <aside class="cart-drawer" aria-label="@Ui.T("Giỏ hàng của bạn", "Your shopping cart")">
-            <header class="cart-drawer-header">
+            @if (!IsAdminPage)
+{
+    <header class="cart-drawer-header">
                 <div class="cart-heading @(IsAdminPage ? "vcc-admin-mode" : "")">
                     <div class="cart-heading-copy @(IsAdminPage ? "vcc-admin-mode" : "")">
                         <h2>@Ui.T("Giỏ Hàng Của Bạn", "Your Shopping Cart")</h2>
@@ -35,6 +37,7 @@
                     </svg>
                 </button>
             </header>
+}
 
             @if (Cart.Lines.Count == 0)
             {
@@ -232,6 +235,7 @@
         Site.Changed -= Refresh;
     }
 }
+
 
 
 

@@ -4456,3 +4456,10 @@ section img[src*="about"] {
 .vcc-admin-mode .nav-links {
     display: none !important;
 }
+
+/* === ẨN TOÀN BỘ HEADER KHI Ở TRANG ADMIN (/admin) === */
+.vcc-admin-mode header,
+.vcc-admin-mode .vcc-header,
+.vcc-admin-mode .site-header {
+    display: none !important;
+}
