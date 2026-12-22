@@ -4447,3 +4447,12 @@ section img[src*="about"] {
     visibility: hidden !important;
     pointer-events: none !important;
 }
+
+/* === GIỮ NGUYÊN HEADER, CHỈ ẨN CỤM MENU GIỮA KHI Ở ADMIN === */
+.vcc-admin-mode header nav,
+.vcc-admin-mode .vcc-header nav,
+.vcc-admin-mode .vcc-nav,
+.vcc-admin-mode .vcc-menu,
+.vcc-admin-mode .nav-links {
+    display: none !important;
+}
