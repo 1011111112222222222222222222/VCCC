@@ -4435,3 +4435,15 @@ section img[src*="about"] {
         border-radius: 12px !important;
     }
 }
+
+/* === ẨN MENU KHÁCH HÀNG KHI ĐANG Ở TRANG ADMIN (/admin) === */
+.vcc-admin-mode header nav,
+.vcc-admin-mode .vcc-nav,
+.vcc-admin-mode .nav-menu,
+.vcc-admin-mode .main-nav,
+.vcc-admin-mode .navbar-nav,
+.vcc-admin-mode header ul.menu {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}

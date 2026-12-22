@@ -13,15 +13,15 @@
 
 @if (Cart.IsOpen)
 {
-    <div class="cart-modal-layer">
+    <div class="cart-modal-layer @(IsAdminPage ? "vcc-admin-mode" : "")">
         <button class="cart-modal-backdrop" type="button"
                 aria-label="@Ui.T("Đóng giỏ hàng", "Close cart")"
                 @onclick="CloseCart"></button>
 
         <aside class="cart-drawer" aria-label="@Ui.T("Giỏ hàng của bạn", "Your shopping cart")">
             <header class="cart-drawer-header">
-                <div class="cart-heading">
-                    <div class="cart-heading-copy">
+                <div class="cart-heading @(IsAdminPage ? "vcc-admin-mode" : "")">
+                    <div class="cart-heading-copy @(IsAdminPage ? "vcc-admin-mode" : "")">
                         <h2>@Ui.T("Giỏ Hàng Của Bạn", "Your Shopping Cart")</h2>
                         <span>@Cart.Count @Ui.T("sản phẩm", "items")</span>
                     </div>
@@ -38,7 +38,7 @@
 
             @if (Cart.Lines.Count == 0)
             {
-                <div class="cart-empty">
+                <div class="cart-empty @(IsAdminPage ? "vcc-admin-mode" : "")">
                     <span class="cart-empty-icon">🛒</span>
                     <h3>@Ui.T("Giỏ hàng đang trống", "Your cart is empty")</h3>
                     <p>@Ui.T("Hãy chọn sản phẩm bạn yêu thích để tiếp tục.", "Add products you like to continue.")</p>
@@ -49,13 +49,13 @@
             }
             else
             {
-                <div class="cart-drawer-body">
-                    <div class="cart-detail-title">
+                <div class="cart-drawer-body @(IsAdminPage ? "vcc-admin-mode" : "")">
+                    <div class="cart-detail-title @(IsAdminPage ? "vcc-admin-mode" : "")">
                         <b>@Ui.T("Chi tiết giỏ hàng", "Cart details")</b>
                         <button type="button" @onclick="ClearCart">@Ui.T("Xóa tất cả", "Clear all")</button>
                     </div>
 
-                    <div class="cart-drawer-lines">
+                    <div class="cart-drawer-lines @(IsAdminPage ? "vcc-admin-mode" : "")">
                         @foreach (var line in Cart.Lines.ToList())
                         {
                             <article class="cart-drawer-line" @key="@(line.ProductId + "|" + line.OptionLabel)">
@@ -70,7 +70,7 @@
                                     }
                                 </a>
 
-                                <div class="cart-drawer-info">
+                                <div class="cart-drawer-info @(IsAdminPage ? "vcc-admin-mode" : "")">
                                     <a class="cart-product-name" href="/products/@line.Slug" @onclick="CloseCart">
                                         @(Ui.IsEn? line.TitleEn: line.TitleVi)
                                     </a>
@@ -81,8 +81,8 @@
                                     <b>@UiState.Money(line.Price)</b>
                                 </div>
 
-                                <div class="cart-line-actions">
-                                    <div class="cart-qty">
+                                <div class="cart-line-actions @(IsAdminPage ? "vcc-admin-mode" : "")">
+                                    <div class="cart-qty @(IsAdminPage ? "vcc-admin-mode" : "")">
                                         <button type="button" aria-label="@Ui.T("Giảm số lượng", "Decrease quantity")"
                                                 @onclick="() => Cart.SetQuantityAsync(line, line.Quantity - 1)">
                                             −
@@ -105,9 +105,9 @@
                 </div>
 
                 <footer class="cart-drawer-footer">
-                    <div class="cart-total-row"><span>@Ui.T("Tạm tính:", "Subtotal:")</span><b>@UiState.Money(Cart.Subtotal)</b></div>
-                    <div class="cart-total-row"><span>@Ui.T("Phí vận chuyển:", "Shipping:")</span><b>@UiState.Money(LayoutShipping)</b></div>
-                    <div class="cart-total-row grand"><span>@Ui.T("Tổng thanh toán:", "Total:")</span><b>@UiState.Money(Cart.Subtotal + LayoutShipping)</b></div>
+                    <div class="cart-total-row @(IsAdminPage ? "vcc-admin-mode" : "")"><span>@Ui.T("Tạm tính:", "Subtotal:")</span><b>@UiState.Money(Cart.Subtotal)</b></div>
+                    <div class="cart-total-row @(IsAdminPage ? "vcc-admin-mode" : "")"><span>@Ui.T("Phí vận chuyển:", "Shipping:")</span><b>@UiState.Money(LayoutShipping)</b></div>
+                    <div class="cart-total-row grand @(IsAdminPage ? "vcc-admin-mode" : "")"><span>@Ui.T("Tổng thanh toán:", "Total:")</span><b>@UiState.Money(Cart.Subtotal + LayoutShipping)</b></div>
                     <button class="cart-continue-button" type="button" @onclick="CloseCart">
                         @Ui.T("Tiếp tục mua sắm", "Continue shopping")
                     </button>
@@ -187,6 +187,7 @@
 </style>
 
 @code {
+    private bool IsAdminPage => NavManager.Uri.Contains("/admin", StringComparison.OrdinalIgnoreCase);
     private bool _checkoutOpen;
 
     protected override async Task OnInitializedAsync()
@@ -231,3 +232,4 @@
         Site.Changed -= Refresh;
     }
 }
+
