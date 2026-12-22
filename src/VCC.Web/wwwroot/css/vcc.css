@@ -4599,3 +4599,9 @@ main section a:has(> img) > img {
 main section div:has(, main section div:has(, main section article:has(img), main section a:has( { padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow: hidden !important; }
 main section div:has(, main section a:has( { margin: 0 !important; padding: 0 !important; width: 100% !important; border-radius: 0 !important; overflow: hidden !important; }
 main section div:has(, main section a:has( { display: block !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; object-fit: cover !important; border-radius: 0 !important; }
+
+/* === EP ANH TRAN VIEN 100% TOAN TRANG === */
+div:has(> a > div > img), div:has(> a > img), div:has(> div > img), article:has(img) { padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow: hidden !important; }
+div:has(> img), a:has(> img) { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; border-radius: 0 !important; overflow: hidden !important; }
+div:has(> img) > img, a:has(> img) > img { display: block !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; object-fit: cover !important; border-radius: 0 !important; }
+
