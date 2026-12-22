@@ -1308,6 +1308,8 @@
     }
 </style>
 <HeroPanelStyle />
+<ProductEffects Loading="_loading" />
+
 @code {
     // Tải đủ dữ liệu để mỗi danh mục có thể hiển thị tối đa 2 hàng (4 sản phẩm/hàng).
     private const int HomeProductPageSize = 100;
@@ -1527,5 +1529,6 @@
         await ShowCartToast(ProductText.WithWeight(p.Title(Ui.Lang), label));
     }
 }
+
 
 

@@ -4605,3 +4605,48 @@ main section:not(.vh) [class*="prod"]:not(.vpm-panel *):hover img,
 .retail-product-card > div:not(.retail-product-image) {
     padding: 14px 16px 16px 16px !important;
 }
+
+/* === SHARP HOVER SYNC FOR HOME === */
+.retail-product-card.vcc-shop-card {
+    position: relative;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.25s ease !important;
+    will-change: transform, box-shadow;
+}
+
+.retail-product-card.vcc-shop-card:hover {
+    transform: translateY(-7px) !important;
+    border: 1.5px solid #f97316 !important;
+    box-shadow: 0 20px 35px -10px rgba(249, 115, 22, 0.28),
+                0 8px 16px -6px rgba(15, 23, 42, 0.1) !important;
+    z-index: 2;
+}
+
+.retail-product-card.vcc-shop-card .retail-product-image {
+    overflow: hidden !important;
+}
+
+.retail-product-card.vcc-shop-card .retail-product-image img {
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease !important;
+}
+
+.retail-product-card.vcc-shop-card:hover .retail-product-image img {
+    transform: scale(1.07) !important;
+    filter: contrast(1.03);
+}
+
+.retail-product-card.vcc-shop-card:hover .retail-product-body h3 a {
+    color: #ea580c !important;
+    transition: color 0.2s ease;
+}
+
+.retail-product-card.vcc-shop-card .retail-add-cart {
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.retail-product-card.vcc-shop-card .retail-add-cart:hover {
+    background-color: #ea580c !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 14px rgba(234, 88, 12, 0.38) !important;
+}
