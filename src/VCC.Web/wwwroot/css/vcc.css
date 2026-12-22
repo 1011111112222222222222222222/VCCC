@@ -4500,3 +4500,65 @@ section img[src*="about"] {
     object-fit: cover !important;
     border-radius: 0 !important;
 }
+
+/* === FIX TRIỆT ĐỂ ẢNH TRÀN VIỀN 100% THẺ SẢN PHẨM Ở CẢ TRANG CHỦ (INDEX) & SẢN PHẨM === */
+.vcc-card,
+.prod-card,
+.product-card,
+.vcc-product-card,
+.featured-card,
+.home-product-card,
+article.card,
+div[class*="prod"] > div,
+div[class*="card"] {
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Ép khung chứa ảnh tràn sát mép trên và 2 bên */
+.vcc-card > *:first-child,
+.prod-card > *:first-child,
+.product-card > *:first-child,
+.vcc-product-card > *:first-child,
+.featured-card > *:first-child,
+.home-product-card > *:first-child,
+.card-media,
+.prod-media,
+.product-media,
+.prod-thumb,
+.card-thumb {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+    border-radius: 0 !important;
+    display: block !important;
+}
+
+/* Ép thẻ img bên trong lấp đầy 100% khung chứa */
+.vcc-card img,
+.prod-card img,
+.product-card img,
+.vcc-product-card img,
+.featured-card img,
+.home-product-card img,
+.card-media img,
+.prod-media img,
+.product-media img,
+.prod-thumb img,
+.card-thumb img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 0 !important;
+}
