@@ -4562,3 +4562,35 @@ div[class*="card"] {
     object-position: center !important;
     border-radius: 0 !important;
 }
+
+/* === XÓA KHOẢNG TRẮNG BAO QUANH ẢNH TRÊN THẺ SẢN PHẨM TRANG CHỦ === */
+main section div:has(> a > img),
+main section div:has(> div > img),
+main section article:has(img),
+main section a:has(> img) {
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Ép khung chứa trực tiếp của thẻ img tràn sát 3 cạnh (trên, trái, phải) */
+main section div:has(> img),
+main section a:has(> img) {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+}
+
+main section div:has(> img) > img,
+main section a:has(> img) > img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    border-radius: 0 !important;
+}
