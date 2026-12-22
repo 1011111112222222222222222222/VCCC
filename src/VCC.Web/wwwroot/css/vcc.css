@@ -4689,74 +4689,204 @@ main section:not(.vh) [class*="prod"]:not(.vpm-panel *):hover img,
 }
 
 /* === FIX CONTACT PAGE CSS === */
-.contact-page, .contact-section, .vcc-contact-wrap {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 40px 20px;
+.vcc-contact-page {
+    background: #f8fafc;
+    color: #0f172a;
+    padding-bottom: 64px;
+    font-family: inherit;
 }
 
-.contact-grid, .contact-layout, .vcc-contact-grid {
+/* HERO SECTION */
+.contact-hero {
+    position: relative;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #7c2d12 100%);
+    color: #ffffff;
+    padding: 64px 20px 72px;
+    overflow: hidden;
+    text-align: center;
+}
+
+.contact-hero-glow {
+    position: absolute;
+    top: -120px;
+    right: -100px;
+    width: 420px;
+    height: 420px;
+    background: radial-gradient(circle, rgba(249, 115, 22, 0.35) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.contact-hero-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.contact-hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.contact-hero-pill {
+    background: rgba(249, 115, 22, 0.2);
+    border: 1px solid rgba(249, 115, 22, 0.55);
+    color: #fdba74;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.contact-hero-cert {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 999px;
+}
+
+.contact-hero h1 {
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 800;
+    margin: 0 0 16px 0;
+    line-height: 1.25;
+    color: #ffffff;
+}
+
+.contact-hero p {
+    font-size: 16px;
+    line-height: 1.65;
+    color: #cbd5e1;
+    margin: 0 auto;
+    max-width: 720px;
+}
+
+/* MAIN CONTAINER & LAYOUT GRID */
+.vcc-contact-page .contact-container,
+.vcc-contact-page .contact-main,
+.vcc-contact-page .contact-body,
+.vcc-contact-page > section:not(.contact-hero) {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 36px 20px 0;
+}
+
+.vcc-contact-page .contact-grid,
+.vcc-contact-page .contact-layout,
+.vcc-contact-page .contact-columns {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 32px;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 28px;
     align-items: start;
 }
 
-.contact-card, .contact-info-card, .contact-form-card {
+/* CARDS (INFO & FORM) */
+.vcc-contact-page .contact-card,
+.vcc-contact-page .contact-info-card,
+.vcc-contact-page .contact-form-card,
+.vcc-contact-page .contact-channel-card,
+.vcc-contact-page .contact-box {
     background: #ffffff;
-    border: 1px solid #e5e7eb;
+    border: 1px solid #e2e8f0;
     border-radius: 16px;
-    padding: 28px;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    padding: 26px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
 }
 
-.contact-form-card input,
-.contact-form-card textarea,
-.contact-form-card select,
-.contact-page input[type="text"],
-.contact-page input[type="email"],
-.contact-page input[type="tel"],
-.contact-page textarea {
+.vcc-contact-page .contact-channels,
+.vcc-contact-page .contact-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+/* FORM CONTROLS */
+.vcc-contact-page .form-group,
+.vcc-contact-page .contact-field {
+    margin-bottom: 16px;
+}
+
+.vcc-contact-page label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.vcc-contact-page input[type="text"],
+.vcc-contact-page input[type="email"],
+.vcc-contact-page input[type="tel"],
+.vcc-contact-page input[type="number"],
+.vcc-contact-page select,
+.vcc-contact-page textarea {
     width: 100%;
-    padding: 12px 14px;
-    border: 1px solid #d1d5db;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
     border-radius: 10px;
     font-size: 14px;
-    background: #f9fafb;
-    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    color: #0f172a;
+    background: #f8fafc;
     box-sizing: border-box;
+    transition: all 0.2s ease;
 }
 
-.contact-form-card input:focus,
-.contact-form-card textarea:focus,
-.contact-page input:focus,
-.contact-page textarea:focus {
+.vcc-contact-page input:focus,
+.vcc-contact-page select:focus,
+.vcc-contact-page textarea:focus {
     outline: none;
     background: #ffffff;
     border-color: #f97316;
-    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
 }
 
-.contact-page button[type="submit"],
-.contact-form-card button[type="submit"] {
+.vcc-contact-page button[type="submit"],
+.vcc-contact-page .contact-submit-btn {
     background: #f97316;
     color: #ffffff;
     border: none;
     border-radius: 10px;
-    padding: 12px 24px;
-    font-weight: 600;
+    padding: 13px 26px;
+    font-size: 15px;
+    font-weight: 700;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
-.contact-page button[type="submit"]:hover,
-.contact-form-card button[type="submit"]:hover {
+.vcc-contact-page button[type="submit"]:hover,
+.vcc-contact-page .contact-submit-btn:hover {
     background: #ea580c;
     transform: translateY(-1px);
 }
 
+.vcc-contact-page iframe {
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    min-height: 320px;
+}
+
 @media (max-width: 900px) {
-    .contact-grid, .contact-layout, .vcc-contact-grid {
+    .vcc-contact-page .contact-grid,
+    .vcc-contact-page .contact-layout,
+    .vcc-contact-page .contact-columns {
         grid-template-columns: 1fr;
+    }
+    .contact-hero {
+        padding: 48px 16px 56px;
     }
 }
