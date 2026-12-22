@@ -1,4 +1,4 @@
-@page "/"
+﻿@page "/"
 @implements IAsyncDisposable
 @inject CatalogApi Api
 @inject UiState Ui
@@ -238,44 +238,88 @@
                 }
                 else
                 {
-                    <div class="home-product-grid kfm-product-grid">
+                    <div class="home-product-grid catalog-product-grid vcc-shop-grid cols-@_columns">
                         @foreach (var p in filteredProducts.Take(8))
-                        {
-                            var name = ProductText.WithWeight(p.Title(Ui.Lang), p.RetailWeight, p.Packaging);
-                            var catTitle = string.IsNullOrWhiteSpace(p.Category) ? "" : Site.CategoryName(p.Category, Ui.Lang);
+                        
+{
 
-                            <article class="home-product-card vcc-home-motion-card kfm-card" @key="p.Id">
-                                <a class="home-product-image" href="/products/@p.Slug">
-                                    <span class="kfm-card-tag">@Ui.T("Sấy thăng hoa", "Freeze-dried")</span>
-                                    @if (p.Images.Count > 0)
+                        var visibleOptions = ProductSpecs.ParseOptions(p.Specs).Take(3).ToList();
+                        var selectedIndex = GetSelectedIndex(p.Id, visibleOptions);
+                        // Chỉ dùng giá theo quy cách khi có từ 2 quy cách trở lên
+                        var selectedOption = visibleOptions.Count > 1 ? visibleOptions[selectedIndex] : null;
+                        var displayPrice = selectedOption?.Price ?? p.RetailPrice ?? 0;
+                        var name = ProductText.WithWeight(p.Title(Ui.Lang), selectedOption?.Label, p.RetailWeight);
+                        var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
+                        var staggerMs = 0;
+                        
+
+                        <article class="retail-product-card vcc-shop-card vcc-page-anim"
+                                 style="@($"--vcc-stagger:{staggerMs}ms;")"
+                                 data-vcc-card
+                                 @key="p.Id">
+                            <a class="retail-product-image" href="/products/@p.Slug">
+                                @if (p.Images.Count > 0)
+                                {
+                                    <img src="@p.Images[0]" alt="@name" width="400" height="300" loading="lazy" decoding="async" />
+                                }
+                                <span class="retail-category-badge">@(!string.IsNullOrWhiteSpace(p.Badge(Ui.Lang)) ? p.Badge(Ui.Lang) : Site.CategoryName(p.Category, Ui.Lang))</span>
+                                <div class="retail-certifications">
+                                    @foreach (var cert in certifications.Take(4))
                                     {
-                                        <ProductImage Src="@p.Images[0]" Alt="@($"{name} - {catTitle}")"
-                                                      Sizes="(max-width: 520px) 100vw, (max-width: 900px) 50vw, 25vw" />
+                                        <span>@cert</span>
                                     }
-                                </a>
-                                <div class="home-product-body">
-                                    <h3><a href="/products/@p.Slug">@name</a></h3>
-                                    <div class="home-product-meta">
-                                        <strong class="home-product-price">
-                                            @(p.IsRetail && p.RetailPrice is { } price ? ProductText.Vnd(price) : Ui.T("Liên hệ", "Contact"))
-                                        </strong>
-                                    </div>
-                                    <div class="home-product-actions">
-                                        <a class="home-detail-button" href="/products/@p.Slug">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg>
-                                            @Ui.T("Xem thêm", "View more")
-                                        </a>
-                                        @if (p.IsRetail)
-                                        {
-                                            <button class="home-cart-button kfm-add-btn" type="button" @onclick="() => AddToCart(p)">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5h11l-1 9h-9l-1-9Z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /><path d="M9.5 10.5v3M14.5 10.5v3" /></svg>
-                                                @Ui.T("Thêm vào giỏ", "Add to cart")
-                                            </button>
-                                        }
-                                    </div>
                                 </div>
-                            </article>
-                        }
+                            </a>
+
+                            <div class="retail-product-body">
+                                <h3><a href="/products/@p.Slug">@name</a></h3>
+                                <p class="retail-product-desc">@p.ShortDesc(Ui.Lang)</p>
+
+                                @if (p.IsRetail)
+                                {
+                                    <div class="retail-price-box" data-vcc-price>
+                                        <span class="retail-price-label">@Ui.T("Giá bán lẻ:", "Retail price:")</span>
+                                        <strong class="retail-price-value">@ProductText.Vnd(displayPrice)</strong>
+                                    </div>
+                                    @if (visibleOptions.Count > 1)
+                                    {
+                                        <div class="retail-option-row">
+                                            @for (var i = 0; i < visibleOptions.Count; i++)
+                                            {
+                                                var idx = i;
+                                                var option = visibleOptions[idx];
+                                                var isSelected = idx == selectedIndex;
+                                                <button type="button"
+                                                        @key="@($"{p.Id}-opt-{idx}-{option.Label}")"
+                                                        class="vcc-opt-btn @(isSelected ? "is-selected active" : "")"
+                                                        style="@GetOptionButtonStyle(isSelected)"
+                                                        aria-pressed="@isSelected"
+                                                        @onclick="() => SelectOption(p.Id, idx, option)">
+                                                    @ProductText.Weight(option.Label)
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                }
+
+                                <div class="retail-product-actions">
+                                    @if (p.IsRetail)
+                                    {
+                                        <button class="retail-add-cart" type="button" data-vcc-add-cart
+                                                @onclick="() => AddToCart(p, selectedOption)">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5h11l-1 9h-9l-1-9Z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /></svg>
+                                            @Ui.T("Thêm vào giỏ", "Add to cart")
+                                        </button>
+                                    }
+                                    <a class="retail-detail" href="/products/@p.Slug">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h6" /></svg>
+                                        @Ui.T("Xem chi tiết", "View details")
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    
+}
                     </div>
                 }
             </section>
@@ -295,43 +339,88 @@
                         </a>
                     </header>
 
-                    <div class="home-product-grid kfm-product-grid">
+                    <div class="home-product-grid catalog-product-grid vcc-shop-grid cols-@_columns">
                         @foreach (var p in group.Take(8))
-                        {
-                            var name = ProductText.WithWeight(p.Title(Ui.Lang), p.RetailWeight, p.Packaging);
+                        
+{
 
-                            <article class="home-product-card vcc-home-motion-card kfm-card" @key="p.Id">
-                                <a class="home-product-image" href="/products/@p.Slug">
-                                    <span class="kfm-card-tag">@Ui.T("Chuẩn xuất khẩu", "Export grade")</span>
-                                    @if (p.Images.Count > 0)
+                        var visibleOptions = ProductSpecs.ParseOptions(p.Specs).Take(3).ToList();
+                        var selectedIndex = GetSelectedIndex(p.Id, visibleOptions);
+                        // Chỉ dùng giá theo quy cách khi có từ 2 quy cách trở lên
+                        var selectedOption = visibleOptions.Count > 1 ? visibleOptions[selectedIndex] : null;
+                        var displayPrice = selectedOption?.Price ?? p.RetailPrice ?? 0;
+                        var name = ProductText.WithWeight(p.Title(Ui.Lang), selectedOption?.Label, p.RetailWeight);
+                        var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
+                        var staggerMs = 0;
+                        
+
+                        <article class="retail-product-card vcc-shop-card vcc-page-anim"
+                                 style="@($"--vcc-stagger:{staggerMs}ms;")"
+                                 data-vcc-card
+                                 @key="p.Id">
+                            <a class="retail-product-image" href="/products/@p.Slug">
+                                @if (p.Images.Count > 0)
+                                {
+                                    <img src="@p.Images[0]" alt="@name" width="400" height="300" loading="lazy" decoding="async" />
+                                }
+                                <span class="retail-category-badge">@(!string.IsNullOrWhiteSpace(p.Badge(Ui.Lang)) ? p.Badge(Ui.Lang) : Site.CategoryName(p.Category, Ui.Lang))</span>
+                                <div class="retail-certifications">
+                                    @foreach (var cert in certifications.Take(4))
                                     {
-                                        <ProductImage Src="@p.Images[0]" Alt="@($"{name} - {categoryTitle}")"
-                                                      Sizes="(max-width: 520px) 100vw, (max-width: 900px) 50vw, 25vw" />
+                                        <span>@cert</span>
                                     }
-                                </a>
-                                <div class="home-product-body">
-                                    <h3><a href="/products/@p.Slug">@name</a></h3>
-                                    <div class="home-product-meta">
-                                        <strong class="home-product-price">
-                                            @(p.IsRetail && p.RetailPrice is { } price ? ProductText.Vnd(price) : Ui.T("Liên hệ", "Contact"))
-                                        </strong>
-                                    </div>
-                                    <div class="home-product-actions">
-                                        <a class="home-detail-button" href="/products/@p.Slug">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg>
-                                            @Ui.T("Xem thêm", "View more")
-                                        </a>
-                                        @if (p.IsRetail)
-                                        {
-                                            <button class="home-cart-button kfm-add-btn" type="button" @onclick="() => AddToCart(p)">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5h11l-1 9h-9l-1-9Z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /><path d="M9.5 10.5v3M14.5 10.5v3" /></svg>
-                                                @Ui.T("Thêm vào giỏ", "Add to cart")
-                                            </button>
-                                        }
-                                    </div>
                                 </div>
-                            </article>
-                        }
+                            </a>
+
+                            <div class="retail-product-body">
+                                <h3><a href="/products/@p.Slug">@name</a></h3>
+                                <p class="retail-product-desc">@p.ShortDesc(Ui.Lang)</p>
+
+                                @if (p.IsRetail)
+                                {
+                                    <div class="retail-price-box" data-vcc-price>
+                                        <span class="retail-price-label">@Ui.T("Giá bán lẻ:", "Retail price:")</span>
+                                        <strong class="retail-price-value">@ProductText.Vnd(displayPrice)</strong>
+                                    </div>
+                                    @if (visibleOptions.Count > 1)
+                                    {
+                                        <div class="retail-option-row">
+                                            @for (var i = 0; i < visibleOptions.Count; i++)
+                                            {
+                                                var idx = i;
+                                                var option = visibleOptions[idx];
+                                                var isSelected = idx == selectedIndex;
+                                                <button type="button"
+                                                        @key="@($"{p.Id}-opt-{idx}-{option.Label}")"
+                                                        class="vcc-opt-btn @(isSelected ? "is-selected active" : "")"
+                                                        style="@GetOptionButtonStyle(isSelected)"
+                                                        aria-pressed="@isSelected"
+                                                        @onclick="() => SelectOption(p.Id, idx, option)">
+                                                    @ProductText.Weight(option.Label)
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                }
+
+                                <div class="retail-product-actions">
+                                    @if (p.IsRetail)
+                                    {
+                                        <button class="retail-add-cart" type="button" data-vcc-add-cart
+                                                @onclick="() => AddToCart(p, selectedOption)">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5h11l-1 9h-9l-1-9Z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /></svg>
+                                            @Ui.T("Thêm vào giỏ", "Add to cart")
+                                        </button>
+                                    }
+                                    <a class="retail-detail" href="/products/@p.Slug">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h6" /></svg>
+                                        @Ui.T("Xem chi tiết", "View details")
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    
+}
                     </div>
                 </section>
             }
@@ -1385,4 +1474,58 @@
         }
         catch (JSDisconnectedException) { }
     }
+
+        // === SYNCED FROM PRODUCTLIST ===
+    private readonly Dictionary<string, int> _selectedOptionIndices = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ProductOptionDto> _selectedOptions = new(StringComparer.Ordinal);
+    private int _columns = 3;
+
+    private int PageSize => _columns == 3 ? 9 : 12;
+
+    private int GetSelectedIndex(string productId, List<ProductOptionDto> visibleOptions)
+    {
+        if (visibleOptions.Count == 0)
+            return -1;
+
+        return _selectedOptionIndices.TryGetValue(productId, out var idx) &&
+               idx >= 0 &&
+               idx < visibleOptions.Count
+            ? idx
+            : 0;
+    }
+
+    private string GetOptionButtonStyle(bool isSelected) =>
+        isSelected
+            ? "border-color:#c2410c;background:#fff7ed;color:#c2410c;font-weight:700;"
+            : "border-color:#cbd5e1;background:#ffffff;color:#334155;font-weight:600;";
+
+    private void SelectOption(string productId, int idx, ProductOptionDto option)
+    {
+        _selectedOptionIndices[productId] = idx;
+        _selectedOptions[productId] = option;
+    }
+
+    private async Task AddToCart(ProductDto p, ProductOptionDto? selectedOption)
+    {
+        var chosen = selectedOption
+            ?? (_selectedOptions.TryGetValue(p.Id, out var saved) ? saved : null);
+
+        var label = chosen?.Label ?? p.RetailWeight;
+
+        await Cart.AddAsync(new CartLine
+        {
+            ProductId = p.Id,
+            Slug = p.Slug,
+            TitleVi = p.TitleVi,
+            TitleEn = p.TitleEn,
+            OptionLabel = label?.Trim() ?? string.Empty,
+            Price = chosen?.Price ?? p.RetailPrice ?? 0,
+            Quantity = 1,
+            Image = p.Images.FirstOrDefault()
+        });
+
+        await ShowCartToast(ProductText.WithWeight(p.Title(Ui.Lang), label));
+    }
 }
+
+
