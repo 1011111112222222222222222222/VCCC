@@ -9,7 +9,7 @@
         <p style="white-space:pre-line">@Ui.T(c.IntroVi, c.IntroEn)</p>
         @if (!string.IsNullOrEmpty(c.Image))
         {
-            <img src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" style="display:block;width:100%;height:auto;border-radius:16px" />
+            <img loading="lazy" decoding="async" src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" style="display:block;width:100%;height:auto;border-radius:16px" />
         }
         <p style="white-space:pre-line">@Ui.T(c.StepsVi, c.StepsEn)</p>
         <p style="white-space:pre-line">@Ui.T(c.BenefitVi, c.BenefitEn)</p>

@@ -1,4 +1,4 @@
-@page "/products/{Slug}"
+﻿@page "/products/{Slug}"
 @implements IDisposable
 @inject CatalogApi Api
 @inject CartState Cart
@@ -28,7 +28,7 @@
             <section class="product-hero-card">
                 <div class="product-gallery">
                     <div class="product-main-image">
-                        @if (_p.Images.Count > 0) { <img src="@_p.Images[_img]" alt="@_p.Title(Ui.Lang)" /> }
+                        @if (_p.Images.Count > 0) { <img loading="lazy" decoding="async" src="@_p.Images[_img]" alt="@_p.Title(Ui.Lang)" /> }
                         @if (!string.IsNullOrWhiteSpace(_p.Badge(Ui.Lang))) { <span class="product-category-badge">@_p.Badge(Ui.Lang)</span> }
                     </div>
                     @if (_p.Images.Count > 1)
@@ -37,7 +37,7 @@
                             @for (var i = 0; i < _p.Images.Count; i++)
                             {
                                 var idx = i;
-                                <button type="button" class="@(idx == _img ? "active" : "")" @onclick="() => _img = idx"><img src="@_p.Images[idx]" alt="" /></button>
+                                <button type="button" class="@(idx == _img ? "active" : "")" @onclick="() => _img = idx"><img loading="lazy" decoding="async" src="@_p.Images[idx]" alt="" /></button>
                             }
                         </div>
                     }
@@ -123,7 +123,7 @@
             {
                 <section class="product-related-section">
                     <div class="product-related-heading"><h2>@Ui.T("Sản phẩm tương tự", "Related products")</h2><a href="/products">@Ui.T("Xem tất cả", "View all") →</a></div>
-                    <div class="home-product-grid">@foreach (var p in _related.Take(4)) { <article class="home-product-card"><a class="home-product-image" href="/products/@p.Slug"><img src="@(p.Images.FirstOrDefault() ?? "")" alt="@p.Title(Ui.Lang)" /></a><div class="home-product-body"><h3><a href="/products/@p.Slug">@p.Title(Ui.Lang)</a></h3><div class="home-product-meta"><strong>@(p.RetailPrice is { } price ? UiState.Money(price) : Ui.T("Liên hệ", "Contact"))</strong><span>@p.RetailWeight</span></div></div></article> }</div>
+                    <div class="home-product-grid">@foreach (var p in _related.Take(4)) { <article class="home-product-card"><a class="home-product-image" href="/products/@p.Slug"><img loading="lazy" decoding="async" src="@(p.Images.FirstOrDefault() ?? "")" alt="@p.Title(Ui.Lang)" /></a><div class="home-product-body"><h3><a href="/products/@p.Slug">@p.Title(Ui.Lang)</a></h3><div class="home-product-meta"><strong>@(p.RetailPrice is { } price ? UiState.Money(price) : Ui.T("Liên hệ", "Contact"))</strong><span>@p.RetailWeight</span></div></div></article> }</div>
                 </section>
             }
         </div>
@@ -213,3 +213,4 @@
         Cart.Changed -= Refresh;
     }
 }
+

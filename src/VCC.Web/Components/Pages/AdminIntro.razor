@@ -27,7 +27,7 @@
                 <InputFile @key="slug" OnChange="Upload" accept=".jpg,.jpeg,.png,.webp" />
                 @if (!string.IsNullOrEmpty(m.Image))
                 {
-                    <img src="@m.Image" alt="Ảnh đang chọn" style="max-width:320px;height:auto;border-radius:8px;margin:8px 0" />
+                    <img loading="lazy" decoding="async" src="@m.Image" alt="Ảnh đang chọn" style="max-width:320px;height:auto;border-radius:8px;margin:8px 0" />
                     <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" @onclick='() => m.Image = ""'>Gỡ ảnh</button>
                 }
             </div>

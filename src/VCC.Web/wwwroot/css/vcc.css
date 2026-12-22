@@ -4364,3 +4364,39 @@ button.vcc-cart {
 :is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="cap-dong"]:hover::before {
     background: #0284c7; transform: scale(1.1) rotate(12deg);
 }
+
+
+/* === TỐI ƯU LƯỚI 4 SẢN PHẨM / HÀNG CHUẨN SEO & RESPONSIVE === */
+.vcc-product-grid-seo,
+.product-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 24px !important;
+    align-items: stretch !important;
+}
+
+.vcc-product-grid-seo > *,
+.product-grid > * {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+}
+
+/* Tablet: 2 sản phẩm / hàng */
+@media (max-width: 1024px) {
+    .vcc-product-grid-seo,
+    .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 16px !important;
+    }
+}
+
+/* Mobile: 1 sản phẩm / hàng */
+@media (max-width: 576px) {
+    .vcc-product-grid-seo,
+    .product-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+    }
+}

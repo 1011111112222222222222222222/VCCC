@@ -1,4 +1,4 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
 @implements IDisposable
 @using VCC.Web.Modules.Catalog
 @using VCC.Web.Modules.Content
@@ -62,7 +62,7 @@
                                 <a class="cart-drawer-thumb" href="/products/@line.Slug" @onclick="CloseCart">
                                     @if (!string.IsNullOrWhiteSpace(line.Image))
                                     {
-                                        <img src="@line.Image" alt="@(Ui.IsEn? line.TitleEn: line.TitleVi)" />
+                                        <img loading="lazy" decoding="async" src="@line.Image" alt="@(Ui.IsEn? line.TitleEn: line.TitleVi)" />
                                     }
                                     else
                                     {

@@ -14,7 +14,7 @@
     </header>
     @if (!string.IsNullOrEmpty(c.Image))
     {
-        <img src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" style="display:block;width:100%;height:auto;max-height:480px;object-fit:cover;border-radius:16px;margin-top:20px" />
+        <img loading="lazy" decoding="async" src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" style="display:block;width:100%;height:auto;max-height:480px;object-fit:cover;border-radius:16px;margin-top:20px" />
     }
 
     @if (!string.IsNullOrWhiteSpace(Ui.T(c.StepsVi, c.StepsEn)))

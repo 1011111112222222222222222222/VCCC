@@ -1,4 +1,4 @@
-@page "/cart"
+﻿@page "/cart"
 @implements IDisposable
 
 @inject CartState CartSvc
@@ -259,7 +259,7 @@ else
                                 <a class="cart-drawer-thumb" href="/products/@line.Slug">
                                     @if (!string.IsNullOrWhiteSpace(line.Image))
                                     {
-                                        <img src="@line.Image"
+                                        <img loading="lazy" decoding="async" src="@line.Image"
                                              alt="@(Ui.IsEn? line.TitleEn: line.TitleVi)" />
                                     }
                                     else
