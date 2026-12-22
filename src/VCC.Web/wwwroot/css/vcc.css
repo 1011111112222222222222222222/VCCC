@@ -4650,3 +4650,40 @@ main section:not(.vh) [class*="prod"]:not(.vpm-panel *):hover img,
     transform: translateY(-2px) !important;
     box-shadow: 0 6px 14px rgba(234, 88, 12, 0.38) !important;
 }
+
+/* === SYNC PRODUCT CARD PADDING & LAYOUT === */
+.retail-product-card.vcc-shop-card {
+    padding: 16px !important;
+    border-radius: 16px !important;
+    background: #ffffff !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.retail-product-card.vcc-shop-card .retail-product-image {
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    margin-bottom: 14px !important;
+    display: block !important;
+    position: relative !important;
+}
+
+.retail-product-card.vcc-shop-card .retail-product-body {
+    padding: 0 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-grow: 1 !important;
+}
+
+.retail-product-card.vcc-shop-card .retail-product-body h3 {
+    margin: 0 0 8px 0 !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+}
+
+.retail-product-card.vcc-shop-card .retail-product-desc {
+    margin: 0 0 16px 0 !important;
+    padding: 0 !important;
+    line-height: 1.5 !important;
+}
