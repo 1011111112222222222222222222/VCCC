@@ -187,7 +187,7 @@
 </style>
 
 @code {
-    private bool IsAdminPage => NavManager.Uri.Contains("/admin", StringComparison.OrdinalIgnoreCase);
+    private bool IsAdminPage => Nav.Uri.Contains("/admin", StringComparison.OrdinalIgnoreCase);
     private bool _checkoutOpen;
 
     protected override async Task OnInitializedAsync()
@@ -232,4 +232,5 @@
         Site.Changed -= Refresh;
     }
 }
+
 
