@@ -4463,3 +4463,29 @@ section img[src*="about"] {
 .vcc-admin-mode .site-header {
     display: none !important;
 }
+
+/* === CHỈ ĐỊNH DẠNG LẠI ẢNH THẺ SẢN PHẨM PHÍA DƯỚI TRANG CHỦ GIỐNG /PRODUCTS (KHÔNG ĐỤNG .VPM-PANEL) === */
+.home-product-card:not(.vpm-panel *) {
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: hidden !important;
+}
+
+.home-product-card:not(.vpm-panel *) > *:first-child {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+}
+
+.home-product-card:not(.vpm-panel *) img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    border-radius: 0 !important;
+}
