@@ -11,6 +11,9 @@ using VCC.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<VCC.Application.Common.Performance.ICatalogMemoryCache, VCC.Application.Common.Performance.CatalogMemoryCache>();
+
 builder.Services.AddResponseCompression(opts =>
 {
     opts.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
@@ -140,3 +143,4 @@ app.MapGet("/intro-images/{name}", (string name) =>
 });
 
 app.Run();
+

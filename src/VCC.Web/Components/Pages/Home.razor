@@ -1,4 +1,5 @@
 ﻿@page "/"
+@using VCC.Web.Modules.Catalog.Pages
 @implements IAsyncDisposable
 @inject CatalogApi Api
 @inject UiState Ui
@@ -1537,6 +1538,7 @@
         await ShowCartToast(ProductText.WithWeight(p.Title(Ui.Lang), label));
     }
 }
+
 
 
 
