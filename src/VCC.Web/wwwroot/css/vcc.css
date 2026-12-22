@@ -4400,3 +4400,38 @@ button.vcc-cart {
         gap: 14px !important;
     }
 }
+
+/* === ĐỊNH DẠNG HÌNH ẢNH CHUẨN SEO CHO CÁC TRANG MỤC VỀ CHÚNG TÔI === */
+.about-detail-wrap img,
+.about-page img,
+.about-content img,
+.tech-detail img,
+main article img,
+section img[src*="/images/"],
+section img[src*="about"] {
+    display: block !important;
+    width: 100% !important;
+    max-width: 680px !important;       /* Giới hạn chiều rộng tối đa vừa tầm mắt trên Desktop */
+    max-height: 380px !important;      /* Khống chế chiều cao để không choán hết màn hình */
+    object-fit: cover !important;      /* Cắt cúp cân đối, không làm méo ảnh */
+    margin: 24px auto !important;      /* Căn giữa trang và tạo khoảng thở trên/dưới */
+    border-radius: 16px !important;    /* Bo góc mềm mại đồng bộ với khung tiêu đề */
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+    aspect-ratio: 16 / 9;              /* Giữ tỷ lệ khung hình cố định, chống giật layout (CLS) */
+}
+
+/* Tối ưu hiển thị trên điện thoại */
+@media (max-width: 768px) {
+    .about-detail-wrap img,
+    .about-page img,
+    .about-content img,
+    .tech-detail img,
+    main article img,
+    section img[src*="/images/"],
+    section img[src*="about"] {
+        max-width: 100% !important;
+        max-height: 240px !important;
+        margin: 16px auto !important;
+        border-radius: 12px !important;
+    }
+}
