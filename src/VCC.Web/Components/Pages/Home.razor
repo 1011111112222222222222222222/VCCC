@@ -248,7 +248,11 @@
                         // Chỉ dùng giá theo quy cách khi có từ 2 quy cách trở lên
                         var selectedOption = visibleOptions.Count > 1 ? visibleOptions[selectedIndex] : null;
                         var displayPrice = selectedOption?.Price ?? p.RetailPrice ?? 0;
-                        var name = ProductText.WithWeight(p.Title(Ui.Lang), selectedOption?.Label, p.RetailWeight);
+                        var rawTitle = p.Title(Ui.Lang);
+                        var weightTag = selectedOption?.Label ?? p.RetailWeight;
+                        var name = (!string.IsNullOrWhiteSpace(weightTag) && rawTitle.Contains(weightTag, StringComparison.OrdinalIgnoreCase))
+                            ? rawTitle
+                            : ProductText.WithWeight(rawTitle, selectedOption?.Label, p.RetailWeight);
                         var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
                         var staggerMs = 0;
                         
@@ -349,7 +353,11 @@
                         // Chỉ dùng giá theo quy cách khi có từ 2 quy cách trở lên
                         var selectedOption = visibleOptions.Count > 1 ? visibleOptions[selectedIndex] : null;
                         var displayPrice = selectedOption?.Price ?? p.RetailPrice ?? 0;
-                        var name = ProductText.WithWeight(p.Title(Ui.Lang), selectedOption?.Label, p.RetailWeight);
+                        var rawTitle = p.Title(Ui.Lang);
+                        var weightTag = selectedOption?.Label ?? p.RetailWeight;
+                        var name = (!string.IsNullOrWhiteSpace(weightTag) && rawTitle.Contains(weightTag, StringComparison.OrdinalIgnoreCase))
+                            ? rawTitle
+                            : ProductText.WithWeight(rawTitle, selectedOption?.Label, p.RetailWeight);
                         var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
                         var staggerMs = 0;
                         
@@ -1529,6 +1537,7 @@
         await ShowCartToast(ProductText.WithWeight(p.Title(Ui.Lang), label));
     }
 }
+
 
 
 

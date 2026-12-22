@@ -5067,3 +5067,48 @@ html body .vcc-contact-page .contact-form-grid {
 grid-template-columns: 1fr !important;
 }
 }
+
+/* === HOME PRODUCT TITLE & DESC FORMAT === */
+html body .retail-product-card.vcc-shop-card .retail-product-image {
+    margin-bottom: 16px !important;
+}
+
+html body .retail-product-card.vcc-shop-card .retail-product-body {
+    padding: 0 4px !important;
+}
+
+html body .retail-product-card.vcc-shop-card .retail-product-body h3 {
+    margin: 0 0 10px 0 !important;
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    letter-spacing: -0.01em !important;
+    color: #0f172a !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    min-height: 43px !important;
+}
+
+html body .retail-product-card.vcc-shop-card .retail-product-body h3 a {
+    color: #0f172a !important;
+    text-decoration: none !important;
+}
+
+html body .retail-product-card.vcc-shop-card:hover .retail-product-body h3 a {
+    color: #ea580c !important;
+}
+
+html body .retail-product-card.vcc-shop-card .retail-product-desc {
+    margin: 0 0 16px 0 !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    line-height: 1.55 !important;
+    color: #64748b !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    min-height: 40px !important;
+}
