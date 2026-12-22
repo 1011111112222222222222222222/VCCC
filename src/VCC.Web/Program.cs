@@ -120,4 +120,16 @@ app.MapPost("/track-visit", async (HttpContext ctx, IHttpClientFactory factory) 
 })
 .DisableAntiforgery();
 
+app.MapGet("/intro-images/{name}", (string name) =>
+{
+    var path = Path.Combine(IntroStore.ImageDir, Path.GetFileName(name));
+    var type = Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".webp" => "image/webp",
+        _ => "image/jpeg"
+    };
+    return File.Exists(path) ? Results.File(path, type) : Results.NotFound();
+});
+
 app.Run();

@@ -1,0 +1,110 @@
+﻿@page "/admin/intro"
+@layout AdminLayout
+@using VCC.Web.Services
+@inject UiState Ui
+
+<AdminPage Icon="📝" Title="Nội dung trang giới thiệu" Description="Chọn trang, sửa nội dung rồi bấm Lưu.">
+    <HeaderActions>
+        <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin">← Quản trị</a>
+        <a class="vcc-admin-btn vcc-admin-btn-secondary" href="@(slug == "about" ? "/about" : "/about/" + slug)" target="_blank">Xem trang</a>
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" @onclick="Save">💾 Lưu</button>
+    </HeaderActions>
+    <ChildContent>
+        @if (status is not null)
+        {
+            <div class="vcc-admin-alert-inline">@status</div>
+        }
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+            @foreach (var t in tabs)
+            {
+                <button type="button" class="vcc-admin-btn @(slug == t.Slug ? "vcc-admin-btn-primary" : "vcc-admin-btn-secondary")"
+                        @onclick="() => Select(t.Slug)">@t.Name</button>
+            }
+        </div>
+        <div class="vcc-admin-card">
+            <div class="vcc-admin-field" style="margin-bottom:16px">
+                <label>Hình ảnh (JPG, PNG, WEBP, tối đa 5 MB)</label>
+                <InputFile @key="slug" OnChange="Upload" accept=".jpg,.jpeg,.png,.webp" />
+                @if (!string.IsNullOrEmpty(m.Image))
+                {
+                    <img src="@m.Image" alt="Ảnh đang chọn" style="max-width:320px;height:auto;border-radius:8px;margin:8px 0" />
+                    <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" @onclick='() => m.Image = ""'>Gỡ ảnh</button>
+                }
+            </div>
+            <div class="vcc-admin-form-grid">
+                <div class="vcc-admin-field"><label>Tiêu đề (VI)</label><input @bind="m.TitleVi" /></div>
+                <div class="vcc-admin-field"><label>Tiêu đề (EN)</label><input @bind="m.TitleEn" /></div>
+                <div class="vcc-admin-field"><label>Giới thiệu (VI)</label><textarea rows="4" @bind="m.IntroVi"></textarea></div>
+                <div class="vcc-admin-field"><label>Giới thiệu (EN)</label><textarea rows="4" @bind="m.IntroEn"></textarea></div>
+                <div class="vcc-admin-field"><label>Quy trình, mỗi dòng 1 bước (VI)</label><textarea rows="5" @bind="m.StepsVi"></textarea></div>
+                <div class="vcc-admin-field"><label>Quy trình (EN)</label><textarea rows="5" @bind="m.StepsEn"></textarea></div>
+                <div class="vcc-admin-field"><label>Ưu điểm (VI)</label><textarea rows="4" @bind="m.BenefitVi"></textarea></div>
+                <div class="vcc-admin-field"><label>Ưu điểm (EN)</label><textarea rows="4" @bind="m.BenefitEn"></textarea></div>
+                <div class="vcc-admin-field"><label>Mặt hàng kinh doanh (VI)</label><textarea rows="4" @bind="m.ItemsVi"></textarea></div>
+                <div class="vcc-admin-field"><label>Mặt hàng kinh doanh (EN)</label><textarea rows="4" @bind="m.ItemsEn"></textarea></div>
+            </div>
+        </div>
+    </ChildContent>
+</AdminPage>
+
+@code {
+    private readonly (string Slug, string Name)[] tabs =
+        { ("say-thang-hoa", "Sấy Thăng Hoa"), ("say-gion", "Sấy Giòn"), ("say-deo", "Sấy Dẻo"), ("cap-dong", "Cấp Đông"), ("about", "Về chúng tôi") };
+    private string slug = "say-thang-hoa";
+    private string? status;
+    private IntroContent m = new();
+
+    protected override void OnInitialized() => m = IntroStore.Get(slug);
+
+    private void Select(string s)
+    {
+        slug = s;
+        status = null;
+        m = IntroStore.Get(s);
+    }
+
+        private async Task Upload(InputFileChangeEventArgs e)
+    {
+        var target = m;
+        var ext = Path.GetExtension(e.File.Name).ToLowerInvariant();
+        if (ext is not (".jpg" or ".jpeg" or ".png" or ".webp"))
+        {
+            status = "Chỉ nhận ảnh JPG, PNG, WEBP.";
+            return;
+        }
+        if (e.File.Size > 5 * 1024 * 1024)
+        {
+            status = "Ảnh lớn hơn 5 MB.";
+            return;
+        }
+        try
+        {
+            Directory.CreateDirectory(IntroStore.ImageDir);
+            var name = Guid.NewGuid().ToString("N") + ext;
+            await using (var output = File.Create(Path.Combine(IntroStore.ImageDir, name)))
+            await using (var input = e.File.OpenReadStream(5 * 1024 * 1024))
+            {
+                await input.CopyToAsync(output);
+            }
+            target.Image = "/intro-images/" + name;
+            status = "Đã tải ảnh lên, bấm Lưu để áp dụng.";
+        }
+        catch (Exception ex)
+        {
+            status = "Lỗi tải ảnh: " + ex.Message;
+        }
+    }
+
+private void Save()
+    {
+        try
+        {
+            IntroStore.Save(slug, m);
+            status = "Đã lưu.";
+        }
+        catch (Exception ex)
+        {
+            status = "Lỗi lưu: " + ex.Message;
+        }
+    }
+}

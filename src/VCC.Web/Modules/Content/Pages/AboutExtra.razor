@@ -1,0 +1,29 @@
+﻿@using VCC.Web.Services
+@inject UiState Ui
+@implements IDisposable
+
+@if (!string.IsNullOrWhiteSpace(c.TitleVi + c.IntroVi + c.Image + c.StepsVi + c.BenefitVi + c.ItemsVi))
+{
+    <section class="vcc-intro">
+        <h2>@Ui.T(c.TitleVi, c.TitleEn)</h2>
+        <p style="white-space:pre-line">@Ui.T(c.IntroVi, c.IntroEn)</p>
+        @if (!string.IsNullOrEmpty(c.Image))
+        {
+            <img src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" style="display:block;width:100%;height:auto;border-radius:16px" />
+        }
+        <p style="white-space:pre-line">@Ui.T(c.StepsVi, c.StepsEn)</p>
+        <p style="white-space:pre-line">@Ui.T(c.BenefitVi, c.BenefitEn)</p>
+        <p style="white-space:pre-line">@Ui.T(c.ItemsVi, c.ItemsEn)</p>
+    </section>
+}
+
+@code {
+    private IntroContent c = new();
+    protected override void OnInitialized()
+    {
+        c = IntroStore.Get("about");
+        Ui.Changed += Refresh;
+    }
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Ui.Changed -= Refresh;
+}

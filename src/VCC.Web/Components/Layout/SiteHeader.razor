@@ -4,7 +4,44 @@
 @inject UiState Ui
 @inject CartState Cart
 @inject SiteContentState Site
+<style>
+    .vcc-nav .vcc-dropdown {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
 
+        .vcc-nav .vcc-dropdown .vcc-submenu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 200px;
+            padding: 8px 0;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+            flex-direction: column;
+            align-items: stretch;
+            z-index: 1000;
+        }
+
+        .vcc-nav .vcc-dropdown:hover .vcc-submenu,
+        .vcc-nav .vcc-dropdown:focus-within .vcc-submenu {
+            display: flex;
+        }
+
+        .vcc-nav .vcc-dropdown .vcc-submenu a {
+            padding: 10px 18px;
+            color: #222;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+            .vcc-nav .vcc-dropdown .vcc-submenu a:hover {
+                background: #f2f6fa;
+            }
+</style>
 <header class="vcc-header">
     <div class="vcc-header-inner">
         <a class="vcc-logo" href="/" aria-label="Vietcold Chain"><img src="/assets/images/branding/logo_vcc_header.webp" alt="Vietcold Chain (VCC)" /></a>
@@ -12,7 +49,17 @@
         <nav class="vcc-nav" aria-label="Main navigation">
             <NavLink href="/" Match="NavLinkMatch.All">@Ui.T("Trang chủ", "Home")</NavLink>
             <ProductMenu />
-            <NavLink href="/about">@Ui.T("Về chúng tôi", "About us")</NavLink>
+
+            <div class="vcc-dropdown">
+                <NavLink href="/about">@Ui.T("Về chúng tôi", "About us") <span aria-hidden="true">▾</span></NavLink>
+                <div class="vcc-submenu">
+<a href="/about/say-thang-hoa">@Ui.T("Sấy Thăng Hoa", "Freeze Drying")</a>
+<a href="/about/say-gion">@Ui.T("Sấy Giòn", "Crispy Drying")</a>
+<a href="/about/say-deo">@Ui.T("Sấy Dẻo", "Soft Drying")</a>
+<a href="/about/cap-dong">@Ui.T("Cấp Đông", "Quick Freezing")</a>
+</div>
+            </div>
+
             <NavLink href="/contact">@Ui.T("Liên hệ", "Contact")</NavLink>
         </nav>
 
@@ -34,7 +81,6 @@
         </div>
     </div>
 </header>
-
 @code {
     [Parameter] public EventCallback OnCart { get; set; }
 
@@ -42,6 +88,43 @@
     {
         Ui.Changed += Refresh; Cart.Changed += Refresh; Site.Changed += Refresh;
     }
+    [Parameter] public string Slug { get; set; } = "";
+
+    private record Line(string Vi, string En, string IntroVi, string IntroEn,
+        string StepsVi, string StepsEn, string BenefitVi, string BenefitEn,
+        string ItemsVi, string ItemsEn);
+
+    // ItemsVi/ItemsEn là VÍ DỤ, sửa theo mặt hàng thật trước khi đưa lên web
+    private Line? Current => Slug switch
+    {
+        "say-thang-hoa" => new("Sấy Thăng Hoa", "Freeze Drying",
+            "Sản phẩm được cấp đông, sau đó nước đá chuyển thẳng thành hơi trong môi trường chân không.",
+            "Products are frozen, then the ice turns directly into vapour under vacuum.",
+            "Sơ chế|Cấp đông|Sấy chân không|Đóng gói kín", "Preparation|Freezing|Vacuum drying|Sealed packing",
+            "Giữ tốt màu sắc, hương vị và hình dạng; sản phẩm nhẹ, giòn xốp.",
+            "Keeps colour, flavour and shape well; light and crunchy.",
+            "Sữa chua sấy, trái cây sấy thăng hoa.", "Dried yogurt, freeze-dried fruit."),
+
+        "say-gion" => new("Sấy Giòn", "Crispy Drying",
+            "Tách phần lớn nước để tạo độ giòn.", "Most water is removed to create a crisp texture.",
+            "Sơ chế|Thái lát|Sấy|Đóng gói", "Preparation|Slicing|Drying|Packing",
+            "Giòn ngon, dễ bảo quản và mang theo.", "Crispy, easy to store and carry.",
+            "Mít sấy, chuối sấy, khoai lang sấy.", "Jackfruit, banana and sweet potato chips."),
+
+        "say-deo" => new("Sấy Dẻo", "Soft Drying",
+            "Sấy ở nhiệt độ vừa phải, giữ lại một phần độ ẩm.", "Gentle drying that keeps some moisture.",
+            "Sơ chế|Phối trộn|Sấy nhiệt độ thấp|Đóng gói", "Preparation|Mixing|Low-heat drying|Packing",
+            "Mềm dẻo, vị đậm đà.", "Soft, chewy and full of flavour.",
+            "Xoài sấy dẻo, dứa sấy dẻo.", "Soft dried mango and pineapple."),
+
+        "cap-dong" => new("Cấp Đông", "Quick Freezing",
+            "Hạ nhiệt độ sản phẩm thật nhanh.", "The product temperature is lowered very quickly.",
+            "Sơ chế|Cấp đông nhanh|Đóng gói|Bảo quản lạnh", "Preparation|Quick freezing|Packing|Cold storage",
+            "Giữ độ tươi và cấu trúc, bảo quản được lâu.", "Preserves freshness and texture for longer.",
+            "Trái cây và nông sản cấp đông.", "Frozen fruit and produce."),
+
+        _ => null
+    };
 
     private void Refresh() => InvokeAsync(StateHasChanged);
 

@@ -1,4 +1,4 @@
-@page "/admin"
+﻿@page "/admin"
 @page "/manager"
 @layout AdminLayout
 @using System.ComponentModel.DataAnnotations
@@ -68,6 +68,7 @@
                     @onclick='() => _activeTab = "cms"'>
                 ✏️ @Ui.T("Nội dung & Cấu hình", "Content & Settings")
             </button>
+            <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin/intro">📝 @Ui.T("Trang giới thiệu", "Intro pages")</a>
             <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin/revenue">
                 📊 @Ui.T("Báo cáo doanh thu", "Revenue Report")
             </a>

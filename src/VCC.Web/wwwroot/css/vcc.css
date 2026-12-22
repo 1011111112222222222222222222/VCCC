@@ -4185,4 +4185,182 @@ button.vcc-cart {
     body {
         background: #fff !important
     }
+    /* Menu con "Về chúng tôi" */
+    .vcc-dropdown {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
+
+        .vcc-dropdown .vcc-submenu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 200px;
+            padding: 8px 0;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .vcc-dropdown:hover .vcc-submenu,
+        .vcc-dropdown:focus-within .vcc-submenu {
+            display: flex;
+        }
+
+        .vcc-dropdown .vcc-submenu a {
+            padding: 10px 18px;
+            color: #222;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+            .vcc-dropdown .vcc-submenu a:hover {
+                background: #f2f6fa;
+            }
+
+    /* Trang giới thiệu */
+    .vcc-line {
+        max-width: 900px;
+        margin: 40px auto;
+        padding: 0 16px;
+        line-height: 1.7;
+    }
+
+        .vcc-line h2 {
+            margin-top: 28px;
+        }
+
+    .vcc-line-btn {
+        display: inline-block;
+        margin-top: 20px;
+        padding: 10px 22px;
+        border-radius: 6px;
+        background: #0b5ed7;
+        color: #fff;
+        text-decoration: none;
+    }
+}
+
+/* VCC-INTRO */
+.vcc-intro { max-width: 960px; margin: 32px auto; padding: 0 16px; line-height: 1.75; }
+.vcc-intro-hero { padding: 32px; border-radius: 16px; background: #fff7ed; }
+.vcc-intro-hero h1 { margin: 0 0 8px; color: #c2410c; }
+.vcc-intro h2 { margin-top: 32px; }
+.vcc-intro-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 0; list-style-position: inside; }
+.vcc-intro-steps li { padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; }
+.vcc-intro-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.vcc-intro-actions a { padding: 10px 22px; border: 1px solid #c2410c; border-radius: 8px; color: #c2410c; text-decoration: none; }
+.vcc-intro-actions a.primary { background: #c2410c; color: #fff; }
+.vcc-nav .vcc-dropdown { position: relative; display: inline-flex; align-items: center; }
+.vcc-nav .vcc-dropdown .vcc-submenu { display: none; position: absolute; top: 100%; left: 0; z-index: 1000; min-width: 200px; background: #fff; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.vcc-nav .vcc-dropdown:hover .vcc-submenu, .vcc-nav .vcc-dropdown:focus-within .vcc-submenu { display: flex; }
+.vcc-nav .vcc-dropdown .vcc-submenu a { padding: 10px 18px; white-space: nowrap; }
+
+
+/* MENU-DROPDOWN-TECH */
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a:is([href*="say-thang-hoa"], [href*="say-gion"], [href*="say-deo"], [href*="cap-dong"]) {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px !important;
+    margin: 5px 8px !important;
+    border-radius: 12px !important;
+    border-left: 4px solid transparent !important;
+    font-weight: 600 !important;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Mũi tên xuất hiện bên phải khi hover */
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a:is([href*="say-thang-hoa"], [href*="say-gion"], [href*="say-deo"], [href*="cap-dong"])::after {
+    content: "\2192";
+    margin-left: auto;
+    opacity: 0;
+    transform: translateX(-6px);
+    transition: all 0.25s ease;
+    font-weight: 700;
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a:is([href*="say-thang-hoa"], [href*="say-gion"], [href*="say-deo"], [href*="cap-dong"]):hover::after {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+/* 1. Sấy Thăng Hoa - Tím Công Nghệ */
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-thang-hoa"]::before {
+    content: "\2728";
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #ede9fe; font-size: 15px; flex-shrink: 0;
+    transition: transform 0.25s ease;
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-thang-hoa"]:hover {
+    background: linear-gradient(90deg, #ede9fe 0%, #f5f3ff 100%) !important;
+    color: #5b21b6 !important;
+    border-left-color: #6d28d9 !important;
+    box-shadow: 0 6px 16px rgba(109, 40, 217, 0.16) !important;
+    transform: translateX(5px);
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-thang-hoa"]:hover::before {
+    background: #6d28d9; transform: scale(1.1) rotate(-6deg);
+}
+
+/* 2. Sấy Giòn - Cam Vàng Năng Lượng */
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-gion"]::before {
+    content: "\1F525";
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #fef3c7; font-size: 15px; flex-shrink: 0;
+    transition: transform 0.25s ease;
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-gion"]:hover {
+    background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%) !important;
+    color: #92400e !important;
+    border-left-color: #d97706 !important;
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.18) !important;
+    transform: translateX(5px);
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-gion"]:hover::before {
+    background: #d97706; transform: scale(1.1) rotate(6deg);
+}
+
+/* 3. Sấy Dẻo - Hồng Đào Tự Nhiên */
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-deo"]::before {
+    content: "\1F351";
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #fce7f3; font-size: 15px; flex-shrink: 0;
+    transition: transform 0.25s ease;
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-deo"]:hover {
+    background: linear-gradient(90deg, #fce7f3 0%, #fdf2f8 100%) !important;
+    color: #9d174d !important;
+    border-left-color: #db2777 !important;
+    box-shadow: 0 6px 16px rgba(219, 39, 119, 0.16) !important;
+    transform: translateX(5px);
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="say-deo"]:hover::before {
+    background: #db2777; transform: scale(1.1) rotate(-6deg);
+}
+
+/* 4. Cấp Đông - Xanh Băng Lạnh Sâu */
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="cap-dong"]::before {
+    content: "\2744";
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #e0f2fe; font-size: 15px; flex-shrink: 0;
+    transition: transform 0.25s ease;
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="cap-dong"]:hover {
+    background: linear-gradient(90deg, #e0f2fe 0%, #f0f9ff 100%) !important;
+    color: #075985 !important;
+    border-left-color: #0284c7 !important;
+    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.18) !important;
+    transform: translateX(5px);
+}
+:is(header, nav, [class*="nav"], [class*="menu"], [class*="drop"]) a[href*="cap-dong"]:hover::before {
+    background: #0284c7; transform: scale(1.1) rotate(12deg);
 }
