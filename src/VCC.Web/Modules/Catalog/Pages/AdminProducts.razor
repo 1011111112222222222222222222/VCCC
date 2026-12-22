@@ -1,0 +1,2525 @@
+﻿@page "/admin/products"
+@layout AdminLayout
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@inject CatalogApi Api
+@inject AuthSession Session
+@inject SiteContentState Site
+@inject UiState Ui
+@inject IJSRuntime Js
+@inject CatalogState Catalog
+
+<PageTitle>@Ui.T("Quản lý sản phẩm", "Product Management") | Admin</PageTitle>
+
+<section class="vcc-admin-page">
+    <Alert Error="@_error" />
+
+    <!-- Header card tổng quan -->
+    <header class="vcc-admin-page-heading">
+        <div class="vcc-admin-page-heading-text">
+            <div>
+                <h1>@Ui.T("Danh Mục Sản Phẩm Toàn Hệ Thống", "System-Wide Product Catalog")</h1>
+                <p>@Ui.T("Thêm mới, cập nhật thông số độ ẩm, bao bì, ảnh, hoặc xóa sản phẩm.", "Create, update moisture/packaging/images, or delete products.")</p>
+            </div>
+        </div>
+
+        <div class="vcc-admin-page-actions">
+            <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin/categories">
+                <span>⧗</span>
+                <span>@Ui.T($"Quản Lý Nhóm Danh Mục ({CategoryCount})", $"Manage Categories ({CategoryCount})")</span>
+            </a>
+            <a class="vcc-admin-btn vcc-admin-btn-secondary"
+               href="/admin/products/import"
+               title="@Ui.T("Dùng khi cần thêm nhiều sản phẩm cùng lúc", "Use this to add many products at once")">
+                <span aria-hidden="true">📥</span>
+                <span>@Ui.T("Thêm nhiều sản phẩm", "Add multiple products")</span>
+            </a>
+
+            <button type="button"
+                    class="vcc-admin-btn vcc-admin-btn-primary"
+                    title="@Ui.T("Nhập thông tin cho một sản phẩm mới", "Enter details for one new product")"
+                    @onclick="() => OpenEdit(null)">
+                <span aria-hidden="true">+</span>
+                <span>@Ui.T("Thêm 1 sản phẩm", "Add one product")</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="vcc-admin-page-body">
+        <!-- Thanh tìm kiếm & bộ lọc danh mục -->
+        <div class="vcc-admin-filter-row">
+            <div class="vcc-admin-search-box">
+                <span class="vcc-admin-search-icon" aria-hidden="true">🔍</span>
+                <input class="vcc-admin-search-input"
+                       placeholder="@Ui.T("Tìm sản phẩm theo tên...", "Search product by name...")"
+                       value="@_q.Search"
+                       @oninput="OnSearchInput" />
+            </div>
+
+            <div class="vcc-admin-filter-pills">
+                <button type="button"
+                        class="vcc-admin-pill @(string.IsNullOrWhiteSpace(_q.Category) ? "active" : "")"
+                        @onclick="() => SelectCategoryAsync(null)">
+                    @Ui.T("Tất cả", "All")
+                </button>
+
+                @foreach (var cat in VisibleCategoryPills)
+                {
+                    var isSelected = string.Equals(_q.Category, cat.Code, StringComparison.OrdinalIgnoreCase);
+                    <button type="button"
+                            class="vcc-admin-pill @(isSelected ? "active" : "")"
+                            @onclick="() => SelectCategoryAsync(cat.Code)">
+                        @cat.Label
+                    </button>
+                }
+            </div>
+        </div>
+
+        @if (_loading)
+        {
+            <div class="vcc-admin-loading">@Ui.T("Đang tải danh sách sản phẩm...", "Loading products...")</div>
+        }
+        else if (_items.Count == 0)
+        {
+            <div class="vcc-admin-card" style="text-align:center; padding:36px 20px;">
+                <p style="margin:0; color:#64748b; font-size:13px;">
+                    @Ui.T("Không tìm thấy sản phẩm nào phù hợp với bộ lọc hiện tại.", "No products match the current filter.")
+                </p>
+            </div>
+        }
+        else
+        {
+            <!-- Lưới thẻ sản phẩm 3 cột -->
+            <div class="vcc-admin-product-grid">
+                @foreach (var p in _items)
+                {
+                    var thumb = p.Images.FirstOrDefault();
+                    var options = ProductSpecs.ParseOptions(p.Specs);
+                    var firstOption = options.FirstOrDefault();
+                    var priceValue = firstOption?.Price ?? p.RetailPrice;
+                    var unitLabel = !string.IsNullOrWhiteSpace(firstOption?.Label)
+                    ? firstOption!.Label
+                    : p.RetailWeight;
+
+                    var packaging = GetSpecText(p.Specs, "packaging", "baoBi", "pack", "packing");
+                    if (string.IsNullOrWhiteSpace(packaging))
+                        packaging = Ui.T("Bao bì tiêu chuẩn xuất khẩu", "Export standard packaging");
+
+                    var shelfLife = GetSpecText(p.Specs, "shelfLife", "hanSuDung", "expiry", "storage");
+                    if (string.IsNullOrWhiteSpace(shelfLife))
+                        shelfLife = Ui.T("24 tháng ở nhiệt độ -18°C", "24 months at -18°C");
+
+                    <article class="vcc-admin-product-card @(p.IsActive ? "" : "is-inactive")">
+                        <div class="vcc-admin-product-top">
+                            <a class="vcc-admin-product-thumb-link" href="/products/@p.Slug" target="_blank" rel="noopener">
+                                @if (!string.IsNullOrWhiteSpace(thumb))
+                                {
+                                    <img class="vcc-admin-product-thumb"
+                                         src="@thumb"
+                                         alt="@p.TitleVi"
+                                         loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="vcc-admin-product-thumb vcc-admin-product-thumb-empty">❄</div>
+                                }
+                            </a>
+
+                            <div class="vcc-admin-product-meta">
+                                <div class="vcc-admin-product-badges">
+                                    <span class="vcc-admin-badge-type">@FormatBadgeCode(p.Category)</span>
+
+                                    @if (p.IsFeatured)
+                                    {
+                                        <span class="vcc-admin-badge-featured">★ @Ui.T("Nổi bật", "Featured")</span>
+                                    }
+
+                                    @if (!p.IsActive)
+                                    {
+                                        <button type="button"
+                                                class="vcc-admin-badge-hidden"
+                                                title="@Ui.T("Bấm để hiển thị lại", "Click to activate")"
+                                                @onclick="() => Toggle(p)">
+                                            @Ui.T("Đã ẩn", "Hidden")
+                                        </button>
+                                    }
+                                </div>
+
+                                <h3 class="vcc-admin-product-title" title="@p.TitleVi">@p.TitleVi</h3>
+
+                                @if (!string.IsNullOrWhiteSpace(p.TitleEn))
+                                {
+                                    <div class="vcc-admin-product-sub" title="@p.TitleEn">@p.TitleEn</div>
+                                }
+                                else
+                                {
+                                    <div class="vcc-admin-product-sub">@p.Slug</div>
+                                }
+
+                                <div class="vcc-admin-product-price">
+                                    <span>@Ui.T("Giá bán:", "Price:")</span>
+                                    @if (p.IsRetail && priceValue is { } pr && pr > 0)
+                                    {
+                                        <strong>@UiState.Money(pr)</strong>
+                                        @if (!string.IsNullOrWhiteSpace(unitLabel))
+                                        {
+                                            <span>/ @unitLabel</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <strong>@Ui.T("Liên hệ", "Contact")</strong>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="vcc-admin-product-specs">
+                            <div title="@packaging">
+                                <b>@Ui.T("Bao bì:", "Packaging:")</b> @packaging
+                            </div>
+                            <div title="@shelfLife">
+                                <b>@Ui.T("Hạn sử dụng:", "Shelf life:")</b> @shelfLife
+                            </div>
+                        </div>
+
+                        <div class="vcc-admin-product-footer">
+                            <button type="button" class="vcc-admin-product-slug"
+                                    style="border:0; background:none; padding:0; cursor:pointer; font-family:inherit; text-align:left;"
+                                    title="Xem chi tiết sản phẩm"
+                                    @onclick="() => OpenDetail(p)">
+                                ↗ /products/@p.Slug
+                            </button>
+
+                            <div class="vcc-admin-product-actions">
+                                <button type="button"
+                                        class="vcc-admin-icon-btn"
+                                        title="Xem chi tiết sản phẩm"
+                                        aria-label="Xem chi tiết sản phẩm"
+                                        @onclick="() => OpenDetail(p)">
+                                    👁
+                                </button>
+
+                                @* Mở modal sửa ngay trên trang này (không chuyển trang) *@
+                                <button type="button" class="vcc-admin-edit-btn" @onclick="() => OpenEdit(p)">
+                                    <span>✎</span>
+                                    <span>@Ui.T("Sửa", "Edit")</span>
+                                </button>
+
+                                @if (Session.IsAdmin)
+                                {
+                                    <button type="button"
+                                            class="vcc-admin-delete-btn"
+                                            title="@Ui.T("Xóa sản phẩm", "Delete product")"
+                                            aria-label="@Ui.T("Xóa sản phẩm", "Delete product")"
+                                            @onclick="() => Delete(p)">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <path d="M4 7h16" />
+                                            <path d="M9 7V4h6v3" />
+                                            <path d="M6.5 7l1 13h9l1-13" />
+                                            <path d="M10 11v5M14 11v5" />
+                                        </svg>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+        <Pager Page="_q.Page" TotalPages="_totalPages" OnPage="GoTo" />
+    </div>
+</section>
+
+@* Modal thêm / sửa sản phẩm: nằm ngay trong trang này, địa chỉ vẫn là /admin/products *@
+@if (Visible)
+{
+    <div class="vcc-pm-overlay" tabindex="-1" @ref="_overlay" @onkeydown="OnOverlayKeyDown">
+        @* Lớp nền riêng nằm phía sau hộp thoại: bấm ra ngoài là đóng, bấm trong hộp thoại thì không *@
+        <div class="vcc-pm-backdrop" @onmousedown="CloseAsync"></div>
+
+        <div class="vcc-pm-modal" role="dialog" aria-modal="true" aria-labelledby="vcc-pm-modal-title">
+
+            <header class="vcc-pm-modal-head">
+                <div class="vcc-pm-modal-head-text">
+                    <span class="vcc-pm-modal-icon" aria-hidden="true">✏️</span>
+                    <h1 id="vcc-pm-modal-title">@(IsNew ? "Thêm Sản Phẩm Mới" : "Chỉnh Sửa Thông Tin Sản Phẩm")</h1>
+                </div>
+                <button type="button"
+                        class="vcc-pm-modal-x"
+                        title="Đóng"
+                        aria-label="Đóng"
+                        disabled="@_edBusy"
+                        @onclick="CloseAsync">
+                    ✕
+                </button>
+            </header>
+
+            <div class="vcc-pm-modal-body">
+                <Alert Error="@_edError" Success="@_edOk" />
+
+                @if (_edLoading)
+                {
+                    <div class="vcc-admin-loading">Đang tải dữ liệu sản phẩm...</div>
+                }
+                else if (_m is not null)
+                {
+                    <div class="vcc-pm-panel">
+                        <div class="vcc-pm-slug-banner">
+                            <div class="vcc-pm-slug-info">
+                                <div class="vcc-pm-slug-label">
+                                    <span>🔗</span>
+                                    <span>Đường dẫn Trang Chi Tiết Sản Phẩm (Tự động khởi tạo theo tên SP):</span>
+                                </div>
+                                <div class="vcc-pm-slug-path">/products/@EffectiveSlug</div>
+                            </div>
+                            <a class="vcc-pm-btn-detail" href="/products/@EffectiveSlug" target="_blank" rel="noopener noreferrer">
+                                <span>↗</span>
+                                <span>Mở Trang Chi Tiết</span>
+                            </a>
+                        </div>
+
+                        <div class="vcc-pm-grid-2">
+                            <div class="vcc-pm-field">
+                                <label>Tên sản phẩm (Tiếng Việt) <span>*</span></label>
+                                <input class="vcc-pm-input"
+                                       placeholder="VD: Chuối Cavendish Sấy Thăng Hoa Cắt Lát"
+                                       value="@_m.TitleVi"
+                                       @oninput="OnTitleViInput" />
+                            </div>
+                            <div class="vcc-pm-field">
+                                <label>Tên tiếng Anh (Tùy chọn - Để trống tự lấy theo Tiếng Việt)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="VD: Freeze-Dried Crisp Banana Slices"
+                                       @bind="_m.TitleEn" />
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Phụ đề tóm tắt (VI)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="Mô tả ngắn gọn điểm nổi bật..."
+                                       @bind="_m.SubtitleVi" />
+                            </div>
+                            <div class="vcc-pm-field">
+                                <label>Subtitle (EN)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="Short summary subtitle..."
+                                       @bind="_m.SubtitleEn" />
+                            </div>
+                        </div>
+
+                        <section class="vcc-pm-variant-box">
+                            <div class="vcc-pm-variant-head">
+                                <div>
+                                    <h2>Danh Sách Quy Cách Gói Bán Lẻ &amp; Giá / Khuyến Mãi</h2>
+                                    <p>Để "Giá gốc = 0" nếu chỉ hiện 1 giá; nhập "Giá gốc &gt; Giá bán" để hiện 2 giá (giá gốc gạch ngang).</p>
+                                </div>
+                                <button type="button" class="vcc-pm-btn-add-pkg" @onclick="AddVariant">
+                                    <span>+</span>
+                                    <span>Thêm quy cách gói</span>
+                                </button>
+                            </div>
+
+                            <div class="vcc-pm-variant-list">
+                                @for (var i = 0; i < _variants.Count; i++)
+                                {
+                                    var idx = i;
+                                    var item = _variants[idx];
+                                    <div class="vcc-pm-variant-row">
+                                        <div class="vcc-pm-field">
+                                            <label>Tên quy cách gói #@(idx + 1) (VD: Túi 50g, Khay 500g)</label>
+                                            <input class="vcc-pm-input"
+                                                   placeholder="VD: Túi 70g hoặc 500g"
+                                                   @bind="item.Label" />
+                                        </div>
+                                        <div class="vcc-pm-field">
+                                            <label>Giá bán lẻ (VNĐ) <span>*</span></label>
+                                            <input class="vcc-pm-input vcc-pm-input-orange"
+                                                   type="number"
+                                                   min="0"
+                                                   @bind="item.Price" />
+                                        </div>
+                                        <div class="vcc-pm-field">
+                                            <label>Giá gốc gạch ngang (0 = không giảm)</label>
+                                            <input class="vcc-pm-input"
+                                                   type="number"
+                                                   min="0"
+                                                   @bind="item.OriginalPrice" />
+                                        </div>
+                                        <button type="button"
+                                                class="vcc-pm-variant-del"
+                                                title="Xóa quy cách này"
+                                                aria-label="Xóa quy cách"
+                                                @onclick="() => RemoveVariant(idx)">
+                                            🗑
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+
+                        <div class="vcc-pm-grid-3">
+                            <div class="vcc-pm-field">
+                                <label>Phân loại danh mục</label>
+                                <select class="vcc-pm-select" @bind="_m.Category">
+                                    @foreach (var code in KnownCategories
+                                                                .Union(_categories, StringComparer.OrdinalIgnoreCase)
+                                                                .Union(new[] { _m.Category }, StringComparer.OrdinalIgnoreCase)
+                                                                .Where(c => !string.IsNullOrWhiteSpace(c)))
+                                    {
+                                        <option value="@(code)">@FormatCategoryPillLabel(code)</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Độ ẩm / Nhiệt độ tiêu chuẩn</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="@("VD: < 3.5% hoặc -18°C")"
+                                       @bind="_moistureOrTemp" />
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Bảo quản</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="@("VD: Nơi khô mát < 22°C, độ ẩm < 50%")"
+                                       @bind="_storage" />
+                            </div>
+                        </div>
+
+                        <div class="vcc-pm-grid-2">
+                            <div class="vcc-pm-field">
+                                <label>Quy cách bao bì (VI)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="VD: Thùng carton 8kg (Hộp thiếc, lon composite hoặc túi zip)"
+                                       @bind="_m.Packaging" />
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Hạn sử dụng (VI)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="VD: 12 tháng kể từ ngày sản xuất"
+                                       @bind="_m.ShelfLife" />
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Thành phần nguyên liệu (VI)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="VD: Sữa tươi lên men, chủng lợi khuẩn..."
+                                       @bind="_ingredients" />
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Công nghệ chế biến (VI)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="VD: Định hình khối lập phương, đông sâu tốc độ cao..."
+                                       @bind="_processingTech" />
+                            </div>
+
+                            <div class="vcc-pm-field vcc-pm-full">
+                                <label>Các chứng nhận hiển thị trên sản phẩm (Phân cách bằng dấu phẩy, VD: FDA, HACCP, ISO 22000, HALAL)</label>
+                                <input class="vcc-pm-input"
+                                       placeholder="FDA, HACCP, ISO 22000, HALAL"
+                                       @bind="_certificationsText" />
+                            </div>
+                        </div>
+
+                        <section class="vcc-pm-shopee-box">
+                            <h2 class="vcc-pm-shopee-title">
+                                <span>📄</span>
+                                <span>Nội Dung Hiển Thị Trên Trang Chi Tiết Sản Phẩm (Chuẩn Shopee)</span>
+                            </h2>
+
+                            <div class="vcc-pm-grid-3">
+                                <div class="vcc-pm-field">
+                                    <label>Xuất xứ / Vùng nguyên liệu</label>
+                                    <input class="vcc-pm-input"
+                                           placeholder="VD: Việt Nam (Nhà máy Vietcold Chain)"
+                                           @bind="_origin" />
+                                </div>
+
+                                <div class="vcc-pm-field">
+                                    <label>Mã SKU sản phẩm (Để trống tự tạo)</label>
+                                    <input class="vcc-pm-input"
+                                           placeholder="VD: VCC-YOGURT-CUBE-01"
+                                           @bind="_sku" />
+                                </div>
+
+                                <div class="vcc-pm-field">
+                                    <label>Tình trạng kho hàng</label>
+                                    <select class="vcc-pm-select" @bind="_stockStatus">
+                                        <option value="Còn hàng sẵn kho">Còn hàng sẵn kho</option>
+                                        <option value="Sắp hết hàng">Sắp hết hàng</option>
+                                        <option value="Đặt hàng theo lô / xuất khẩu">Đặt hàng theo lô / xuất khẩu</option>
+                                        <option value="Tạm hết hàng">Tạm hết hàng</option>
+                                        @if (!string.IsNullOrWhiteSpace(_stockStatus) && !KnownStockStatuses.Contains(_stockStatus))
+                                        {
+                                            <option value="@_stockStatus">@_stockStatus</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Bài viết "MÔ TẢ SẢN PHẨM" chi tiết</label>
+                                <textarea class="vcc-pm-textarea"
+                                          rows="4"
+                                          @bind="_m.FullDescVi"></textarea>
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Đặc điểm nổi bật của sản phẩm (Mỗi dòng 1 ý - Hiển thị dấu tích xanh)</label>
+                                <textarea class="vcc-pm-textarea"
+                                          rows="4"
+                                          @bind="_highlightsText"></textarea>
+                            </div>
+
+                            <div class="vcc-pm-field">
+                                <label>Hướng dẫn sử dụng &amp; Bảo quản (Mỗi dòng 1 ý - Hiển thị dưới mục Mô tả sản phẩm)</label>
+                                <textarea class="vcc-pm-textarea"
+                                          rows="3"
+                                          @bind="_usageGuideText"></textarea>
+                            </div>
+                        </section>
+
+                        <section class="vcc-pm-media-box">
+                            <div class="vcc-pm-field">
+                                <label>1. Ảnh chính sản phẩm (URL, Chọn mẫu hoặc Tải ảnh từ máy tính) <span>*</span></label>
+                                <div class="vcc-pm-img-row">
+                                    <input class="vcc-pm-input"
+                                           placeholder="/assets/images/products/..."
+                                           @bind="_mainImage" />
+                                    <label class="vcc-pm-btn-dark">
+                                        <span>Tải ảnh từ máy</span>
+                                        <InputFile OnChange="@(e => OnFileSelectedAsync(e, "main"))"
+                                                   accept="image/*"
+                                                   style="display:none;" />
+                                    </label>
+                                </div>
+
+                                <div class="vcc-pm-presets">
+                                    <span class="vcc-pm-presets-label">Gợi ý ảnh có sẵn:</span>
+                                    @foreach (var preset in ImagePresets)
+                                    {
+                                        var active = string.Equals(_mainImage, preset.Path, StringComparison.OrdinalIgnoreCase);
+                                        <button type="button"
+                                                class="vcc-pm-preset-chip @(active ? "active" : "")"
+                                                @onclick="() => _mainImage = preset.Path">
+                                            @preset.Label
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="vcc-pm-grid-2" style="margin-top:14px;">
+                                <div class="vcc-pm-field">
+                                    <label>2. Ảnh cận cảnh chi tiết (Tùy chọn)</label>
+                                    <div class="vcc-pm-img-row">
+                                        <input class="vcc-pm-input"
+                                               placeholder="/assets/images/products/..."
+                                               @bind="_detailImage" />
+                                        <label class="vcc-pm-btn-light">
+                                            <span>Tải lên</span>
+                                            <InputFile OnChange="@(e => OnFileSelectedAsync(e, "detail"))"
+                                                       accept="image/*"
+                                                       style="display:none;" />
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="vcc-pm-field">
+                                    <label>3. Ảnh bao bì đóng gói (Tùy chọn)</label>
+                                    <div class="vcc-pm-img-row">
+                                        <input class="vcc-pm-input"
+                                               placeholder="/assets/images/products/..."
+                                               @bind="_packagingImage" />
+                                        <label class="vcc-pm-btn-light">
+                                            <span>Tải lên</span>
+                                            <InputFile OnChange="@(e => OnFileSelectedAsync(e, "packaging"))"
+                                                       accept="image/*"
+                                                       style="display:none;" />
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <label class="vcc-pm-featured-check">
+                            <input type="checkbox" @bind="_m.IsFeatured" />
+                            <span>Hiển thị nổi bật trên Trang Chủ (Featured Product)</span>
+                        </label>
+                    </div>
+                }
+            </div>
+
+            <footer class="vcc-pm-modal-foot">
+                <button type="button" class="vcc-pm-btn-cancel" disabled="@_edBusy" @onclick="CloseAsync">
+                    Hủy bỏ
+                </button>
+                <button type="button" class="vcc-pm-btn-save" disabled="@(_edBusy || _edLoading || _m is null)" @onclick="Save">
+                    @(_edBusy ? "Đang lưu..." : "Lưu thay đổi sản phẩm")
+                </button>
+            </footer>
+        </div>
+    </div>
+}
+
+@* Modal xem chi tiết (chỉ đọc) *@
+@if (_view is { } v)
+{
+    var vOpts = ProductSpecs.ParseOptions(v.Specs);
+    var vHighlights = ReadList(v.Specs, HighlightKeys, false);
+    var vUsage = ReadList(v.Specs, UsageKeys, false);
+    var vCerts = ReadList(v.Specs, CertKeys, true);
+
+    <div class="vcc-pm-overlay">
+        <div class="vcc-pm-backdrop" @onmousedown="() => _view = null"></div>
+
+        <div class="vcc-pm-modal" role="dialog" aria-modal="true">
+            <header class="vcc-pm-modal-head">
+                <div class="vcc-pm-modal-head-text">
+                    <span class="vcc-pm-modal-icon" aria-hidden="true">👁</span>
+                    <h1>@Ui.T("Chi Tiết Sản Phẩm", "Product Details")</h1>
+                </div>
+                <button type="button" class="vcc-pm-modal-x" aria-label="Đóng" @onclick="() => _view = null">✕</button>
+            </header>
+
+            <div class="vcc-pm-modal-body">
+                <div class="vcc-pm-panel">
+
+                    <div class="vcc-pm-slug-banner">
+                        <div class="vcc-pm-slug-info">
+                            <div class="vcc-pm-slug-label"><span>🔗</span><span>Đường dẫn trang chi tiết:</span></div>
+                            <div class="vcc-pm-slug-path">/products/@v.Slug</div>
+                        </div>
+                        <a class="vcc-pm-btn-detail" href="/products/@v.Slug" target="_blank" rel="noopener noreferrer">
+                            <span>↗</span><span>Mở trang chi tiết</span>
+                        </a>
+                    </div>
+
+                    @if (v.Images.Count > 0)
+                    {
+                        <div class="vcc-pm-detail-gallery">
+                            @foreach (var img in v.Images)
+                            {
+                                <img src="@img" alt="@v.TitleVi" loading="lazy" />
+                            }
+                        </div>
+                    }
+
+                    <div>
+                        <div class="vcc-admin-product-badges">
+                            <span class="vcc-admin-badge-type">@FormatBadgeCode(v.Category)</span>
+                            @if (v.IsFeatured)
+                            {
+                                <span class="vcc-admin-badge-featured">★ @Ui.T("Nổi bật", "Featured")</span>
+                            }
+                            @if (!v.IsActive)
+                            {
+                                <span class="vcc-admin-badge-hidden" style="cursor:default;">@Ui.T("Đã ẩn", "Hidden")</span>
+                            }
+                        </div>
+                        <h2 style="margin:6px 0 2px; font-size:18px; font-weight:800; color:#0f172a;">@v.TitleVi</h2>
+                        @if (!string.IsNullOrWhiteSpace(v.TitleEn))
+                        {
+                            <div style="font-size:12.5px; color:#64748b;">@v.TitleEn</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(v.SubtitleVi))
+                        {
+                            <p style="margin:8px 0 0; font-size:12.5px; color:#475569;">@v.SubtitleVi</p>
+                        }
+                    </div>
+
+                    <section class="vcc-pm-variant-box">
+                        <div class="vcc-pm-variant-head">
+                            <div><h2>Quy cách gói &amp; giá</h2></div>
+                        </div>
+                        <div class="vcc-pm-variant-list">
+                            @if (vOpts.Count == 0)
+                            {
+                                <div class="vcc-pm-detail-row">
+                                    <span>@(string.IsNullOrWhiteSpace(v.RetailWeight) ? "—" : v.RetailWeight)</span>
+                                    <strong>@(v.IsRetail && v.RetailPrice is { } rp && rp > 0 ? UiState.Money(rp) : Ui.T("Liên hệ", "Contact"))</strong>
+                                </div>
+                            }
+                            @foreach (var o in vOpts)
+                            {
+                                <div class="vcc-pm-detail-row">
+                                    <span>@o.Label</span>
+                                    <strong>
+                                        @UiState.Money(o.Price)
+                                        @if (Convert.ToDouble(o.OriginalPrice) > 0)
+                                        {
+                                            <s style="color:#94a3b8; font-weight:500; margin-left:6px;">@UiState.Money(o.OriginalPrice)</s>
+                                        }
+                                    </strong>
+                                </div>
+                            }
+                        </div>
+                    </section>
+
+                    <section class="vcc-pm-shopee-box">
+                        @DetailRow("Danh mục", FormatCategoryPillLabel(v.Category ?? ""))
+                        @DetailRow("Độ ẩm / Nhiệt độ", ReadLine(v.Specs, MoistureKeys) ?? v.Temperature)
+                        @DetailRow("Bảo quản", ReadLine(v.Specs, StorageKeys))
+                        @DetailRow("Quy cách bao bì", string.IsNullOrWhiteSpace(v.Packaging) ? ReadLine(v.Specs, PackagingKeys) : v.Packaging)
+                        @DetailRow("Hạn sử dụng", string.IsNullOrWhiteSpace(v.ShelfLife) ? ReadLine(v.Specs, ShelfLifeKeys) : v.ShelfLife)
+                        @DetailRow("Thành phần", ReadLine(v.Specs, IngredientKeys))
+                        @DetailRow("Công nghệ chế biến", ReadLine(v.Specs, TechKeys))
+                        @DetailRow("Xuất xứ", ReadLine(v.Specs, OriginKeys))
+                        @DetailRow("Mã SKU", ReadLine(v.Specs, SkuKeys))
+                        @DetailRow("Tình trạng kho", ReadLine(v.Specs, StockKeys))
+                        @DetailRow("Chứng nhận", vCerts.Count > 0 ? string.Join(", ", vCerts) : null)
+                    </section>
+
+                    @if (!string.IsNullOrWhiteSpace(v.FullDescVi))
+                    {
+                        <section class="vcc-pm-shopee-box">
+                            <h2 class="vcc-pm-shopee-title">📄 Mô tả sản phẩm</h2>
+                            <p style="margin:0; font-size:12.5px; line-height:1.6; color:#334155; white-space:pre-line;">@v.FullDescVi</p>
+                        </section>
+                    }
+
+                    @if (vHighlights.Count > 0)
+                    {
+                        <section class="vcc-pm-shopee-box">
+                            <h2 class="vcc-pm-shopee-title">Đặc điểm nổi bật</h2>
+                            <ul style="margin:0; padding-left:0; list-style:none; font-size:12.5px; color:#334155;">
+                                @foreach (var h in vHighlights)
+                                {
+                                    <li>✓ @h</li>
+                                }
+                            </ul>
+                        </section>
+                    }
+
+                    @if (vUsage.Count > 0)
+                    {
+                        <section class="vcc-pm-shopee-box">
+                            <h2 class="vcc-pm-shopee-title">Hướng dẫn sử dụng &amp; bảo quản</h2>
+                            <ul style="margin:0; padding-left:18px; font-size:12.5px; color:#334155;">
+                                @foreach (var u in vUsage)
+                                {
+                                    <li>@u</li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </div>
+            </div>
+
+            <footer class="vcc-pm-modal-foot">
+                <button type="button" class="vcc-pm-btn-cancel" @onclick="() => _view = null">Đóng</button>
+                <button type="button" class="vcc-pm-btn-cancel" @onclick="() => ToggleFromDetail(v)">
+                    @(v.IsActive ? "Ẩn sản phẩm" : "Hiển thị lại")
+                </button>
+                <button type="button" class="vcc-pm-btn-save" @onclick="() => EditFromDetail(v)">✎ Chỉnh sửa</button>
+            </footer>
+        </div>
+    </div>
+}
+
+<style>
+    .vcc-pm-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15,23,42,.55);
+    }
+
+    .vcc-admin-search-box {
+        position: relative;
+        width: 100%;
+        max-width: 260px;
+    }
+
+    .vcc-admin-search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 12px;
+        color: #94a3b8;
+        pointer-events: none;
+    }
+
+    .vcc-admin-search-input {
+        width: 100%;
+        min-height: 38px;
+        padding: 0 12px 0 34px;
+        box-sizing: border-box;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 12.5px;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+        .vcc-admin-search-input:focus {
+            border-color: #ea580c;
+            box-shadow: 0 0 0 3px rgba(234, 88, 12, .12);
+        }
+
+    .vcc-admin-filter-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .vcc-admin-filter-pills {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .vcc-admin-pill {
+        min-height: 34px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all .15s ease;
+    }
+
+        .vcc-admin-pill:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .vcc-admin-pill.active {
+            background: #ea580c;
+            border-color: #ea580c;
+            color: #ffffff;
+        }
+
+    /* Nút Thêm sản phẩm mới giờ là nút bấm nên giữ font và con trỏ giống link cũ */
+    button.vcc-admin-btn {
+        font-family: inherit;
+        cursor: pointer;
+    }
+
+    .vcc-admin-product-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .vcc-admin-product-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+        min-width: 0;
+    }
+
+        .vcc-admin-product-card.is-inactive {
+            opacity: .72;
+            background: #fcfcfd;
+        }
+
+    .vcc-admin-product-top {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .vcc-admin-product-thumb-link {
+        flex: none;
+        display: block;
+    }
+
+    .vcc-admin-product-thumb {
+        width: 68px;
+        height: 68px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        display: block;
+    }
+
+    .vcc-admin-product-thumb-empty {
+        display: grid;
+        place-items: center;
+        color: #64748b;
+        font-size: 20px;
+    }
+
+    .vcc-admin-product-meta {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .vcc-admin-product-badges {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 4px;
+    }
+
+    .vcc-admin-badge-type {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .03em;
+    }
+
+    .vcc-admin-badge-featured {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: #fef3c7;
+        color: #b45309;
+        font-size: 10px;
+        font-weight: 800;
+    }
+
+    .vcc-admin-badge-hidden {
+        padding: 2px 7px;
+        border-radius: 5px;
+        border: 1px solid #fecaca;
+        background: #fef2f2;
+        color: #dc2626;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .vcc-admin-product-title {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 800;
+        line-height: 1.35;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .vcc-admin-product-sub {
+        margin: 2px 0 6px;
+        font-size: 11px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .vcc-admin-product-price {
+        font-size: 12px;
+        color: #334155;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+        .vcc-admin-product-price strong {
+            color: #ea580c;
+            font-weight: 800;
+        }
+
+    .vcc-admin-product-specs {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #f8fafc;
+        border: 1px solid #edf2f7;
+        font-size: 11.5px;
+        line-height: 1.55;
+        color: #475569;
+    }
+
+        .vcc-admin-product-specs > div {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .vcc-admin-product-specs b {
+            color: #334155;
+            font-weight: 700;
+        }
+
+    .vcc-admin-product-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .vcc-admin-product-slug {
+        min-width: 0;
+        color: #ea580c;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+        .vcc-admin-product-slug:hover {
+            text-decoration: underline;
+        }
+
+    .vcc-admin-product-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+    }
+
+    .vcc-admin-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        background: #ffffff;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+        .vcc-admin-icon-btn:hover {
+            background: #f8fafc;
+        }
+
+    .vcc-admin-edit-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        background: #ffffff;
+        color: #1e293b;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+        .vcc-admin-edit-btn:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+    .vcc-admin-delete-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
+        color: #94a3b8;
+        cursor: pointer;
+        transition: all .15s ease;
+    }
+
+        .vcc-admin-delete-btn:hover {
+            color: #dc2626;
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        .vcc-admin-delete-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    @@media (max-width: 1024px) {
+        .vcc-admin-product-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 680px) {
+        .vcc-admin-product-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .vcc-admin-search-box {
+            max-width: none;
+        }
+    }
+
+    .vcc-pm-backdrop {
+        position: absolute;
+        inset: 0;
+        cursor: pointer;
+    }
+
+    .vcc-pm-modal {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        width: min(766px, 100%);
+        max-height: calc(100vh - 40px);
+        background: #ffffff;
+        border-radius: 14px;
+        box-shadow: 0 25px 60px rgba(15, 23, 42, .35);
+        overflow: hidden;
+    }
+
+    .vcc-pm-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 24px 14px;
+        border-bottom: 1px solid #eef2f7;
+        background: #ffffff;
+        flex: none;
+    }
+
+    .vcc-pm-modal-head-text {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .vcc-pm-modal-icon {
+        font-size: 18px;
+        line-height: 1;
+        flex: none;
+    }
+
+    .vcc-pm-modal-head h1 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .vcc-pm-modal-x {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 17px;
+        cursor: pointer;
+        flex: none;
+    }
+
+        .vcc-pm-modal-x:hover:not(:disabled) {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .vcc-pm-modal-x:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+    .vcc-pm-modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 16px 24px 20px;
+        scrollbar-width: thin;
+    }
+
+    .vcc-pm-modal-foot {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 12px 24px;
+        border-top: 1px solid #e2e8f0;
+        background: #f8fafc;
+        flex: none;
+    }
+
+    /* ===== Form ===== */
+    .vcc-pm-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .vcc-pm-slug-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        border-radius: 10px;
+    }
+
+    .vcc-pm-slug-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #065f46;
+    }
+
+    .vcc-pm-slug-path {
+        margin-top: 2px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #047857;
+        word-break: break-all;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .vcc-pm-btn-detail {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 7px;
+        background: #047857;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        flex: none;
+    }
+
+        .vcc-pm-btn-detail:hover {
+            background: #065f46;
+        }
+
+    .vcc-pm-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 14px;
+    }
+
+    .vcc-pm-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .vcc-pm-full {
+        grid-column: 1 / -1;
+    }
+
+    .vcc-pm-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+    }
+
+        /* Dùng ">" để dấu * cam chỉ áp dụng cho nhãn trực tiếp, không làm đổi màu chữ trong nút tải ảnh */
+        .vcc-pm-field > label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #334155;
+            line-height: 1.35;
+        }
+
+            .vcc-pm-field > label > span {
+                color: #ea580c;
+            }
+
+    .vcc-pm-input,
+    .vcc-pm-select,
+    .vcc-pm-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #0f172a;
+        font-family: inherit;
+        font-size: 12.5px;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .vcc-pm-input,
+    .vcc-pm-select {
+        height: 38px;
+        padding: 0 11px;
+    }
+
+    .vcc-pm-textarea {
+        padding: 9px 11px;
+        resize: vertical;
+        line-height: 1.5;
+    }
+
+        .vcc-pm-input:focus,
+        .vcc-pm-select:focus,
+        .vcc-pm-textarea:focus {
+            border-color: #ea580c;
+            box-shadow: 0 0 0 2px rgba(234, 88, 12, .14);
+        }
+
+    .vcc-pm-input-orange {
+        border-color: #fb923c;
+        color: #ea580c;
+        font-weight: 700;
+    }
+
+    .vcc-pm-variant-box {
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+    }
+
+    .vcc-pm-variant-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+        .vcc-pm-variant-head h2 {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .vcc-pm-variant-head p {
+            margin: 3px 0 0;
+            font-size: 11px;
+            color: #64748b;
+        }
+
+    .vcc-pm-btn-add-pkg {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 32px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 7px;
+        background: #ea580c;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex: none;
+    }
+
+        .vcc-pm-btn-add-pkg:hover {
+            background: #c2410c;
+        }
+
+    .vcc-pm-variant-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .vcc-pm-variant-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 32px;
+        gap: 10px;
+        align-items: end;
+        padding: 10px 12px;
+        background: #ffffff;
+        border: 1px solid #ffedd5;
+        border-radius: 10px;
+    }
+
+    .vcc-pm-variant-del {
+        width: 32px;
+        height: 38px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #94a3b8;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+        .vcc-pm-variant-del:hover {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+    .vcc-pm-shopee-box {
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .vcc-pm-shopee-title {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .vcc-pm-media-box {
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    .vcc-pm-img-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .vcc-pm-btn-dark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 8px;
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex: none;
+    }
+
+        .vcc-pm-btn-dark:hover {
+            background: #1e293b;
+        }
+
+    .vcc-pm-btn-light {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 8px;
+        background: #e2e8f0;
+        color: #1e293b;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex: none;
+    }
+
+        .vcc-pm-btn-light:hover {
+            background: #cbd5e1;
+        }
+
+    .vcc-pm-presets {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .vcc-pm-presets-label {
+        font-size: 11px;
+        color: #64748b;
+        margin-right: 2px;
+    }
+
+    .vcc-pm-preset-chip {
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #475569;
+        font-size: 10.5px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .vcc-pm-preset-chip:hover {
+            border-color: #cbd5e1;
+            background: #f1f5f9;
+        }
+
+        .vcc-pm-preset-chip.active {
+            background: #ea580c;
+            border-color: #ea580c;
+            color: #ffffff;
+        }
+
+    .vcc-pm-featured-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #0f172a;
+        cursor: pointer;
+    }
+
+    .vcc-pm-btn-cancel {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .vcc-pm-btn-cancel:hover:not(:disabled) {
+            background: #f1f5f9;
+        }
+
+        .vcc-pm-btn-cancel:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+    .vcc-pm-btn-save {
+        height: 36px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 8px;
+        background: #ea580c;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .vcc-pm-btn-save:hover:not(:disabled) {
+            background: #c2410c;
+        }
+
+        .vcc-pm-btn-save:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+    /* ===== Modal xem chi tiết (chỉ đọc) ===== */
+    .vcc-pm-detail-gallery {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+    }
+
+        .vcc-pm-detail-gallery img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            flex: none;
+        }
+
+    .vcc-pm-detail-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 6px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        font-size: 12.5px;
+        color: #475569;
+    }
+
+        .vcc-pm-detail-row:last-child {
+            border-bottom: 0;
+        }
+
+        .vcc-pm-detail-row strong {
+            color: #0f172a;
+            text-align: right;
+            font-weight: 700;
+        }
+
+    @@media (max-width: 720px) {
+
+        .vcc-pm-overlay {
+            padding: 0;
+            align-items: stretch;
+        }
+
+        .vcc-pm-modal {
+            width: 100%;
+            max-height: 100vh;
+            border-radius: 0;
+        }
+
+        .vcc-pm-grid-2,
+        .vcc-pm-grid-3,
+        .vcc-pm-variant-row {
+            grid-template-columns: 1fr;
+        }
+
+        .vcc-pm-slug-banner {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+@code {
+    private readonly ProductQuery _q = new() { IncludeInactive = true, PageSize = 24 };
+    private List<ProductDto> _items = new();
+    private List<string> _categories = new();
+    private int _totalPages;
+    private bool _loading = true;
+    private string? _error;
+    private CancellationTokenSource? _searchCts;
+    private sealed record CategoryPillItem(string Code, string Label);
+
+    // Trạng thái modal thêm / sửa sản phẩm
+    private bool _showEdit;
+    private string? _editId;
+    private ProductDto? _editItem;
+
+    // Trạng thái modal xem chi tiết (chỉ đọc)
+    private ProductDto? _view;
+
+    private async Task ToggleFromDetail(ProductDto p)
+    {
+        _view = null;
+        await Toggle(p);
+    }
+
+    private async Task OpenDetail(ProductDto p)
+    {
+        _view = p;           // hiện ngay bằng dữ liệu trong danh sách
+        StateHasChanged();
+
+        var r = await Api.ByIdAsync(p.Id?.ToString()!);
+        if (ReferenceEquals(_view, p) && r.Ok && r.Data is { } full)
+            _view = full;    // cập nhật bản đầy đủ
+    }
+
+    private async Task EditFromDetail(ProductDto p)
+    {
+        _view = null;
+        await OpenEdit(p);
+    }
+
+    // Một dòng "Nhãn: Giá trị" trong modal chi tiết; giá trị trống thì không hiện dòng.
+    private static RenderFragment DetailRow(string label, string? value) => builder =>
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "vcc-pm-detail-row");
+        builder.OpenElement(2, "span");
+        builder.AddContent(3, label);
+        builder.CloseElement();
+        builder.OpenElement(4, "strong");
+        builder.AddContent(5, value);
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private static readonly CategoryPillItem[] AllowedCategoryPills =
+    [
+        new("frozen", "Nông sản cấp đông (IQF)"),
+        new("freeze_dried", "Sản phẩm sấy thăng hoa"),
+        new("cold_chain", "Kho lạnh công nghiệp")
+    ];
+
+    // Các nhóm còn ít nhất 1 sản phẩm đang hiển thị (null = chưa tải được thì hiện tất cả)
+    private HashSet<string>? _activeCategories;
+
+    private IEnumerable<CategoryPillItem> VisibleCategoryPills =>
+        AllowedCategoryPills
+            .Concat(_categories
+                .Where(c => !string.IsNullOrWhiteSpace(c) && !KnownCategories.Contains(NormalizeCategoryKey(c)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(c => new CategoryPillItem(c, FormatCategoryPillLabel(c))))
+            .Where(pill => _activeCategories is null
+                           || _activeCategories.Contains(NormalizeCategoryKey(pill.Code)));
+
+    private async Task LoadActiveCategoriesAsync()
+    {
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var q = new ProductQuery { IncludeInactive = true, PageSize = 100 };
+        q.Page = 1;
+
+        while (true)
+        {
+            var r = await Api.ListAsync(q);
+            if (!r.Ok || r.Data is not { } d) return;
+
+            foreach (var p in d.Items ?? new())
+            {
+                if (p.IsActive && !string.IsNullOrWhiteSpace(p.Category))
+                    found.Add(NormalizeCategoryKey(p.Category));
+            }
+
+            if (q.Page >= d.TotalPages) break;
+            q.Page++;
+        }
+
+        _activeCategories = found;
+
+        // Đang lọc đúng nhóm vừa bị ẩn thì quay về "Tất cả"
+        if (!string.IsNullOrWhiteSpace(_q.Category) && !found.Contains(NormalizeCategoryKey(_q.Category)))
+        {
+            _q.Category = null;
+            _q.Page = 1;
+        }
+    }
+
+    private static string NormalizeCategoryKey(string category)
+    {
+        var key = category.Trim().ToLowerInvariant().Replace('-', '_').Replace(' ', '_');
+        return key switch
+        {
+            "iqf" or "frozen" or "nong_san_cap_dong" or "nong_san_cap_dong_(iqf)" => "frozen",
+            "freeze_dried" or "freezedried" or "san_pham_say_thang_hoa" => "freeze_dried",
+            "cold_chain" or "coldchain" or "kho_lanh" or "kho_lanh_cong_nghiep" => "cold_chain",
+            _ => key
+        };
+    }
+
+    private int CategoryCount => _categories.Count > 0 ? _categories.Count : 3;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Site.EnsureAsync();
+        }
+        catch { }
+
+        try
+        {
+            var catRes = await Api.CategoriesAsync();
+            if (catRes.Ok && catRes.Data is { Count: > 0 } cats)
+                _categories = cats;
+        }
+        catch { }
+
+        await Load();
+    }
+
+    // ===== Modal thêm / sửa =====
+
+    /// <summary>product = null: thêm mới; có product: sửa sản phẩm đó (form hiện ngay bằng dữ liệu của thẻ).</summary>
+    private async Task OpenEdit(ProductDto? product)
+    {
+        _editItem = product;
+        _editId = product?.Id?.ToString();
+        _focused = false;
+        _showEdit = true;
+        await LoadAsync();
+    }
+
+    // ===== Modal thêm / sửa: trạng thái =====
+    private bool Visible => _showEdit;
+    private bool IsNew => string.IsNullOrEmpty(_editId);
+    private ProductDto? _m;
+    private bool _edLoading;
+    private bool _edBusy;
+    private string? _edError, _edOk;
+
+    private ElementReference _overlay;
+    private bool _focused;
+
+    private string _moistureOrTemp = "";
+    private string _storage = "";
+    private string _ingredients = "";
+    private string _processingTech = "";
+    private string _certificationsText = "";
+    private string _origin = "Việt Nam (Nhà máy Vietcold Chain)";
+    private string _sku = "";
+    private string _stockStatus = "Còn hàng sẵn kho";
+    private string _highlightsText = "";
+    private string _usageGuideText = "";
+
+    private string _mainImage = "";
+    private string _detailImage = "";
+    private string _packagingImage = "";
+    private bool _slugManuallyEdited;
+
+    private readonly List<VariantRow> _variants = new();
+
+    private static readonly HashSet<string> KnownCategories = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "frozen", "freeze_dried", "cold_chain", "retail_fruit", "retail_combo"
+    };
+
+    private static readonly HashSet<string> KnownStockStatuses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Còn hàng sẵn kho", "Sắp hết hàng", "Đặt hàng theo lô / xuất khẩu", "Tạm hết hàng"
+    };
+
+    // Khóa chính (phần tử đầu) + các khóa cũ/đồng nghĩa dùng để đọc dữ liệu đã lưu trước đó.
+    private static readonly string[] MoistureKeys = { "moisture", "humidity", "moistureStandard", "moistureVi", "moisture_vi" };
+    private static readonly string[] StorageKeys = { "storage", "storageVi", "storage_vi", "baoQuan", "preservation", "storageCondition", "storageInstructions" };
+    private static readonly string[] IngredientKeys = { "ingredients", "ingredientsVi", "ingredients_vi", "thanhPhan" };
+    private static readonly string[] TechKeys = { "processingTech", "processingTechVi", "technology", "congNghe" };
+    private static readonly string[] OriginKeys = { "origin", "originVi", "xuatXu" };
+    private static readonly string[] SkuKeys = { "sku", "maSku" };
+    private static readonly string[] StockKeys = { "stockStatus", "tinhTrangKho" };
+    private static readonly string[] PackagingKeys = { "packaging", "packagingVi" };
+    private static readonly string[] ShelfLifeKeys = { "shelfLife", "shelfLifeVi", "hanSuDung" };
+    private static readonly string[] CertKeys = { "certifications", "certificationsText" };
+    private static readonly string[] HighlightKeys = { "highlights", "highlightsVi" };
+    private static readonly string[] UsageKeys = { "usageGuide", "usageGuideVi", "huongDanSuDung" };
+
+    private static readonly (string Label, string Path)[] ImagePresets =
+    [
+        ("Sầu riêng sấy 1", "/assets/images/products/product_durian_fd_pic1.webp"),
+        ("Sầu riêng sấy 2", "/assets/images/products/product_durian_fd_pic2.webp"),
+        ("Bao bì sầu riêng", "/assets/images/products/product_durian_pack.webp"),
+        ("Xoài sấy 1", "/assets/images/products/product_mango_fd_pic1.webp"),
+        ("Thanh long sấy 1", "/assets/images/products/product_dragonfruit_fd_pic1.webp"),
+        ("Chuối sấy 1", "/assets/images/products/product_banana_fd_pic1.webp"),
+        ("Sữa chua sấy 1", "/assets/images/products/product_yogurt_cube_pic1.webp"),
+        ("Sữa chua sấy 2", "/assets/images/products/product_yogurt_cube_pic2.webp"),
+        ("Kho lạnh 1", "/assets/images/products/cold_storage_1.webp"),
+        ("Kho lạnh 2", "/assets/images/products/cold_storage_2.webp"),
+        ("Phòng sạch", "/assets/images/products/clean_room.webp"),
+        ("Cửa xuất hàng", "/assets/images/products/dispatch_bay.webp")
+    ];
+
+    private string EffectiveSlug
+        => !string.IsNullOrWhiteSpace(_m?.Slug)
+            ? _m!.Slug.Trim()
+            : ToSlug(_m?.TitleVi ?? "san-pham");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Visible)
+        {
+            _focused = false;
+            return;
+        }
+
+        // Đưa focus vào lớp phủ để phím Esc đóng được modal.
+        if (_focused) return;
+        _focused = true;
+        try { await _overlay.FocusAsync(); } catch { }
+    }
+
+    private async Task OnOverlayKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await CloseAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _edLoading = true;
+        _edBusy = false;
+        _edError = null;
+        _edOk = null;
+        _m = null;
+        _slugManuallyEdited = false;
+
+        try
+        {
+            if (IsNew)
+            {
+                _m = new ProductDto
+                {
+                    Category = "freeze_dried",
+                    IsActive = true,
+                    IsRetail = true,
+                    RetailStock = 100
+                };
+                _variants.Clear();
+                _variants.Add(new VariantRow { Label = "500g", Price = 0, OriginalPrice = 0 });
+                _mainImage = "";
+                _detailImage = "";
+                _packagingImage = "";
+                _moistureOrTemp = "";
+                _storage = "";
+                _ingredients = "";
+                _processingTech = "";
+                _certificationsText = "FDA, HACCP, ISO 22000, HALAL";
+                _origin = "Việt Nam (Nhà máy Vietcold Chain)";
+                _sku = "";
+                _stockStatus = "Còn hàng sẵn kho";
+                _highlightsText = "";
+                _usageGuideText = "";
+            }
+            else
+            {
+                var loadingId = _editId;
+
+                // 1) Hiện form ngay bằng dữ liệu của thẻ trong danh sách (bản sao, không sửa trực tiếp vào danh sách).
+                var hasPreview = false;
+                if (_editItem is not null && string.Equals(_editItem.Id?.ToString(), loadingId, StringComparison.OrdinalIgnoreCase))
+                {
+                    var preview = CloneDto(_editItem);
+                    if (preview is not null)
+                    {
+                        _m = preview;
+                        _slugManuallyEdited = !string.IsNullOrWhiteSpace(preview.Slug);
+                        HydrateFromProduct(preview);
+                        _edLoading = false;
+                        hasPreview = true;
+                        StateHasChanged();
+                    }
+                }
+
+                // 2) Tải bản đầy đủ từ API rồi cập nhật lại form.
+                var r = await Api.ByIdAsync(loadingId!);
+                if (loadingId != _editId || !Visible) return; // người dùng đã đóng / mở sản phẩm khác
+
+                if (r.Ok && r.Data is { } p)
+                {
+                    _m = p;
+                    _slugManuallyEdited = !string.IsNullOrWhiteSpace(p.Slug);
+                    HydrateFromProduct(p);
+                }
+                else if (!hasPreview)
+                {
+                    _edError = r.Error ?? "Không tìm thấy sản phẩm.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _edError = "Lỗi khi tải sản phẩm: " + ex.Message;
+        }
+        finally
+        {
+            _edLoading = false;
+        }
+    }
+
+    private static ProductDto? CloneDto(ProductDto src)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<ProductDto>(JsonSerializer.Serialize(src));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void HydrateFromProduct(ProductDto p)
+    {
+        _mainImage = p.Images.ElementAtOrDefault(0) ?? "";
+        _detailImage = p.Images.ElementAtOrDefault(1) ?? "";
+        _packagingImage = p.Images.ElementAtOrDefault(2) ?? "";
+
+        _variants.Clear();
+        var parsedOpts = ProductSpecs.ParseOptions(p.Specs);
+        if (parsedOpts.Count > 0)
+        {
+            foreach (var opt in parsedOpts)
+            {
+                // Convert.ToDouble xử lý được cả double lẫn double? (null -> 0)
+                _variants.Add(new VariantRow
+                {
+                    Label = opt.Label,
+                    Price = Convert.ToDouble(opt.Price),
+                    OriginalPrice = Convert.ToDouble(opt.OriginalPrice)
+                });
+            }
+        }
+        else if (p.RetailPrice is not null || !string.IsNullOrWhiteSpace(p.RetailWeight))
+        {
+            _variants.Add(new VariantRow
+            {
+                Label = p.RetailWeight ?? "Tiêu chuẩn",
+                Price = Convert.ToDouble(p.RetailPrice),
+                OriginalPrice = Convert.ToDouble(p.RetailOriginalPrice)
+            });
+        }
+        else
+        {
+            _variants.Add(new VariantRow { Label = "500g", Price = 0, OriginalPrice = 0 });
+        }
+
+        // Đọc từ Specs (có tính cả khóa cũ, giá trị lồng nhau, dạng mảng).
+        _moistureOrTemp = ReadLine(p.Specs, MoistureKeys) ?? p.Temperature ?? "";
+        _storage = ReadLine(p.Specs, StorageKeys) ?? "";
+        _ingredients = ReadLine(p.Specs, IngredientKeys) ?? "";
+        _processingTech = ReadLine(p.Specs, TechKeys) ?? "";
+
+        // Packaging / ShelfLife nằm trong DTO; nếu DTO trống thì lấy từ Specs để không bị mất.
+        if (string.IsNullOrWhiteSpace(p.Packaging))
+            p.Packaging = ReadLine(p.Specs, PackagingKeys) ?? p.Packaging;
+        if (string.IsNullOrWhiteSpace(p.ShelfLife))
+            p.ShelfLife = ReadLine(p.Specs, ShelfLifeKeys) ?? p.ShelfLife;
+
+        var certs = ReadList(p.Specs, CertKeys, splitOnComma: true);
+        _certificationsText = certs.Count > 0
+            ? string.Join(", ", certs)
+            : "FDA, HACCP, ISO 22000, HALAL";
+
+        _origin = ReadLine(p.Specs, OriginKeys) ?? "Việt Nam (Nhà máy Vietcold Chain)";
+        _sku = ReadLine(p.Specs, SkuKeys) ?? "";
+        _stockStatus = ReadLine(p.Specs, StockKeys) ?? (p.RetailStock > 0 ? "Còn hàng sẵn kho" : "Tạm hết hàng");
+
+        var highlights = ReadList(p.Specs, HighlightKeys, splitOnComma: false);
+        _highlightsText = highlights.Count > 0 ? string.Join("\n", highlights) : "";
+
+        var usage = ReadList(p.Specs, UsageKeys, splitOnComma: false);
+        _usageGuideText = usage.Count > 0 ? string.Join("\n", usage) : "";
+    }
+
+    private Task CloseAsync()
+    {
+        if (_edBusy) return Task.CompletedTask;
+        _showEdit = false;
+        return Task.CompletedTask;
+    }
+
+    private void OnTitleViInput(ChangeEventArgs e)
+    {
+        if (_m is null) return;
+        _m.TitleVi = e.Value?.ToString() ?? "";
+        if (string.IsNullOrWhiteSpace(_m.Slug) || !_slugManuallyEdited)
+        {
+            _m.Slug = ToSlug(_m.TitleVi);
+        }
+    }
+
+    private void AddVariant()
+    {
+        _variants.Add(new VariantRow
+        {
+            Label = $"Gói #{_variants.Count + 1}",
+            Price = 0,
+            OriginalPrice = 0
+        });
+    }
+
+    private void RemoveVariant(int index)
+    {
+        if (index >= 0 && index < _variants.Count)
+            _variants.RemoveAt(index);
+    }
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e, string slot)
+    {
+        var file = e.File;
+        if (file is null) return;
+
+        const long maxBytes = 2 * 1024 * 1024;
+        if (file.Size > maxBytes)
+        {
+            _edError = "Ảnh tải lên vượt quá 2MB. Vui lòng chọn ảnh nhỏ hơn hoặc nhập đường dẫn URL.";
+            return;
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream(maxBytes);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var base64 = Convert.ToBase64String(ms.ToArray());
+            var contentType = string.IsNullOrWhiteSpace(file.ContentType) ? "image/webp" : file.ContentType;
+            var dataUrl = $"data:{contentType};base64,{base64}";
+
+            switch (slot)
+            {
+                case "main":
+                    _mainImage = dataUrl;
+                    break;
+                case "detail":
+                    _detailImage = dataUrl;
+                    break;
+                case "packaging":
+                    _packagingImage = dataUrl;
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _edError = "Không thể đọc tệp ảnh: " + ex.Message;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (_m is null) return;
+        _edBusy = true;
+        _edError = null;
+        _edOk = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_m.TitleVi))
+            {
+                _edError = "Vui lòng nhập Tên sản phẩm (Tiếng Việt).";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_m.TitleEn))
+                _m.TitleEn = _m.TitleVi.Trim();
+
+            if (string.IsNullOrWhiteSpace(_m.Slug))
+                _m.Slug = ToSlug(_m.TitleVi);
+
+            if (string.IsNullOrWhiteSpace(_m.Category))
+                _m.Category = "freeze_dried";
+
+            var images = new List<string>();
+            foreach (var img in new[] { _mainImage, _detailImage, _packagingImage })
+            {
+                if (!string.IsNullOrWhiteSpace(img) && !images.Contains(img.Trim()))
+                    images.Add(img.Trim());
+            }
+            _m.Images = images;
+
+            var validVariants = _variants
+                .Where(v => !string.IsNullOrWhiteSpace(v.Label) || v.Price > 0)
+                .ToList();
+
+            if (validVariants.Count > 0)
+            {
+                var first = validVariants[0];
+                _m.IsRetail = true;
+                _m.RetailPrice = first.Price;
+                _m.RetailOriginalPrice = first.OriginalPrice > 0 ? (double?)first.OriginalPrice : null;
+                _m.RetailWeight = first.Label.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(_moistureOrTemp))
+                _m.Temperature = _moistureOrTemp.Trim();
+
+            _m.Specs = BuildUpdatedSpecsJson(_m.Specs, validVariants);
+
+            var r = IsNew
+                ? await Api.CreateAsync(_m)
+                : await Api.UpdateAsync(_editId!, _m);
+
+            if (r.Ok)
+            {
+                // Lưu xong: đóng modal rồi tải lại danh sách để thẻ hiện dữ liệu mới.
+                _edBusy = false;
+                _showEdit = false;
+                await Load();
+            }
+            else
+            {
+                _edError = r.Error ?? "Lưu sản phẩm thất bại.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _edError = "Lỗi khi lưu sản phẩm: " + ex.Message;
+        }
+        finally
+        {
+            _edBusy = false;
+        }
+    }
+
+    private string BuildUpdatedSpecsJson(string? existingSpecs, List<VariantRow> variants)
+    {
+        var dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+
+        // Giữ lại toàn bộ khóa cũ trong Specs để không làm mất dữ liệu ngoài form.
+        if (!string.IsNullOrWhiteSpace(existingSpecs))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(existingSpecs);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in doc.RootElement.EnumerateObject())
+                    {
+                        dict[prop.Name] = JsonSerializer.Deserialize<object?>(prop.Value.GetRawText());
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // Chỉ ghi "originalPrice" khi có giá gốc (> 0); không ghi null để JSON không chứa giá trị null.
+        dict["options"] = variants.Select(v =>
+        {
+            var opt = new Dictionary<string, object?>
+            {
+                ["label"] = v.Label.Trim(),
+                ["price"] = v.Price
+            };
+            if (v.OriginalPrice > 0)
+                opt["originalPrice"] = v.OriginalPrice;
+            return opt;
+        }).ToList();
+
+        PutString(dict, PackagingKeys, _m?.Packaging);
+        PutString(dict, ShelfLifeKeys, _m?.ShelfLife);
+        PutString(dict, MoistureKeys, _moistureOrTemp);
+        PutString(dict, StorageKeys, _storage);
+        PutString(dict, IngredientKeys, _ingredients);
+        PutString(dict, TechKeys, _processingTech);
+        PutString(dict, OriginKeys, _origin);
+        PutString(dict, SkuKeys, _sku);
+        PutString(dict, StockKeys, _stockStatus);
+
+        PutList(dict, CertKeys, SplitComma(_certificationsText));
+        PutList(dict, HighlightKeys, SplitLines(_highlightsText));
+        PutList(dict, UsageKeys, SplitLines(_usageGuideText));
+
+        return JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    /// <summary>
+    /// Có giá trị: ghi vào khóa chính.
+    /// Để trống: xóa khóa chính và mọi khóa đồng nghĩa để việc xóa nội dung được lưu thật sự.
+    /// </summary>
+    private static void PutString(Dictionary<string, object?> dict, string[] keys, string? value)
+    {
+        var v = value?.Trim();
+        if (string.IsNullOrEmpty(v))
+        {
+            foreach (var k in keys) dict.Remove(k);
+            return;
+        }
+        dict[keys[0]] = v;
+    }
+
+    private static void PutList(Dictionary<string, object?> dict, string[] keys, List<string> values)
+    {
+        if (values.Count == 0)
+        {
+            foreach (var k in keys) dict.Remove(k);
+            return;
+        }
+        dict[keys[0]] = values;
+    }
+
+    // ===== Đọc dữ liệu từ Specs (JSON) =====
+
+    /// <summary>Đọc 1 dòng văn bản; mảng sẽ được nối bằng dấu phẩy.</summary>
+    private static string? ReadLine(string? json, string[] keys)
+    {
+        var s = ReadJsonString(json, keys);
+        if (string.IsNullOrWhiteSpace(s)) return null;
+        return string.Join(", ", s.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
+    private static List<string> ReadList(string? json, string[] keys, bool splitOnComma)
+    {
+        // 1) Thử đọc dạng mảng chuẩn bằng ProductSpecs trước (đúng với dữ liệu hiện có).
+        foreach (var k in keys)
+        {
+            var arr = ProductSpecs.StringArray(json, k);
+            if (arr.Count > 0) return arr.ToList();
+        }
+
+        // 2) Dự phòng: chuỗi / mảng lồng nhau / khóa đồng nghĩa.
+        var raw = ReadJsonString(json, keys);
+        if (string.IsNullOrWhiteSpace(raw)) return new List<string>();
+
+        var parts = raw.Split(splitOnComma ? new[] { '\n', ',' } : new[] { '\n' },
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.ToList();
+    }
+
+    private static string? ReadJsonString(string? json, params string[] keys)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+            foreach (var k in keys)
+            {
+                var v = FindValue(doc.RootElement, k, 2);
+                if (!string.IsNullOrWhiteSpace(v)) return v;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static string? FindValue(JsonElement obj, string key, int depth)
+    {
+        foreach (var prop in obj.EnumerateObject())
+        {
+            if (string.Equals(prop.Name, key, StringComparison.OrdinalIgnoreCase))
+            {
+                var s = ElementToText(prop.Value);
+                if (!string.IsNullOrWhiteSpace(s)) return s;
+            }
+        }
+
+        if (depth > 0)
+        {
+            foreach (var prop in obj.EnumerateObject())
+            {
+                if (prop.Value.ValueKind != JsonValueKind.Object) continue;
+                var s = FindValue(prop.Value, key, depth - 1);
+                if (!string.IsNullOrWhiteSpace(s)) return s;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? ElementToText(JsonElement el)
+    {
+        switch (el.ValueKind)
+        {
+            case JsonValueKind.String:
+                return el.GetString();
+
+            case JsonValueKind.Number:
+                return el.GetRawText();
+
+            case JsonValueKind.Array:
+                var items = el.EnumerateArray()
+                    .Select(ElementToText)
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .ToList();
+                return items.Count > 0 ? string.Join("\n", items) : null;
+
+            case JsonValueKind.Object:
+                // Dạng song ngữ: { "vi": "...", "en": "..." }
+                foreach (var lang in new[] { "vi", "vn", "Vi", "VI" })
+                {
+                    if (el.TryGetProperty(lang, out var v))
+                    {
+                        var s = ElementToText(v);
+                        if (!string.IsNullOrWhiteSpace(s)) return s;
+                    }
+                }
+                return null;
+
+            default:
+                return null;
+        }
+    }
+
+    private static List<string> SplitComma(string? input)
+        => string.IsNullOrWhiteSpace(input)
+            ? new List<string>()
+            : input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
+
+    private static List<string> SplitLines(string? input)
+        => string.IsNullOrWhiteSpace(input)
+            ? new List<string>()
+            : input.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    private static string ToSlug(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "san-pham";
+        var normalized = text.Trim().ToLowerInvariant()
+            .Replace('đ', 'd')
+            .Normalize(System.Text.NormalizationForm.FormD);
+        var noDiacritics = new string(normalized
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray());
+        var slug = Regex.Replace(noDiacritics, @"[^a-z0-9]+", "-").Trim('-');
+        return string.IsNullOrWhiteSpace(slug) ? "san-pham" : slug;
+    }
+
+    private sealed class VariantRow
+    {
+        public string Label { get; set; } = "";
+        public double Price { get; set; }
+        public double OriginalPrice { get; set; }
+    }
+
+    private async Task OnSearchInput(ChangeEventArgs e)
+    {
+        _q.Search = e.Value?.ToString();
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+
+        try
+        {
+            await Task.Delay(250, token);
+            _q.Page = 1;
+            await Load();
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task SelectCategoryAsync(string? category)
+    {
+        _q.Category = category;
+        _q.Page = 1;
+        await Load();
+    }
+
+    private async Task GoTo(int page)
+    {
+        _q.Page = page;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        StateHasChanged();
+
+        try
+        {
+            await LoadCoreAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task LoadCoreAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_q.Search)) await LoadActiveCategoriesAsync();
+
+        var r = await Api.ListAsync(_q);
+        if (r.Ok && r.Data is { } d)
+        {
+            _items = d.Items ?? new();
+            _totalPages = d.TotalPages;
+            _error = null;
+
+            if (_categories.Count == 0 && _items.Count > 0)
+            {
+                _categories = _items
+                    .Select(x => x.Category)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct()
+                    .ToList();
+            }
+        }
+        else
+        {
+            _items = new();
+            _error = r.Error ?? "Không thể tải danh sách sản phẩm.";
+        }
+    }
+
+    private async Task Toggle(ProductDto p)
+    {
+        var r = await Api.SetActiveAsync(p.Id, !p.IsActive);
+        if (r.Ok) await Load();
+        else _error = r.Error;
+    }
+
+    private async Task Delete(ProductDto p)
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", $"Xóa sản phẩm '{p.TitleVi}'?")) return;
+        var r = await Api.DeleteAsync(p.Id);
+        if (r.Ok) await Load();
+        else _error = r.Error;
+    }
+
+    private string FormatCategoryPillLabel(string category)
+    {
+        var mapped = Site.CategoryName(category, Ui.Lang);
+        return !string.IsNullOrWhiteSpace(mapped) && mapped != category ? mapped : category;
+    }
+
+    private static string FormatBadgeCode(string? category)
+        => string.IsNullOrWhiteSpace(category) ? "PRODUCT" : category.Trim().ToUpperInvariant();
+
+    private static string? GetSpecText(string? specs, params string[] keys)
+    {
+        if (string.IsNullOrWhiteSpace(specs) || keys.Length == 0)
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(specs);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                return null;
+
+            foreach (var key in keys)
+            {
+                if (doc.RootElement.TryGetProperty(key, out var exactProp))
+                {
+                    var text = ExtractJsonValueText(exactProp);
+                    if (!string.IsNullOrWhiteSpace(text))
+                        return text;
+                }
+
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    if (string.Equals(prop.Name, key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var text = ExtractJsonValueText(prop.Value);
+                        if (!string.IsNullOrWhiteSpace(text))
+                            return text;
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Bỏ qua nếu Specs không phải JSON hợp lệ
+        }
+
+        return null;
+    }
+
+    private static string? ExtractJsonValueText(JsonElement element)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.String => element.GetString()?.Trim(),
+            JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => element.ToString(),
+            JsonValueKind.Array => string.Join(", ",
+                element.EnumerateArray()
+                    .Select(ExtractJsonValueText)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))),
+            _ => null
+        };
+    }
+}

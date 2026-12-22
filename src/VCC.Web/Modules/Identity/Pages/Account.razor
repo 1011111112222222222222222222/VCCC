@@ -1,0 +1,90 @@
+@page "/account"
+@inject IdentityApi Api
+@inject AuthSession Session
+@inject UiState Ui
+@inject NavigationManager Nav
+
+<PageTitle>@Ui.T("Tài khoản", "Account")</PageTitle>
+<div class="container narrow">
+    <div class="card">
+        <div class="row gap">
+            <button class="btn @(_register ? "ghost" : "primary")" @onclick="() => _register = false">@Ui.T("Đăng nhập", "Sign in")</button>
+            <button class="btn @(_register ? "primary" : "ghost")" @onclick="() => _register = true">@Ui.T("Đăng ký", "Register")</button>
+        </div>
+        <Alert Error="@_error" />
+        @if (_register)
+        {
+            <div class="field"><label>@Ui.T("Họ tên", "Full name")</label><input class="input" @bind="_reg.Name" /></div>
+            <div class="field"><label>@Ui.T("Số điện thoại", "Phone")</label><input class="input" @bind="_reg.Phone" /></div>
+            <div class="field"><label>@Ui.T("Công ty", "Company")</label><input class="input" @bind="_reg.Company" /></div>
+            <div class="field"><label>Email</label><input class="input" type="email" @bind="_reg.Email" /></div>
+            <div class="field"><label>@Ui.T("Mật khẩu (≥ 8 ký tự)", "Password (≥ 8 chars)")</label><input class="input" type="password" @bind="_reg.Password" /></div>
+            <button class="btn primary" disabled="@_busy" @onclick="Register">@Ui.T("Tạo tài khoản", "Create account")</button>
+        }
+        else
+        {
+            <div class="field"><label>Email</label><input class="input" type="email" @bind="_login.Email" /></div>
+            <div class="field"><label>@Ui.T("Mật khẩu", "Password")</label><input class="input" type="password" @bind="_login.Password" /></div>
+            <button class="btn primary" disabled="@_busy" @onclick="Login">@Ui.T("Đăng nhập", "Sign in")</button>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _register, _busy; private string? _error;
+    private readonly LoginRequest _login = new();
+    private readonly RegisterRequest _reg = new();
+
+    private async Task Login()
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            _login.Email = _login.Email.Trim();
+            if (string.IsNullOrWhiteSpace(_login.Email) || !_login.Email.Contains('@'))
+            {
+                _error = Ui.T("Vui lòng nhập email hợp lệ.", "Please enter a valid email.");
+                return;
+            }
+            if (string.IsNullOrEmpty(_login.Password))
+            {
+                _error = Ui.T("Vui lòng nhập mật khẩu.", "Please enter your password.");
+                return;
+            }
+            await Finish(await Api.CustomerLoginAsync(_login));
+        }
+        catch (Exception ex)
+        {
+            _error = "Không thể kết nối máy chủ: " + ex.Message;
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task Register()
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Finish(await Api.RegisterAsync(_reg));
+        }
+        catch (Exception ex)
+        {
+            _error = "Không thể kết nối máy chủ: " + ex.Message;
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task Finish(ApiResult<AuthResponse> r)
+    {
+        if (r.Ok && r.Data is { } a)
+        {
+            await Session.SignInAsync(a);
+            Nav.NavigateTo("/account/orders");
+        }
+        else _error = r.Error ?? Ui.T("Không thể thực hiện yêu cầu.", "Unable to complete the request.");
+    }
+}

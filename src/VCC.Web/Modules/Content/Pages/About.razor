@@ -1,0 +1,1161 @@
+@page "/about"
+@using System.Text.Json
+@implements IDisposable
+@inject SiteContentState Site
+@inject UiState Ui
+
+<PageTitle>@Ui.T("Về Vietcold Chain (VCC) | Nông Sản Sấy Thăng Hoa & Kho Lạnh 15.000m²", "About Vietcold Chain (VCC) | Freeze-Dried Produce & 15,000m² Cold Chain")</PageTitle>
+
+<HeadContent>
+    <meta name="description" content="@MetaDescription()" />
+    <meta property="og:title" content="@Ui.T("Về Vietcold Chain (VCC) — Nông Sản Sấy Thăng Hoa & Chuỗi Lạnh", "About Vietcold Chain (VCC) — Freeze-Dried Produce & Cold Chain")" />
+    <meta property="og:description" content="@MetaDescription()" />
+    <meta property="og:type" content="website" />
+    <script type="application/ld+json">@((MarkupString)BuildOrganizationJsonLd())</script>
+    <script type="application/ld+json">@((MarkupString)BuildFaqJsonLd())</script>
+</HeadContent>
+
+<div class="vcc-about-page">
+    @* ===== 1. HERO BANNER ===== *@
+    <section class="vcc-about-hero" aria-labelledby="about-hero-title">
+        <img class="vcc-about-hero-bg"
+             src="/assets/images/hero/hero_about_banner.webp"
+             alt="@Ui.T("Nhà máy sấy thăng hoa và kho lạnh Vietcold Chain tại Tây Ninh", "Vietcold Chain freeze-drying plant and cold storage in Tay Ninh")"
+             loading="eager"
+             decoding="async" />
+        <div class="vcc-about-hero-overlay" aria-hidden="true"></div>
+        <div class="vcc-about-hero-glow" aria-hidden="true"></div>
+
+        <div class="vcc-about-wrap vcc-about-hero-content">
+            <div class="vcc-hero-badges">
+                <span class="vcc-pill-primary">@Ui.T("Hồ Sơ Năng Lực Doanh Nghiệp", "Company Capability Profile")</span>
+                <span class="vcc-pill-cert">FDA • HACCP • ISO 22000 • HALAL</span>
+            </div>
+
+            <h1 id="about-hero-title">@Ui.T("Về Vietcold Chain (VCC)", "About Vietcold Chain (VCC)")</h1>
+            <p class="vcc-hero-sub">
+                @Ui.T("Chế biến nông sản sấy thăng hoa (-40°C) & hạ tầng kho lạnh công nghiệp 15.000m² — cung ứng bán lẻ, sỉ Bulk và gia công OEM/ODM đạt chuẩn xuất khẩu quốc tế.",
+                                "Deep-vacuum freeze-drying (-40°C) & 15,000m² industrial cold chain — supplying retail, bulk wholesale and export-grade OEM/ODM solutions.")
+            </p>
+
+            <div class="vcc-hero-cta">
+                <a class="vcc-btn vcc-btn-orange" href="/rfq">
+                    <span>@Ui.T("Nhận báo giá sỉ / OEM", "Request bulk / OEM quote")</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </a>
+                <a class="vcc-btn vcc-btn-glass" href="/products">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></svg>
+                    <span>@Ui.T("Khám phá danh mục sản phẩm", "Explore product catalog")</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    @* ===== 2. KPI BAR NỔI BẬT ===== *@
+    <section class="vcc-kpi-strip" aria-label="@Ui.T("Chỉ số năng lực nổi bật", "Key capability metrics")">
+        <div class="vcc-about-wrap">
+            <div class="vcc-kpi-grid">
+                @foreach (var s in Metrics())
+                {
+                    <div class="vcc-kpi-card">
+                        <span class="vcc-kpi-dot" aria-hidden="true"></span>
+                        <b class="vcc-kpi-val">@s.Value</b>
+                        <span class="vcc-kpi-label">@s.Label</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    @* ===== 3. NĂNG LỰC CỐT LÕI & THÔNG TIN DOANH NGHIỆP ===== *@
+    <section class="vcc-section" aria-labelledby="about-core-heading">
+        <div class="vcc-about-wrap vcc-core-layout">
+            <div class="vcc-core-story">
+                <span class="vcc-eyebrow">@Ui.T("Năng lực cốt lõi", "Core capabilities")</span>
+                <h2 id="about-core-heading">
+                    @L("aboutTitle",
+                    "Chế Biến Nông Sản Sấy Thăng Hoa & Tự Chủ Hạ Tầng Chuỗi Lạnh",
+                                        "Freeze-Dried Agricultural Processing & Self-Owned Cold Chain Infrastructure")
+                </h2>
+
+                <p>
+                    @L("aboutStoryP1",
+                                        "Vietcold Chain (VCC) ứng dụng công nghệ sấy thăng hoa chân không ở nhiệt độ âm sâu (-40°C) để chế biến các loại nông sản nhiệt đới như sầu riêng Ri6, xoài Cát Chu, thanh long ruột đỏ và chuối Cavendish. Phương pháp sấy thăng hoa giúp bảo tồn nguyên cấu trúc tế bào, hương vị và các hoạt chất sinh học tự nhiên.",
+                                        "Vietcold Chain (VCC) applies deep-vacuum freeze-drying at ultra-low temperatures (-40°C) to tropical produce such as Ri6 durian, Cat Chu mango, red-flesh dragon fruit and Cavendish banana. Freeze-drying preserves the original cell structure, flavor and natural bioactive compounds.")
+                </p>
+
+                <p>
+                    @L("aboutStoryP2",
+                                        "Với hệ thống kho lạnh công nghiệp quy mô 15.000m² tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), chúng tôi duy trì quy trình khép kín: tiếp nhận nguyên liệu, sơ chế phòng sạch Class 100.000, cấp đông sâu, sấy thăng hoa chân không và bảo quản lạnh trước khi bốc dỡ lên container xuất khẩu.",
+                                        "With a 15,000m² industrial cold storage system at Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), we run a closed-loop process: raw material intake, Class 100,000 clean-room preparation, deep freezing, vacuum freeze-drying and cold storage before loading into export containers.")
+                </p>
+
+                <div class="vcc-highlight-box">
+                    <div class="vcc-highlight-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" /></svg>
+                    </div>
+                    <div class="vcc-highlight-text">
+                        <strong>@Ui.T("Linh hoạt từ đơn hàng bán lẻ đến hợp đồng xuất khẩu", "Flexible from retail packs to export contracts")</strong>
+                        <span>@Ui.T("Cung cấp đầy đủ hóa đơn, chứng nhận xuất xứ và chứng thư phân tích (COA) theo từng lô.", "Complete invoicing, origin documentation and per-batch Certificate of Analysis (COA).")</span>
+                    </div>
+                    <a class="vcc-highlight-link" href="/products">@Ui.T("Mua ngay", "Shop now") →</a>
+                </div>
+            </div>
+
+            <aside class="vcc-pillar-panel" aria-label="@Ui.T("Thị trường, tiêu chuẩn và logistics", "Markets, standards and logistics")">
+                <div class="vcc-pillar-item">
+                    <div class="vcc-pillar-icon tone-orange" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></svg>
+                    </div>
+                    <div>
+                        <h3>@Ui.T("Thị Trường & Kênh Phân Phối", "Markets & Distribution")</h3>
+                        <p>@Ui.T("Cung cấp sỉ thùng carton (Bulk) và gia công nhãn riêng (OEM/ODM) cho đối tác tại Mỹ, Châu Âu, Nhật Bản, Trung Đông và kênh bán lẻ trong nước.", "Supplying bulk cartons and private-label (OEM/ODM) solutions for partners in the US, Europe, Japan, the Middle East and domestic retail.")</p>
+                    </div>
+                </div>
+
+                <div class="vcc-pillar-item">
+                    <div class="vcc-pillar-icon tone-green" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+                    </div>
+                    <div>
+                        <h3>@Ui.T("Tiêu Chuẩn Kiểm Định Quốc Tế", "International Quality Standards")</h3>
+                        <p>@Ui.T("Đạt chứng nhận FDA (Mỹ), HACCP Codex, ISO 22000:2018 và HALAL. Mỗi lô hàng đều được kiểm nghiệm độc lập và cấp chứng thư phân tích (COA).", "Certified FDA (USA), HACCP Codex, ISO 22000:2018 and HALAL. Every batch is independently tested with a full Certificate of Analysis (COA).")</p>
+                    </div>
+                </div>
+
+                <div class="vcc-pillar-item">
+                    <div class="vcc-pillar-icon tone-blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4" /></svg>
+                    </div>
+                    <div>
+                        <h3>@Ui.T("Vị Trí & Kết Nối Cảng Biển", "Strategic Port Logistics")</h3>
+                        <p>@Ui.T("Tọa lạc tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), kết nối nhanh tới Cảng Cát Lái và cụm Cảng Hiệp Phước.", "Located in Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), with fast access to Cat Lai and Hiep Phuoc ports.")</p>
+                    </div>
+                </div>
+
+                <div class="vcc-pillar-footer">
+                    <span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6" /></svg>
+                        @Ui.T("Sẵn sàng gửi mẫu thử & COA", "Sample kits & COA ready")
+                    </span>
+                    <a href="/rfq">@Ui.T("Yêu cầu mẫu", "Request samples") →</a>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    @* ===== 4. DÒNG SẢN PHẨM CHỦ LỰC (INTERNAL SEO LINKS) ===== *@
+    <section class="vcc-section vcc-section-alt" aria-labelledby="about-products-heading">
+        <div class="vcc-about-wrap">
+            <div class="vcc-section-head">
+                <div>
+                    <span class="vcc-eyebrow">@Ui.T("Danh mục thế mạnh", "Flagship categories")</span>
+                    <h2 id="about-products-heading">@Ui.T("Nông Sản Sấy Thăng Hoa & Cấp Đông Chủ Lực", "Flagship Freeze-Dried & IQF Tropical Produce")</h2>
+                </div>
+                <a class="vcc-outline-btn" href="/products">@Ui.T("Xem tất cả sản phẩm", "View all products") →</a>
+            </div>
+
+            <div class="vcc-lineup-grid">
+                <article class="vcc-lineup-card">
+                    <span class="vcc-lineup-tag">@Ui.T("Bán chạy nhất", "Best Seller")</span>
+                    <h3>@Ui.T("Sầu Riêng Ri6 Sấy Thăng Hoa", "Freeze-Dried Ri6 Durian")</h3>
+                    <p>@Ui.T("Giữ nguyên cấu trúc múi vàng óng, độ giòn xốp tự nhiên, không chiên dầu, độ ẩm < 4.5%.", "Preserves golden segment structure, natural crispness, zero oil frying, moisture < 4.5%.")</p>
+                    <a href="/products">@Ui.T("Xem quy cách & giá", "View packs & pricing") →</a>
+                </article>
+
+                <article class="vcc-lineup-card">
+                    <span class="vcc-lineup-tag">@Ui.T("Xuất khẩu OEM", "Export OEM")</span>
+                    <h3>@Ui.T("Xoài Cát Chu Sấy Thăng Hoa", "Freeze-Dried Cat Chu Mango")</h3>
+                    <p>@Ui.T("Vị ngọt thanh hòa chua nhẹ đặc trưng, màu vàng tự nhiên, phù hợp ăn liền và ngành bánh kẹo.", "Balanced sweet-tart tropical profile, natural color, ideal for snacking and confectionery.")</p>
+                    <a href="/products">@Ui.T("Xem quy cách & giá", "View packs & pricing") →</a>
+                </article>
+
+                <article class="vcc-lineup-card">
+                    <span class="vcc-lineup-tag">@Ui.T("Giàu chất xơ", "High Fiber")</span>
+                    <h3>@Ui.T("Thanh Long Ruột Đỏ & Chuối Cavendish", "Red Dragon Fruit & Cavendish Banana")</h3>
+                    <p>@Ui.T("Bảo toàn sắc tố tự nhiên, kali và dưỡng chất thiết yếu; đóng gói túi lẻ hoặc thùng sỉ.", "Retains natural pigments, potassium and nutrients; available in retail pouches or bulk cartons.")</p>
+                    <a href="/products">@Ui.T("Xem quy cách & giá", "View packs & pricing") →</a>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    @* ===== 5. QUY TRÌNH KHÉP KÍN 4 BƯỚC ===== *@
+    <section class="vcc-section" aria-labelledby="about-process-heading">
+        <div class="vcc-about-wrap">
+            <div class="vcc-section-head vcc-head-center">
+                <span class="vcc-eyebrow">@Ui.T("Quy trình sản xuất", "Manufacturing workflow")</span>
+                <h2 id="about-process-heading">@Ui.T("Chuỗi Cung Ứng Khép Kín Từ Vùng Nguyên Liệu Đến Tay Khách Hàng", "Closed-Loop Supply Chain From Orchard to Buyer")</h2>
+                <p>@Ui.T("Kiểm soát đồng nhất độ ẩm (< 5.0%) và an toàn vệ sinh thực phẩm cho cả đơn lẻ lẫn đơn hàng xuất khẩu.", "Uniform moisture (< 5.0%) and food safety assurance across retail and export shipments.")</p>
+            </div>
+
+            <div class="vcc-process-grid">
+                <article class="vcc-process-card">
+                    <div class="vcc-process-top">
+                        <span class="vcc-step-badge">01</span>
+                        <span class="vcc-step-line" aria-hidden="true"></span>
+                    </div>
+                    <h3>@Ui.T("Tuyển Chọn Nguyên Liệu", "Verified Sourcing")</h3>
+                    <p>@Ui.T("Thu mua nông sản đạt độ chín tối ưu tại vùng trồng liên kết, kiểm soát dư lượng và truy xuất nguồn gốc.", "Sourcing peak-ripeness fruit from partner farms with residue screening and full batch traceability.")</p>
+                </article>
+
+                <article class="vcc-process-card">
+                    <div class="vcc-process-top">
+                        <span class="vcc-step-badge">02</span>
+                        <span class="vcc-step-line" aria-hidden="true"></span>
+                    </div>
+                    <h3>@Ui.T("Phòng Sạch Class 100.000", "Class 100,000 Clean Room")</h3>
+                    <p>@Ui.T("Sơ chế, tách múi, cắt lát định hình trong môi trường kiểm soát vi sinh nghiêm ngặt theo chuẩn HACCP.", "Washing, portioning and slicing inside strict HACCP-compliant clean-room facilities.")</p>
+                </article>
+
+                <article class="vcc-process-card">
+                    <div class="vcc-process-top">
+                        <span class="vcc-step-badge">03</span>
+                        <span class="vcc-step-line" aria-hidden="true"></span>
+                    </div>
+                    <h3>@Ui.T("Sấy Thăng Hoa -40°C", "Deep-Vacuum Freeze Drying")</h3>
+                    <p>@Ui.T("Cấp đông sâu và thăng hoa chân không giúp giữ nguyên hình dạng, hương vị tự nhiên và bảo quản kho lạnh 15.000m².", "Deep freezing and vacuum sublimation preserve natural shape and aroma, stored in our 15,000m² cold hub.")</p>
+                </article>
+
+                <article class="vcc-process-card">
+                    <div class="vcc-process-top">
+                        <span class="vcc-step-badge">04</span>
+                    </div>
+                    <h3>@Ui.T("Đóng Gói Bán Lẻ, Bulk & OEM", "Retail, Bulk & OEM Packing")</h3>
+                    <p>@Ui.T("Đóng gói túi bán lẻ chống ẩm, thùng carton xuất khẩu hoặc nhãn riêng (OEM/ODM) kèm COA đầy đủ.", "Moisture-barrier retail pouches, export bulk cartons or custom OEM/ODM labels with complete COA.")</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    @* ===== 6. FAQ + BANNER KHẢO SÁT NHÀ MÁY ===== *@
+    <section class="vcc-section vcc-section-alt" aria-labelledby="about-faq-heading">
+        <div class="vcc-about-wrap">
+            <div class="vcc-faq-wrap">
+                <div class="vcc-faq-intro">
+                    <span class="vcc-eyebrow">@Ui.T("Giải đáp nhanh", "Quick answers")</span>
+                    <h2 id="about-faq-heading">@Ui.T("Câu Hỏi Thường Gặp", "Frequently Asked Questions")</h2>
+                    <p>@Ui.T("Thông tin dành cho khách mua lẻ, đại lý phân phối và đối tác đặt gia công xuất khẩu.", "Key details for retail shoppers, distributors and private-label export buyers.")</p>
+                </div>
+
+                <div class="vcc-faq-list">
+                    @foreach (var item in FaqItems())
+                    {
+                        <details class="vcc-faq-item">
+                            <summary>
+                                <span>@item.Question</span>
+                                <span class="vcc-faq-plus" aria-hidden="true">+</span>
+                            </summary>
+                            <p>@item.Answer</p>
+                        </details>
+                    }
+                </div>
+            </div>
+
+            <div class="vcc-cta-banner">
+                <div class="vcc-cta-copy">
+                    <span class="vcc-cta-tag">@Ui.T("Hợp tác B2B & Tham quan thực tế", "B2B Partnership & Site Audit")</span>
+                    <h2>@Ui.T("Khảo Sát Thực Tế Nhà Máy & Kho Lạnh 15.000m²", "Visit Our Factory & 15,000m² Cold Warehouse")</h2>
+                    <p>@Ui.T("Đội ngũ kỹ thuật và kinh doanh của Vietcold Chain sẵn sàng đón tiếp đối tác tham quan dây chuyền sấy thăng hoa, phòng sạch và nhận mẫu thử trực tiếp.", "Our technical and commercial teams welcome partners to inspect the freeze-drying lines, clean rooms and evaluate product samples on-site.")</p>
+                </div>
+                <div class="vcc-cta-actions">
+                    <a class="vcc-btn vcc-btn-orange" href="/contact">
+                        <span>@Ui.T("Đặt lịch khảo sát", "Book a factory visit")</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                    </a>
+                    <a class="vcc-btn vcc-btn-glass" href="/rfq">@Ui.T("Gửi yêu cầu báo giá", "Send RFQ")</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<style>
+    .vcc-about-page {
+        background: #ffffff;
+        color: #0f172a;
+    }
+
+    .vcc-about-wrap {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    /* ===== HERO ===== */
+    .vcc-about-hero {
+        position: relative;
+        overflow: hidden;
+        background: #0f172a;
+        color: #ffffff;
+    }
+
+    .vcc-about-hero-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.02);
+    }
+
+    .vcc-about-hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, rgba(15, 23, 42, .93) 0%, rgba(15, 23, 42, .8) 55%, rgba(15, 23, 42, .56) 100%);
+    }
+
+    .vcc-about-hero-glow {
+        position: absolute;
+        right: -120px;
+        bottom: -140px;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(234, 88, 12, .28) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    .vcc-about-hero-content {
+        position: relative;
+        padding-top: 76px;
+        padding-bottom: 96px;
+    }
+
+    .vcc-hero-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .vcc-pill-primary {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(253, 186, 116, .55);
+        background: rgba(234, 88, 12, .25);
+        color: #fdba74;
+        font-size: 11.5px;
+        font-weight: 700;
+    }
+
+    .vcc-pill-cert {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, .2);
+        background: rgba(255, 255, 255, .08);
+        color: #e2e8f0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .04em;
+    }
+
+    .vcc-about-hero h1 {
+        margin: 16px 0 12px;
+        font-size: clamp(32px, 4.6vw, 46px);
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -.02em;
+        color: #ffffff;
+    }
+
+    .vcc-hero-sub {
+        max-width: 680px;
+        margin: 0;
+        font-size: clamp(14px, 1.5vw, 15.5px);
+        line-height: 1.65;
+        color: #cbd5e1;
+    }
+
+    .vcc-hero-cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .vcc-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 42px;
+        padding: 0 22px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+
+        .vcc-btn svg {
+            width: 15px;
+            height: 15px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    .vcc-btn-orange {
+        background: #ea580c;
+        color: #ffffff;
+        box-shadow: 0 10px 24px rgba(234, 88, 12, .32);
+    }
+
+        .vcc-btn-orange:hover {
+            background: #c2410c;
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(194, 65, 12, .38);
+        }
+
+    .vcc-btn-glass {
+        border: 1px solid rgba(255, 255, 255, .32);
+        background: rgba(255, 255, 255, .1);
+        color: #ffffff;
+        backdrop-filter: blur(6px);
+    }
+
+        .vcc-btn-glass:hover {
+            background: rgba(255, 255, 255, .18);
+            border-color: rgba(255, 255, 255, .5);
+            transform: translateY(-2px);
+        }
+
+    /* ===== FLOATING KPI STRIP ===== */
+    .vcc-kpi-strip {
+        position: relative;
+        z-index: 2;
+        margin-top: -42px;
+    }
+
+    .vcc-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .vcc-kpi-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px 20px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, .07);
+        transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+
+        .vcc-kpi-card:hover {
+            transform: translateY(-3px);
+            border-color: #fdba74;
+            box-shadow: 0 16px 32px rgba(234, 88, 12, .12);
+        }
+
+    .vcc-kpi-dot {
+        width: 24px;
+        height: 3px;
+        border-radius: 999px;
+        background: #ea580c;
+        margin-bottom: 2px;
+    }
+
+    .vcc-kpi-val {
+        font-size: clamp(19px, 2.1vw, 23px);
+        font-weight: 800;
+        line-height: 1.2;
+        color: #0f172a;
+    }
+
+    .vcc-kpi-label {
+        font-size: 12px;
+        line-height: 1.4;
+        color: #64748b;
+    }
+
+    /* ===== SECTIONS ===== */
+    .vcc-section {
+        padding: 64px 0;
+    }
+
+    .vcc-section-alt {
+        background: #f8fafc;
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .vcc-eyebrow {
+        display: inline-block;
+        margin-bottom: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #c2410c;
+    }
+
+    /* ===== CORE STORY + PILLAR PANEL ===== */
+    .vcc-core-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+        gap: 40px;
+        align-items: start;
+    }
+
+    .vcc-core-story h2 {
+        margin: 0 0 16px;
+        font-size: clamp(24px, 2.8vw, 31px);
+        font-weight: 800;
+        line-height: 1.22;
+        color: #0f172a;
+    }
+
+    .vcc-core-story p {
+        margin: 0 0 16px;
+        font-size: 14px;
+        line-height: 1.78;
+        color: #475569;
+    }
+
+    .vcc-highlight-box {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 24px;
+        padding: 16px 18px;
+        background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+        border: 1px solid #fdba74;
+        border-radius: 14px;
+    }
+
+    .vcc-highlight-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: #ea580c;
+        color: #ffffff;
+    }
+
+        .vcc-highlight-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    .vcc-highlight-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+        .vcc-highlight-text strong {
+            display: block;
+            font-size: 13px;
+            color: #0f172a;
+        }
+
+        .vcc-highlight-text span {
+            display: block;
+            margin-top: 2px;
+            font-size: 12px;
+            color: #475569;
+        }
+
+    .vcc-highlight-link {
+        flex: none;
+        padding: 7px 14px;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #c2410c;
+        font-size: 12px;
+        font-weight: 800;
+        text-decoration: none;
+        box-shadow: 0 2px 8px rgba(194, 65, 12, .12);
+        transition: transform .18s ease, background-color .18s ease;
+    }
+
+        .vcc-highlight-link:hover {
+            background: #c2410c;
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+    .vcc-pillar-panel {
+        padding: 26px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, .05);
+    }
+
+    .vcc-pillar-item {
+        display: flex;
+        gap: 14px;
+        padding-bottom: 18px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+        .vcc-pillar-item:last-of-type {
+            margin-bottom: 16px;
+        }
+
+    .vcc-pillar-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+    }
+
+        .vcc-pillar-icon svg {
+            width: 19px;
+            height: 19px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    .tone-orange {
+        background: #ffedd5;
+        color: #ea580c;
+    }
+
+    .tone-green {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    .tone-blue {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .vcc-pillar-item h3 {
+        margin: 0 0 5px;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .vcc-pillar-item p {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.6;
+        color: #64748b;
+    }
+
+    .vcc-pillar-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+    }
+
+        .vcc-pillar-footer span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .vcc-pillar-footer svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: #ea580c;
+            stroke-width: 2;
+        }
+
+        .vcc-pillar-footer a {
+            font-weight: 800;
+            color: #c2410c;
+            text-decoration: none;
+        }
+
+            .vcc-pillar-footer a:hover {
+                text-decoration: underline;
+            }
+
+    /* ===== SECTION HEADERS ===== */
+    .vcc-section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+    }
+
+        .vcc-section-head h2 {
+            margin: 0;
+            font-size: clamp(22px, 2.5vw, 28px);
+            font-weight: 800;
+            line-height: 1.24;
+            color: #0f172a;
+        }
+
+    .vcc-head-center {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+        .vcc-head-center p {
+            margin: 8px 0 0;
+            font-size: 13.5px;
+            line-height: 1.65;
+            color: #64748b;
+        }
+
+    .vcc-outline-btn {
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        height: 36px;
+        padding: 0 16px;
+        border: 1px solid #fdba74;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #c2410c;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background-color .18s ease, transform .18s ease;
+    }
+
+        .vcc-outline-btn:hover {
+            background: #fff7ed;
+            transform: translateY(-1px);
+        }
+
+    /* ===== FLAGSHIP LINEUP ===== */
+    .vcc-lineup-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .vcc-lineup-card {
+        display: flex;
+        flex-direction: column;
+        padding: 24px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, .03);
+        transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+
+        .vcc-lineup-card:hover {
+            transform: translateY(-4px);
+            border-color: #f97316;
+            box-shadow: 0 14px 28px rgba(15, 23, 42, .08);
+        }
+
+    .vcc-lineup-tag {
+        align-self: flex-start;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        color: #c2410c;
+        font-size: 10.5px;
+        font-weight: 800;
+    }
+
+    .vcc-lineup-card h3 {
+        margin: 14px 0 8px;
+        font-size: 16px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .vcc-lineup-card p {
+        flex: 1;
+        margin: 0 0 16px;
+        font-size: 13px;
+        line-height: 1.65;
+        color: #475569;
+    }
+
+    .vcc-lineup-card a {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #ea580c;
+        text-decoration: none;
+    }
+
+        .vcc-lineup-card a:hover {
+            color: #c2410c;
+            text-decoration: underline;
+        }
+
+    /* ===== PROCESS 4 STEPS ===== */
+    .vcc-process-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .vcc-process-card {
+        padding: 22px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+        .vcc-process-card:hover {
+            border-color: #fdba74;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .05);
+        }
+
+    .vcc-process-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .vcc-step-badge {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: #ea580c;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .vcc-step-line {
+        flex: 1;
+        height: 2px;
+        background: linear-gradient(90deg, #fdba74 0%, #e2e8f0 100%);
+    }
+
+    .vcc-process-card h3 {
+        margin: 0 0 8px;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .vcc-process-card p {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.65;
+        color: #475569;
+    }
+
+    /* ===== FAQ ===== */
+    .vcc-faq-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr);
+        gap: 32px;
+        align-items: start;
+    }
+
+    .vcc-faq-intro h2 {
+        margin: 0 0 10px;
+        font-size: 24px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .vcc-faq-intro p {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.65;
+        color: #64748b;
+    }
+
+    .vcc-faq-list {
+        display: grid;
+        gap: 12px;
+    }
+
+    .vcc-faq-item {
+        padding: 16px 20px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        transition: border-color .2s ease;
+    }
+
+        .vcc-faq-item[open] {
+            border-color: #fdba74;
+        }
+
+        .vcc-faq-item summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0f172a;
+            cursor: pointer;
+            list-style: none;
+        }
+
+            .vcc-faq-item summary::-webkit-details-marker {
+                display: none;
+            }
+
+    .vcc-faq-plus {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #fff7ed;
+        color: #ea580c;
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    .vcc-faq-item[open] .vcc-faq-plus {
+        transform: rotate(45deg);
+    }
+
+    .vcc-faq-item p {
+        margin: 12px 0 0;
+        padding-top: 10px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 13px;
+        line-height: 1.68;
+        color: #475569;
+    }
+
+    /* ===== BOTTOM CTA BANNER ===== */
+    .vcc-cta-banner {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        margin-top: 52px;
+        padding: 38px 40px;
+        border-radius: 22px;
+        background: linear-gradient(125deg, #0f172a 0%, #1e293b 65%, #33190c 100%);
+        color: #ffffff;
+    }
+
+    .vcc-cta-copy {
+        max-width: 580px;
+    }
+
+    .vcc-cta-tag {
+        display: inline-block;
+        margin-bottom: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: #fdba74;
+    }
+
+    .vcc-cta-banner h2 {
+        margin: 0 0 10px;
+        font-size: clamp(20px, 2.3vw, 25px);
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    .vcc-cta-banner p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.65;
+        color: #cbd5e1;
+    }
+
+    .vcc-cta-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        flex: none;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @@media (max-width: 960px) {
+        .vcc-kpi-grid,
+        .vcc-process-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .vcc-core-layout,
+        .vcc-faq-wrap {
+            grid-template-columns: 1fr;
+        }
+
+        .vcc-lineup-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .vcc-cta-banner {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 30px 24px;
+        }
+    }
+
+    @@media (max-width: 560px) {
+        .vcc-kpi-grid,
+        .vcc-process-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .vcc-highlight-box {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .vcc-section-head {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Site.Changed += Refresh;
+        Ui.Changed += Refresh;
+        await Site.EnsureAsync();
+    }
+
+    private string MetaDescription() => Ui.T(
+        "Vietcold Chain (VCC) chế biến nông sản sấy thăng hoa (-40°C) và vận hành kho lạnh 15.000m² tại Tây Ninh. Cung cấp bán lẻ, sỉ Bulk & gia công OEM/ODM đạt chuẩn FDA, HACCP, ISO 22000, HALAL.",
+        "Vietcold Chain (VCC) provides -40°C freeze-dried agricultural produce and 15,000m² cold chain storage in Tay Ninh. Retail, bulk wholesale & OEM/ODM certified FDA, HACCP, ISO 22000 & HALAL."
+    );
+
+    private string L(string key, string vi, string en)
+    {
+        var value = Site.Localized(key, Ui.Lang);
+        return string.IsNullOrWhiteSpace(value) ? Ui.T(vi, en) : value;
+    }
+
+    private record Metric(string Label, string Value);
+    private record FaqEntry(string Question, string Answer);
+
+    private List<Metric> Metrics()
+    {
+        var defaults = new (string Vi, string En, string Val)[]
+        {
+            ("Hạ tầng kho lạnh công nghiệp", "Industrial cold storage", "15.000m²"),
+            ("Sấy thăng hoa chân không sâu", "Deep-vacuum freeze drying", "-40°C"),
+            ("Phòng sạch sơ chế đạt chuẩn", "Standard clean-room prep", "Class 100.000"),
+            ("Cung ứng sỉ & nhãn riêng xuất khẩu", "Export wholesale & private label", "Bulk & OEM")
+        };
+
+        var list = new List<Metric>();
+        for (var i = 1; i <= 4; i++)
+        {
+            var d = defaults[i - 1];
+            var label = L($"metric{i}Label", d.Vi, d.En);
+            var val = Site.Text($"metric{i}Val", d.Val);
+            list.Add(new Metric(label, string.IsNullOrWhiteSpace(val) ? d.Val : val));
+        }
+        return list;
+    }
+
+    private List<FaqEntry> FaqItems() => new()
+    {
+        new(
+            Ui.T("Vietcold Chain cung cấp những dòng nông sản nào?", "Which agricultural products does Vietcold Chain supply?"),
+            Ui.T("Chúng tôi chế biến nông sản sấy thăng hoa và cấp đông như sầu riêng Ri6, xoài Cát Chu, thanh long ruột đỏ và chuối Cavendish, phục vụ cả nhu cầu mua lẻ, sỉ thùng và gia công nhãn riêng.", "We process freeze-dried and frozen produce including Ri6 durian, Cat Chu mango, red-flesh dragon fruit and Cavendish banana for retail, bulk cartons and OEM/ODM.")
+        ),
+        new(
+            Ui.T("Có thể đặt hàng sỉ (Bulk) hoặc gia công OEM/ODM theo thương hiệu riêng không?", "Do you support bulk wholesale or OEM/ODM private label orders?"),
+            Ui.T("Có. Khách hàng có thể mua lẻ trực tiếp trên danh mục hoặc gửi yêu cầu báo giá sỉ / gia công đóng gói theo quy cách trọng lượng, bao bì và thị trường mục tiêu.", "Yes. Buyers can order directly from the catalog or request bulk / OEM quotes tailored to packaging specs, weights and target markets.")
+        ),
+        new(
+            Ui.T("Sản phẩm có chứng nhận chất lượng và COA từng lô không?", "Are products backed by quality certifications and per-batch COA?"),
+            Ui.T("Quy trình vận hành đạt các tiêu chuẩn FDA, HACCP Codex, ISO 22000:2018 và HALAL, kèm chứng thư phân tích (COA) hỗ trợ kiểm định và xuất khẩu theo từng lô hàng.", "Operations meet FDA, HACCP Codex, ISO 22000:2018 and HALAL standards, with batch COA documentation for quality and export compliance.")
+        )
+    };
+
+    private string BuildOrganizationJsonLd()
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["@context"] = "http://schema.org",
+            ["@type"] = "Organization",
+            ["name"] = "Vietcold Chain (VCC)",
+            ["description"] = MetaDescription(),
+            ["address"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "PostalAddress",
+                ["streetAddress"] = "Cụm Công nghiệp Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh",
+                ["addressRegion"] = "Tây Ninh",
+                ["addressCountry"] = "VN"
+            }
+        };
+
+        return JsonSerializer.Serialize(payload, new JsonSerializerOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        });
+    }
+
+    private string BuildFaqJsonLd()
+    {
+        var faqs = FaqItems().Select(f => new Dictionary<string, object?>
+        {
+            ["@type"] = "Question",
+            ["name"] = f.Question,
+            ["acceptedAnswer"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Answer",
+                ["text"] = f.Answer
+            }
+        }).ToList();
+
+        var payload = new Dictionary<string, object?>
+        {
+            ["@context"] = "http://schema.org",
+            ["@type"] = "FAQPage",
+            ["mainEntity"] = faqs
+        };
+
+        return JsonSerializer.Serialize(payload, new JsonSerializerOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        });
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Site.Changed -= Refresh;
+        Ui.Changed -= Refresh;
+    }
+}

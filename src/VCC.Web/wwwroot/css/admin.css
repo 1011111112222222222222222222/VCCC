@@ -1,0 +1,1187 @@
+﻿/* =====================================================
+   VCC ADMIN DESIGN SYSTEM
+   Shared style for all admin tabs
+===================================================== */
+
+:root {
+    --vcc-admin-bg: #eef1f8;
+    --vcc-admin-card: #ffffff;
+    --vcc-admin-primary: #0b1020;
+    --vcc-admin-navy: #10182e;
+    --vcc-admin-orange: #f05a0e;
+    --vcc-admin-orange-hover: #dc4f08;
+    --vcc-admin-text: #0f172a;
+    --vcc-admin-muted: #64748b;
+    --vcc-admin-border: #e2e8f0;
+    --vcc-admin-soft: #f8fafc;
+    --vcc-admin-radius: 14px;
+    --vcc-admin-font: "Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--vcc-admin-font);
+    color: var(--vcc-admin-text);
+    background: var(--vcc-admin-bg);
+    overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea,
+table,
+th,
+td {
+    font-family: var(--vcc-admin-font);
+}
+
+/* Shell & Public Header */
+
+.vcc-admin-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--vcc-admin-bg);
+    font-family: var(--vcc-admin-font);
+    color: var(--vcc-admin-text);
+    overflow-x: clip;
+}
+
+.vcc-admin-public-header {
+    background: #ffffff;
+    border-bottom: 1px solid #eef2f6;
+}
+
+.vcc-admin-public-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.vcc-admin-logo img {
+    height: 36px;
+    width: auto;
+    display: block;
+}
+
+.vcc-admin-public-nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+    .vcc-admin-public-nav a {
+        color: #475569;
+        text-decoration: none;
+        transition: color .15s ease;
+    }
+
+        .vcc-admin-public-nav a:hover,
+        .vcc-admin-public-nav a.active {
+            color: var(--vcc-admin-orange);
+        }
+
+.vcc-admin-public-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.vcc-admin-hotline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #1e293b;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+    .vcc-admin-hotline strong {
+        font-weight: 700;
+    }
+
+.vcc-admin-cart {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #111827;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.vcc-admin-language {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+    .vcc-admin-language b {
+        color: var(--vcc-admin-orange);
+    }
+
+/* Dark Control Bar */
+
+.vcc-admin-control-bar {
+    background: #070c18;
+    color: #ffffff;
+    padding: 16px 20px 0;
+}
+
+.vcc-admin-control-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.vcc-admin-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.vcc-admin-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--vcc-admin-orange);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.vcc-admin-user-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+    .vcc-admin-user-title b {
+        font-size: 16px;
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    .vcc-admin-user-title em {
+        font-style: normal;
+        background: #b84307;
+        color: #ffedd5;
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 5px;
+        letter-spacing: .03em;
+    }
+
+.vcc-admin-user small {
+    display: block;
+    margin-top: 2px;
+    color: #94a3b8;
+    font-size: 11.5px;
+}
+
+.vcc-admin-control-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vcc-admin-view-site {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    background: #141d33;
+    border: 1px solid #26334d;
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .vcc-admin-view-site:hover {
+        background: #1c2844;
+    }
+
+.vcc-admin-logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    background: #2b131d;
+    border: 1px solid #592030;
+    color: #fb7185;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .vcc-admin-logout:hover {
+        background: #3a1726;
+    }
+
+/* Admin Navigation Tabs */
+
+.vcc-admin-tabs {
+    background: #070c18;
+    padding: 14px 20px 0;
+    border-bottom: 1px solid #162038;
+}
+
+.vcc-admin-tabs-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.vcc-admin-tab-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: 8px 8px 0 0;
+    color: #94a3b8;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all .15s ease;
+}
+
+    .vcc-admin-tab-link:hover {
+        color: #ffffff;
+        background: #11192e;
+    }
+
+    .vcc-admin-tab-link.active {
+        background: var(--vcc-admin-orange);
+        color: #ffffff;
+    }
+
+/* Main Workspace */
+
+.vcc-admin-content {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 20px 44px;
+    box-sizing: border-box;
+}
+
+.vcc-admin-loading {
+    padding: 36px;
+    text-align: center;
+    background: #ffffff;
+    border-radius: var(--vcc-admin-radius);
+    border: 1px solid var(--vcc-admin-border);
+    color: var(--vcc-admin-muted);
+}
+
+.vcc-admin-page {
+    width: 100%;
+    min-width: 0;
+    color: var(--vcc-admin-text);
+    font-size: 13px;
+}
+
+/* Page Heading */
+
+.vcc-admin-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+    background: var(--vcc-admin-card);
+    border: 1px solid var(--vcc-admin-border);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+
+.vcc-admin-page-heading-text {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+
+.vcc-admin-page-icon {
+    font-size: 18px;
+    line-height: 1.3;
+    flex: none;
+}
+
+.vcc-admin-page-heading h1 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 800;
+    color: var(--vcc-admin-primary);
+}
+
+.vcc-admin-page-heading p {
+    margin: 4px 0 0;
+    color: var(--vcc-admin-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.vcc-admin-page-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex: none;
+}
+
+/* Page Body & Alerts */
+
+.vcc-admin-page-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.vcc-admin-alert-inline {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+/* KPI Strip */
+
+.vcc-admin-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.vcc-admin-kpi-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #ffffff;
+    border: 1px solid var(--vcc-admin-border);
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--vcc-admin-text);
+    transition: border-color .15s ease, transform .15s ease;
+}
+
+    .vcc-admin-kpi-card:hover {
+        border-color: var(--vcc-admin-orange);
+        transform: translateY(-1px);
+    }
+
+    .vcc-admin-kpi-card span {
+        font-size: 12.5px;
+        color: var(--vcc-admin-muted);
+        font-weight: 600;
+    }
+
+    .vcc-admin-kpi-card strong {
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--vcc-admin-orange);
+    }
+
+/* Common Card */
+
+.vcc-admin-card {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 20px 22px;
+    background: var(--vcc-admin-card);
+    border: 1px solid var(--vcc-admin-border);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+
+.vcc-admin-card-header {
+    margin-bottom: 15px;
+}
+
+    .vcc-admin-card-header h2 {
+        margin: 0;
+        color: var(--vcc-admin-primary);
+        font-size: 14.5px;
+        font-weight: 800;
+        line-height: 1.5;
+    }
+
+    .vcc-admin-card-header p {
+        margin: 3px 0 0;
+        color: var(--vcc-admin-muted);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+/* Nested Section */
+
+.vcc-admin-section {
+    margin-top: 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--vcc-admin-border);
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+    .vcc-admin-section + .vcc-admin-section {
+        margin-top: 14px;
+    }
+
+.vcc-admin-section-title {
+    margin: 0 0 4px;
+    color: var(--vcc-admin-primary);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.vcc-admin-section-description {
+    margin: 0 0 14px;
+    color: var(--vcc-admin-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Orange Configuration Section */
+
+.vcc-admin-section-orange {
+    background: #fffaf5;
+    border-color: #fed7aa;
+}
+
+    .vcc-admin-section-orange .vcc-admin-section-title {
+        color: #9a3412;
+    }
+
+    .vcc-admin-section-orange .vcc-admin-section-description {
+        color: #b45309;
+    }
+
+/* Form Grid */
+
+.vcc-admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 14px;
+}
+
+.vcc-admin-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 6px;
+}
+
+.vcc-admin-field-full {
+    grid-column: 1 / -1;
+}
+
+.vcc-admin-field label {
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.vcc-admin-field input,
+.vcc-admin-field select,
+.vcc-admin-field textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    color: #0f172a;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    font-family: var(--vcc-admin-font);
+    font-size: 13.5px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.vcc-admin-field textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.vcc-admin-field input.vcc-input-highlight {
+    border-color: #fb923c;
+    color: #c2410c;
+    font-weight: 600;
+}
+
+.vcc-admin-field input:hover,
+.vcc-admin-field select:hover,
+.vcc-admin-field textarea:hover {
+    border-color: #94a3b8;
+}
+
+.vcc-admin-field input:focus,
+.vcc-admin-field select:focus,
+.vcc-admin-field textarea:focus {
+    border-color: var(--vcc-admin-orange);
+    box-shadow: 0 0 0 3px rgba(240, 90, 14, .12);
+}
+
+.vcc-admin-field input:disabled,
+.vcc-admin-field select:disabled,
+.vcc-admin-field textarea:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* Buttons */
+
+.vcc-admin-btn {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 15px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .15s ease;
+}
+
+.vcc-admin-btn-primary {
+    color: #ffffff;
+    background: var(--vcc-admin-orange);
+    border-color: var(--vcc-admin-orange);
+    box-shadow: 0 4px 12px rgba(240, 90, 14, .22);
+}
+
+    .vcc-admin-btn-primary:hover {
+        background: var(--vcc-admin-orange-hover);
+        border-color: var(--vcc-admin-orange-hover);
+    }
+
+.vcc-admin-btn-secondary {
+    color: #475569;
+    background: #ffffff;
+    border-color: #cbd5e1;
+}
+
+    .vcc-admin-btn-secondary:hover {
+        background: #f8fafc;
+        color: #0f172a;
+    }
+
+.vcc-admin-btn-danger {
+    color: #dc2626;
+    background: #ffffff;
+    border-color: #fecaca;
+}
+
+    .vcc-admin-btn-danger:hover {
+        background: #fef2f2;
+    }
+
+/* Tables, Toolbar, Badges & Pagination */
+
+.vcc-admin-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--vcc-admin-border);
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.vcc-admin-table {
+    width: 100%;
+    min-width: 600px;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+    .vcc-admin-table th {
+        padding: 12px;
+        text-align: left;
+        color: #475569;
+        background: #f8fafc;
+        font-weight: 800;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--vcc-admin-border);
+    }
+
+    .vcc-admin-table td {
+        padding: 12px;
+        color: #334155;
+        border-bottom: 1px solid #edf0f5;
+        vertical-align: middle;
+    }
+
+    .vcc-admin-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .vcc-admin-table tbody tr:hover {
+        background: #fafcff;
+    }
+
+.vcc-admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.vcc-admin-search {
+    width: 100%;
+    max-width: 300px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--vcc-admin-border);
+    border-radius: 8px;
+    background: #ffffff;
+    font-size: 12.5px;
+    outline: none;
+}
+
+    .vcc-admin-search:focus {
+        border-color: var(--vcc-admin-orange);
+    }
+
+.vcc-admin-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.vcc-admin-status-success {
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.vcc-admin-status-warning {
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.vcc-admin-status-danger {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.vcc-admin-status-neutral {
+    color: #475569;
+    background: #eef2f6;
+}
+
+.vcc-admin-pagination {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    padding-top: 14px;
+    flex-wrap: wrap;
+}
+
+    .vcc-admin-pagination button {
+        min-width: 32px;
+        height: 32px;
+        border: 1px solid var(--vcc-admin-border);
+        border-radius: 6px;
+        background: #ffffff;
+        color: #334155;
+        cursor: pointer;
+        font-size: 12px;
+    }
+
+        .vcc-admin-pagination button.active {
+            background: var(--vcc-admin-orange);
+            border-color: var(--vcc-admin-orange);
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+.vcc-admin-empty {
+    padding: 35px 15px;
+    text-align: center;
+    color: var(--vcc-admin-muted);
+    background: #ffffff;
+    border: 1px dashed var(--vcc-admin-border);
+    border-radius: 10px;
+}
+
+/* Product Catalog Filter Pills */
+
+.vcc-admin-filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.vcc-admin-filter-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vcc-admin-pill {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid var(--vcc-admin-border);
+    background: #ffffff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s ease;
+}
+
+    .vcc-admin-pill:hover {
+        border-color: #cbd5e1;
+        background: #f8fafc;
+    }
+
+    .vcc-admin-pill.active {
+        background: var(--vcc-admin-orange);
+        border-color: var(--vcc-admin-orange);
+        color: #ffffff;
+    }
+
+/* Product Catalog 3-Column Grid */
+
+.vcc-admin-product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.vcc-admin-product-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid var(--vcc-admin-border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    min-width: 0;
+}
+
+.vcc-admin-product-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
+.vcc-admin-product-thumb {
+    width: 68px;
+    height: 68px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid var(--vcc-admin-border);
+    background: #f8fafc;
+    flex: none;
+}
+
+.vcc-admin-product-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.vcc-admin-product-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.vcc-admin-badge-type {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .03em;
+}
+
+.vcc-admin-badge-featured {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: #fef3c7;
+    color: #b45309;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.vcc-admin-product-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--vcc-admin-primary);
+    overflow-wrap: anywhere;
+}
+
+.vcc-admin-product-sub {
+    margin: 2px 0 6px;
+    font-size: 11.5px;
+    color: var(--vcc-admin-muted);
+    overflow-wrap: anywhere;
+}
+
+.vcc-admin-product-price {
+    font-size: 12.5px;
+    color: #334155;
+}
+
+    .vcc-admin-product-price strong {
+        color: var(--vcc-admin-orange);
+        font-weight: 800;
+    }
+
+.vcc-admin-product-specs {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #edf2f7;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #475569;
+}
+
+    .vcc-admin-product-specs div {
+        overflow-wrap: anywhere;
+    }
+
+    .vcc-admin-product-specs b {
+        color: #334155;
+        font-weight: 700;
+    }
+
+.vcc-admin-product-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+    flex-wrap: wrap;
+}
+
+.vcc-admin-product-slug {
+    min-width: 0;
+    color: var(--vcc-admin-orange);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+    .vcc-admin-product-slug:hover {
+        text-decoration: underline;
+    }
+
+.vcc-admin-product-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+
+/* Bottom Action Bar */
+
+.vcc-admin-sticky-bar {
+    margin-top: 18px;
+    min-height: 58px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b1224;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .16);
+    color: #ffffff;
+}
+
+.vcc-admin-sticky-message {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #cbd5e1;
+}
+
+    .vcc-admin-sticky-message span:first-child {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        background: #10b981;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+    }
+
+/* Floating Social Buttons (Fixed Right) */
+
+.vcc-admin-floating-social {
+    position: fixed;
+    right: 14px;
+    bottom: 84px;
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.vcc-float-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .22);
+    transition: transform .15s ease;
+}
+
+    .vcc-float-btn:hover {
+        transform: scale(1.06);
+    }
+
+.vcc-float-fb {
+    background: #1877f2;
+}
+
+.vcc-float-tt {
+    background: #0f172a;
+}
+
+.vcc-float-wa {
+    background: #22c55e;
+}
+
+.vcc-float-wc {
+    background: #16a34a;
+}
+
+.vcc-float-call {
+    background: var(--vcc-admin-orange);
+}
+
+/* Footer Contact Strip & Map Bar */
+
+.vcc-admin-site-footer {
+    margin-top: auto;
+}
+
+.vcc-admin-footer-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.vcc-footer-col {
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.vcc-footer-email {
+    background: #374f59;
+}
+
+.vcc-footer-phone {
+    background: #e07a22;
+}
+
+.vcc-footer-addr {
+    background: #1c252b;
+}
+
+.vcc-admin-map-bar {
+    background: #111827;
+    color: #cbd5e1;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    border-top: 1px solid #1f2937;
+}
+
+.vcc-admin-map-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+    .vcc-admin-map-left a {
+        color: #60a5fa;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+.vcc-admin-map-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: #1f2937;
+    border: 1px solid #374151;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+/* Responsive */
+
+@media (max-width: 1024px) {
+    .vcc-admin-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .vcc-admin-public-nav {
+        display: none;
+    }
+
+    .vcc-admin-content {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .vcc-admin-control-inner,
+    .vcc-admin-page-heading,
+    .vcc-admin-sticky-bar,
+    .vcc-admin-map-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .vcc-admin-kpi-strip,
+    .vcc-admin-form-grid,
+    .vcc-admin-footer-strip {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vcc-admin-page-actions {
+        justify-content: stretch;
+    }
+
+        .vcc-admin-page-actions .vcc-admin-btn {
+            flex: 1 1 auto;
+        }
+
+    .vcc-admin-floating-social {
+        right: 10px;
+        bottom: 72px;
+    }
+
+    .vcc-float-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 680px) {
+    .vcc-admin-product-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .vcc-admin-card,
+    .vcc-admin-section,
+    .vcc-admin-page-heading {
+        padding: 14px;
+        border-radius: 12px;
+    }
+}

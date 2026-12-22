@@ -1,0 +1,49 @@
+@page "/admin/messages"
+@layout AdminLayout
+@inject CommunicationApi Api
+
+<h1>Tin nhắn liên hệ</h1>
+<Alert Error="@_error" />
+<select class="input" @bind="_status" @bind:after="Reload">
+    <option value="">Tất cả</option><option value="unread">Chưa đọc</option><option value="read">Đã đọc</option>
+    <option value="replied">Đã phản hồi</option><option value="archived">Lưu trữ</option>
+</select>
+
+@foreach (var m in _items)
+{
+    <div class="card @(m.Status == "unread" ? "unread" : "")">
+        <div class="row between">
+            <b>@m.Name</b><small>@UiState.Date(m.CreatedAt) · <span class="pill @m.Status">@m.Status</span></small>
+        </div>
+        <small>✉ @m.Email @(string.IsNullOrEmpty(m.Phone) ? "" : $"· 📞 {m.Phone}") @(string.IsNullOrEmpty(m.Company) ? "" : $"· {m.Company}")</small>
+        @if (!string.IsNullOrEmpty(m.Subject)) { <p><b>@m.Subject</b></p> }
+        <p class="pre">@m.Message</p>
+        <div class="row gap">
+            <button class="btn sm" @onclick='() => Set(m, "read")'>Đã đọc</button>
+            <button class="btn sm" @onclick='() => Set(m, "replied")'>Đã phản hồi</button>
+            <button class="btn sm" @onclick='() => Set(m, "archived")'>Lưu trữ</button>
+            <a class="btn sm" href="mailto:@m.Email?subject=Re: @m.Subject">Trả lời</a>
+        </div>
+    </div>
+}
+<Pager Page="_page" TotalPages="_totalPages" OnPage="GoTo" />
+
+@code {
+    private List<ContactMessageDto> _items = new(); private string? _status, _error; private int _page = 1, _totalPages;
+
+    protected override async Task OnInitializedAsync() => await Load();
+    private async Task Reload() { _page = 1; await Load(); }
+    private async Task GoTo(int p) { _page = p; await Load(); }
+
+    private async Task Load()
+    {
+        var r = await Api.MessagesAsync(_status, _page, 20);
+        if (r.Ok && r.Data is { } d) { _items = d.Items; _totalPages = d.TotalPages; _error = null; } else _error = r.Error;
+    }
+
+    private async Task Set(ContactMessageDto m, string status)
+    {
+        var r = await Api.SetMessageStatusAsync(m.Id, status);
+        if (r.Ok) await Load(); else _error = r.Error;
+    }
+}

@@ -1,0 +1,215 @@
+@page "/products/{Slug}"
+@implements IDisposable
+@inject CatalogApi Api
+@inject CartState Cart
+@inject UiState Ui
+@inject SiteContentState Site
+@inject NavigationManager Nav
+
+<div class="product-detail-page">
+    <div class="product-breadcrumb-bar">
+        <nav class="product-breadcrumb">
+            <a href="/">@Ui.T("Trang chủ", "Home")</a><span>›</span>
+            <a href="/products">@Ui.T("Danh mục sản phẩm", "Products")</a><span>›</span>
+            @if (_p is not null) { <strong>@_p.Title(Ui.Lang)</strong> }
+        </nav>
+        <a class="product-back-link" href="/products">‹ @Ui.T("Tất cả sản phẩm", "All products")</a>
+    </div>
+
+    <Alert Error="@_error" Success="@_ok" />
+
+    @if (_p is null)
+    {
+        <div class="product-detail-loading">@(_error is null ? Ui.T("Đang tải sản phẩm...", "Loading product...") : "")</div>
+    }
+    else
+    {
+        <div class="product-detail-shell">
+            <section class="product-hero-card">
+                <div class="product-gallery">
+                    <div class="product-main-image">
+                        @if (_p.Images.Count > 0) { <img src="@_p.Images[_img]" alt="@_p.Title(Ui.Lang)" /> }
+                        @if (!string.IsNullOrWhiteSpace(_p.Badge(Ui.Lang))) { <span class="product-category-badge">@_p.Badge(Ui.Lang)</span> }
+                    </div>
+                    @if (_p.Images.Count > 1)
+                    {
+                        <div class="product-thumbnails">
+                            @for (var i = 0; i < _p.Images.Count; i++)
+                            {
+                                var idx = i;
+                                <button type="button" class="@(idx == _img ? "active" : "")" @onclick="() => _img = idx"><img src="@_p.Images[idx]" alt="" /></button>
+                            }
+                        </div>
+                    }
+                    <div class="product-gallery-guarantee"><span>✓ @Ui.T("100% Chính hãng Vietcold Chain", "100% Authentic Vietcold Chain")</span></div>
+                </div>
+
+                <div class="product-purchase-panel">
+                    <div class="product-official-row"><span class="product-official-badge">@Ui.T("Chính hãng VCC", "VCC Official")</span><span>SKU: VCC-@(_p.Id.Length > 10 ? _p.Id[..10].ToUpperInvariant() : _p.Id.ToUpperInvariant())</span></div>
+                    <h1>@_p.Title(Ui.Lang)</h1>
+                    <p class="product-subtitle">@(Ui.IsEn ? _p.SubtitleEn : _p.SubtitleVi)</p>
+
+                    <div class="product-status-row">
+                        <strong class="product-in-stock">✓ @Ui.T("Còn hàng sẵn kho", "In stock")</strong>
+                        @if (!string.IsNullOrWhiteSpace(_p.ShelfLife)) { <span><b>@Ui.T("Hạn sử dụng:", "Shelf life:")</b> @_p.ShelfLife</span> }
+                        @if (!string.IsNullOrWhiteSpace(_p.Temperature)) { <span><b>@Ui.T("Bảo quản:", "Storage:")</b> @_p.Temperature</span> }
+                    </div>
+
+                    @if (_p.IsRetail)
+                    {
+                        <div class="product-price-box"><strong>@UiState.Money(_opt?.Price ?? _p.RetailPrice ?? 0)</strong><span>@Ui.T("Quy cách đang chọn:", "Selected pack:") <b>@(_opt?.Label ?? _p.RetailWeight)</b></span></div>
+                        @if (_options.Count > 0)
+                        {
+                            <div class="product-option-row"><span>@Ui.T("Quy cách đóng gói", "Pack size")</span><div>
+                                @foreach (var option in _options) { <button type="button" class="@(_opt?.Label == option.Label ? "active" : "")" @onclick="() => _opt = option"><b>@option.Label</b><small>@UiState.Money(option.Price)</small></button> }
+                            </div></div>
+                        }
+                        <div class="product-quantity-row"><span>@Ui.T("Số lượng", "Quantity")</span><div class="product-quantity"><button type="button" @onclick="() => _qty = Math.Max(1, _qty - 1)">−</button><input type="number" min="1" max="999" @bind="_qty" /><button type="button" @onclick="() => _qty = Math.Min(999, _qty + 1)">+</button></div></div>
+                        <div class="product-actions @(IsInCart ? "with-remove" : "")">
+                            <button type="button" class="product-add-cart" @onclick="AddToCart">▣ @Ui.T("Thêm vào giỏ hàng", "Add to cart")</button>
+                            @if (IsInCart)
+                            {
+                                <button type="button" class="product-remove-cart" @onclick="RemoveFromCart">🗑 @Ui.T("Xóa khỏi giỏ", "Remove from cart")</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="product-buy-now" @onclick="BuyNow">@Ui.T("Mua ngay", "Buy now")</button>
+                            }
+                            @if (IsInCart)
+                            {
+                                <button type="button" class="product-buy-now" @onclick="BuyNow">@Ui.T("Mua ngay", "Buy now")</button>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="product-service-box"><strong>@Ui.T("Dịch vụ hạ tầng kho lạnh công nghiệp", "Industrial cold storage service")</strong><p>@Ui.T("Liên hệ để nhận phương án phù hợp.", "Contact us for a tailored solution.")</p><a href="/contact">@Ui.T("Liên hệ tư vấn", "Contact us")</a></div>
+                    }
+                    <div class="product-wholesale-note"><span>@Ui.T("Cần mua sỉ, đại lý hoặc OEM?", "Need wholesale, distribution or OEM?")</span><a href="/rfq/@_p.Slug">@Ui.T("Gửi yêu cầu báo giá", "Request quotation") →</a></div>
+                </div>
+            </section>
+
+            <section class="product-info-grid">
+                <div class="product-info-card">
+                    <h2>@Ui.T("Chi tiết sản phẩm", "Product specifications")</h2>
+                    <div class="product-spec-table">
+                        @SpecRow(Ui.T("Danh mục", "Category"), Site.CategoryName(_p?.Category ?? "", Ui.Lang))
+                        @SpecRow(Ui.T("Thương hiệu", "Brand"), "Vietcold Chain (VCC)")
+                        @SpecRow(Ui.T("Quy cách", "Packaging"), ProductSpecs.Localized(_p?.Specs, "packaging", Ui.Lang) ?? _p?.Packaging)
+                        @SpecRow(Ui.T("Hạn sử dụng", "Shelf life"), ProductSpecs.Localized(_p?.Specs, "shelfLife", Ui.Lang) ?? _p?.ShelfLife)
+                        @SpecRow(Ui.T("Bảo quản", "Storage"), ProductSpecs.Localized(_p?.Specs, "storageTemp", Ui.Lang) ?? _p?.Temperature)
+                        @SpecRow(Ui.T("Thành phần", "Ingredients"), ProductSpecs.Localized(_p?.Specs, "ingredients", Ui.Lang))
+                        @SpecRow(Ui.T("Quy trình", "Process"), ProductSpecs.Localized(_p?.Specs, "techProcess", Ui.Lang))
+                        @SpecRow(Ui.T("Chứng nhận", "Certifications"), string.Join(" • ", ProductSpecs.StringArray(_p?.Specs, "certifications")))
+                    </div>
+                    <h2 class="product-description-heading">@Ui.T("Mô tả sản phẩm", "Product description")</h2>
+                    <p class="product-description">@((Ui.IsEn ? _p?.FullDescEn : _p?.FullDescVi) ?? _p?.ShortDesc(Ui.Lang))</p>
+                    @if (ProductSpecs.StringArray(_p?.Specs, "highlights") is { Count: > 0 } highlights)
+                    {
+                        <div class="product-highlight-box"><h3>@Ui.T("Đặc điểm nổi bật", "Key highlights")</h3><ul>@foreach (var item in highlights) { <li>✓ @item</li> }</ul></div>
+                    }
+                </div>
+
+                <aside class="product-quality-card">
+                    <h3>@Ui.T("Cam kết chất lượng VCC", "VCC Quality Assurance")</h3>
+                    <div><strong>@Ui.T("Sản xuất trực tiếp tại nhà máy", "Direct factory production")</strong><p>@Ui.T("Quy trình kiểm soát chất lượng nghiêm ngặt.", "Strictly controlled quality process.")</p></div>
+                    <div><strong>@Ui.T("Chứng nhận quốc tế", "International certifications")</strong><p>FDA • HACCP • ISO 22000 • HALAL</p></div>
+                    <div><strong>@Ui.T("Đóng gói an toàn", "Safe packaging")</strong><p>@Ui.T("Bảo quản và giao hàng toàn quốc.", "National delivery and safe storage.")</p></div>
+                    <a class="product-wholesale-box" href="/contact">@Ui.T("Liên hệ báo giá sỉ / đại lý / OEM", "Wholesale / distributor / OEM") →</a>
+                </aside>
+            </section>
+
+            @if (_related.Count > 0)
+            {
+                <section class="product-related-section">
+                    <div class="product-related-heading"><h2>@Ui.T("Sản phẩm tương tự", "Related products")</h2><a href="/products">@Ui.T("Xem tất cả", "View all") →</a></div>
+                    <div class="home-product-grid">@foreach (var p in _related.Take(4)) { <article class="home-product-card"><a class="home-product-image" href="/products/@p.Slug"><img src="@(p.Images.FirstOrDefault() ?? "")" alt="@p.Title(Ui.Lang)" /></a><div class="home-product-body"><h3><a href="/products/@p.Slug">@p.Title(Ui.Lang)</a></h3><div class="home-product-meta"><strong>@(p.RetailPrice is { } price ? UiState.Money(price) : Ui.T("Liên hệ", "Contact"))</strong><span>@p.RetailWeight</span></div></div></article> }</div>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_cartToast))
+{
+    <div class="cart-success-toast" role="status" aria-live="polite">
+        <span class="cart-success-icon">✓</span>
+        <div><strong>@Ui.T("Đã thêm vào giỏ hàng", "Added to cart")</strong><span>@_cartToast</span></div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    private ProductDto? _p;
+    private List<ProductOptionDto> _options = new();
+    private List<ProductDto> _related = new();
+    private ProductOptionDto? _opt;
+    private int _img, _qty = 1;
+    private string? _error, _ok, _cartToast;
+
+    private static RenderFragment SpecRow(string label, string? value) => builder =>
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        builder.OpenElement(0, "div"); builder.AddAttribute(1, "class", "product-spec-row");
+        builder.OpenElement(2, "span"); builder.AddContent(3, label); builder.CloseElement();
+        builder.OpenElement(4, "strong"); builder.AddContent(5, value); builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Site.EnsureAsync();
+        Ui.Changed -= Refresh; Site.Changed -= Refresh; Cart.Changed -= Refresh;
+        Ui.Changed += Refresh; Site.Changed += Refresh; Cart.Changed += Refresh;
+        _p = null; _error = _ok = null; _img = 0; _qty = 1;
+        var r = await Api.BySlugAsync(Slug);
+        if (!r.Ok) { _error = r.Error; return; }
+        _p = r.Data;
+        _options = ProductSpecs.ParseOptions(_p?.Specs);
+        _opt = _options.FirstOrDefault();
+        var all = await Api.ListAsync(new ProductQuery { PageSize = 100 });
+        if (all.Ok) _related = (all.Data?.Items ?? new()).Where(p => p.Id != _p?.Id && p.Category == _p?.Category).Take(8).ToList();
+    }
+
+    private async Task AddToCart()
+    {
+        if (_p is null) return;
+        await Cart.AddAsync(new CartLine { ProductId = _p.Id, Slug = _p.Slug, TitleVi = _p.TitleVi, TitleEn = _p.TitleEn, OptionLabel = _opt?.Label, Price = _opt?.Price ?? _p.RetailPrice ?? 0, Quantity = Math.Max(1, _qty), Image = _p.Images.FirstOrDefault() });
+        _ok = Ui.T("Đã thêm vào giỏ hàng.", "Added to cart.");
+        await ShowCartToast(_p.Title(Ui.Lang), _opt?.Label);
+    }
+
+    private async Task ShowCartToast(string productName, string? optionLabel)
+    {
+        _cartToast = string.IsNullOrWhiteSpace(optionLabel) ? productName : $"{productName} — {optionLabel}";
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(2600);
+        _cartToast = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private bool IsInCart => _p is not null && Cart.Lines.Any(line =>
+        line.ProductId == _p.Id && line.OptionLabel == _opt?.Label);
+
+    private async Task RemoveFromCart()
+    {
+        if (_p is null) return;
+
+        var line = Cart.Lines.FirstOrDefault(x =>
+            x.ProductId == _p.Id && x.OptionLabel == _opt?.Label);
+
+        if (line is null) return;
+
+        await Cart.RemoveAsync(line);
+        _ok = Ui.T("Đã xóa sản phẩm khỏi giỏ hàng.", "Removed product from cart.");
+    }
+
+    private async Task BuyNow() { await AddToCart(); Nav.NavigateTo("/cart"); }
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose()
+    {
+        Ui.Changed -= Refresh;
+        Site.Changed -= Refresh;
+        Cart.Changed -= Refresh;
+    }
+}

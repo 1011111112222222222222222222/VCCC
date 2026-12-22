@@ -1,0 +1,498 @@
+@implements IDisposable
+
+@inject CartState CartSvc
+@inject SalesApi Api
+@inject SiteContentState Site
+@inject AuthSession Session
+@inject UiState Ui
+@inject NavigationManager Nav
+
+@* Popup đặt hàng, được MainLayout.razor mở ngay trên trang hiện tại *@
+<div class="ck-overlay">
+    <section class="ck-modal" role="dialog" aria-modal="true"
+             aria-labelledby="checkout-title">
+
+        <header class="ck-header">
+            <div class="ck-heading">
+                <span class="ck-eyebrow">
+                    ♧ @Ui.T("GIAO HÀNG TẬN NƠI TOÀN QUỐC", "NATIONWIDE DELIVERY")
+                </span>
+                <h2 id="checkout-title">
+                    @Ui.T("Xác Nhận Đặt Hàng", "Confirm Your Order")
+                </h2>
+            </div>
+
+            <button class="ck-close" type="button"
+                    aria-label="@Ui.T("Đóng", "Close")"
+                    @onclick="CloseCheckout">
+                ×
+            </button>
+        </header>
+
+        <div class="ck-body">
+            <div class="ck-form">
+                <div class="ck-field full">
+                    <label for="checkout-name">
+                        @Ui.T("Họ và tên người nhận", "Recipient name") <em>*</em>
+                    </label>
+                    <input id="checkout-name" class="ck-input" autocomplete="name"
+                           placeholder="@Ui.T("Nhập họ và tên", "Enter your full name")"
+                           @bind="_f.CustomerName" />
+                </div>
+
+                <div class="ck-field">
+                    <label for="checkout-phone">
+                        @Ui.T("Số điện thoại", "Phone number") <em>*</em>
+                    </label>
+                    <input id="checkout-phone" class="ck-input" type="tel"
+                           autocomplete="tel"
+                           placeholder="@Ui.T("Nhập số điện thoại", "Enter your phone number")"
+                           @bind="_f.CustomerPhone" />
+                </div>
+
+                <div class="ck-field">
+                    <label for="checkout-province">
+                        @Ui.T("Tỉnh / Thành phố", "Province / City")
+                    </label>
+                    <select id="checkout-province" class="ck-input" @bind="_province">
+                        <option value="An Giang">An Giang</option>
+                        <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                        <option value="Hà Nội">Hà Nội</option>
+                        <option value="Đà Nẵng">Đà Nẵng</option>
+                        <option value="Cần Thơ">Cần Thơ</option>
+                        <option value="Đồng Nai">Đồng Nai</option>
+                        <option value="Tây Ninh">Tây Ninh</option>
+                        <option value="Khác">@Ui.T("Khác", "Other")</option>
+                    </select>
+                </div>
+
+                <div class="ck-field full">
+                    <label for="checkout-email">
+                        @Ui.T("Email / Gmail", "Email / Gmail") <em>*</em>
+                    </label>
+                    <input id="checkout-email" class="ck-input" type="email"
+                           autocomplete="email"
+                           placeholder="@Ui.T("Nhập địa chỉ email", "Enter your email")"
+                           @bind="_f.CustomerEmail" />
+                </div>
+
+                <div class="ck-field full">
+                    <label for="checkout-address">
+                        @Ui.T("Địa chỉ nhận hàng chi tiết", "Detailed delivery address") <em>*</em>
+                    </label>
+                    <input id="checkout-address" class="ck-input"
+                           autocomplete="street-address"
+                           placeholder="@Ui.T("Số nhà, tên đường, phường/xã, quận/huyện...", "House number, street, ward, district...")"
+                           @bind="_f.Address" />
+                </div>
+
+                <div class="ck-field full">
+                    <label for="checkout-notes">
+                        @Ui.T("Ghi chú giao hàng (Tùy chọn)", "Delivery notes (optional)")
+                    </label>
+                    <input id="checkout-notes" class="ck-input"
+                           placeholder="@Ui.T("Giao giờ hành chính, gọi trước khi giao...", "Workday delivery, call before delivery...")"
+                           @bind="_f.Notes" />
+                </div>
+            </div>
+
+            <div class="ck-payment">
+                <b>@Ui.T("Phương thức thanh toán", "Payment method")</b>
+
+                <div class="ck-options">
+                    <label class="ck-option @(_f.PaymentMethod == "cod" ? "selected" : "")">
+                        <input type="radio" name="payment-method" value="cod"
+                               checked="@(_f.PaymentMethod == "cod")"
+                               @onchange="@(() => SelectPayment("cod"))" />
+                        <span>@Ui.T("Thanh toán COD (Khi nhận)", "Cash on delivery (COD)")</span>
+                    </label>
+
+                   
+                </div>
+            </div>
+        </div>
+
+        <footer class="ck-footer">
+            @if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <div class="ck-error" role="alert">@_error</div>
+            }
+
+            <div class="ck-total">
+                <span>@Ui.T("Tổng tiền thanh toán:", "Total payment:")</span>
+                <strong>@UiState.Money(CartSvc.Subtotal + Shipping)</strong>
+            </div>
+
+            <div class="ck-actions">
+                <button class="ck-cancel" type="button" @onclick="CloseCheckout">
+                    @Ui.T("Hủy", "Cancel")
+                </button>
+
+                <button class="ck-confirm" type="button" disabled="@_busy" @onclick="Checkout">
+                    @(_busy
+                                        ? Ui.T("Đang xử lý...", "Processing...")
+                                        : Ui.T("Xác Nhận Đặt Hàng Ngay", "Confirm Order Now"))
+                </button>
+            </div>
+        </footer>
+    </section>
+</div>
+
+<style>
+    /* Popup xác nhận đặt hàng: class riêng, không dùng lại CSS cũ */
+    .ck-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+        background: rgba(15, 23, 42, .6);
+    }
+
+    .ck-modal {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 480px;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        overflow: hidden;
+        border-radius: 14px;
+        background: #fff;
+        color: #0f172a;
+        text-align: left;
+    }
+
+        .ck-modal * {
+            box-sizing: border-box;
+        }
+
+    .ck-header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        background: #111a2e;
+        color: #fff;
+    }
+
+        .ck-header h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #fff;
+        }
+
+    .ck-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        color: #f97316;
+    }
+
+    .ck-close {
+        border: 0;
+        background: transparent;
+        color: #fff;
+        font-size: 24px;
+        cursor: pointer;
+    }
+
+    .ck-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 12px 16px;
+    }
+
+    .ck-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 10px;
+    }
+
+    .ck-field {
+        min-width: 0;
+    }
+
+        .ck-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .ck-field label {
+            display: block;
+            margin-bottom: 3px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .ck-field em {
+            color: #dc2626;
+            font-style: normal;
+        }
+
+    .ck-input {
+        width: 100%;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        color: #0f172a;
+        font-size: 13px;
+    }
+
+    .ck-payment {
+        margin-top: 10px;
+        font-size: 12px;
+    }
+
+    .ck-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 6px;
+    }
+
+    .ck-option {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px;
+        margin: 0;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .ck-option.selected {
+            border-color: #ea580c;
+            background: #fff7ed;
+        }
+
+    .ck-footer {
+        flex: none;
+        padding: 8px 16px 12px;
+        border-top: 1px solid #e2e8f0;
+        background: #fff;
+    }
+
+    .ck-error {
+        margin-bottom: 6px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: 12px;
+    }
+
+    .ck-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+        .ck-total strong {
+            font-size: 18px;
+            color: #ea580c;
+        }
+
+    .ck-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+        .ck-actions button {
+            height: 40px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+    .ck-cancel {
+        flex: 1;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #0f172a;
+    }
+
+    .ck-confirm {
+        flex: 2;
+        border: 0;
+        background: #ea580c;
+        color: #fff;
+    }
+
+        .ck-confirm:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+</style>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly CreateOrderRequest _f = new()
+    {
+        OrderType = OrderTypes.B2CRetail,
+        PaymentMethod = "cod"
+    };
+
+    private string? _error;
+    private bool _busy;
+    private string _province = "An Giang";
+
+    private double Fee => Site.Number("shippingFee", 25000);
+    private double FreeThreshold => Site.Number("freeShippingThreshold", 200000);
+
+    private double Shipping =>
+        FreeThreshold > 0 && CartSvc.Subtotal >= FreeThreshold ? 0 : Fee;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CartSvc.Changed += Refresh;
+        Ui.Changed += Refresh;
+        Site.Changed += Refresh;
+        Session.Changed += Refresh;
+
+        await Site.EnsureAsync();
+        ApplyCustomer();
+    }
+
+    private async Task Checkout()
+    {
+        if (_busy) return;
+
+        _busy = true;
+        _error = null;
+
+        string? originalAddress = null;
+
+        try
+        {
+            if (CartSvc.Lines.Count == 0)
+            {
+                _error = Ui.T("Giỏ hàng đang trống.", "Your cart is empty.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_f.CustomerName))
+            {
+                _error = Ui.T("Vui lòng nhập họ tên.", "Please enter your full name.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_f.CustomerPhone) ||
+                _f.CustomerPhone.Count(char.IsDigit) < 8)
+            {
+                _error = Ui.T("Số điện thoại không hợp lệ.", "Invalid phone number.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_f.Address))
+            {
+                _error = Ui.T("Vui lòng nhập địa chỉ giao hàng.",
+                              "Please enter a delivery address.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_f.CustomerEmail) ||
+                !_f.CustomerEmail.Contains('@'))
+            {
+                _error = Ui.T("Vui lòng nhập email để nhận xác nhận đơn hàng.",
+                              "Please enter an email to receive order confirmation.");
+                return;
+            }
+
+            _f.CustomerName = _f.CustomerName.Trim();
+            _f.CustomerPhone = _f.CustomerPhone.Trim();
+            _f.Address = _f.Address.Trim();
+            _f.CustomerEmail = _f.CustomerEmail.Trim();
+
+            originalAddress = _f.Address;
+
+            _f.Address = _province == "Khác" ||
+                         string.IsNullOrWhiteSpace(_province)
+                ? originalAddress
+                : $"{originalAddress}, {_province}";
+
+            _f.Items = CartSvc.Lines.Select(line => new OrderItemRequest
+            {
+                ProductId = line.ProductId,
+                OptionLabel = line.OptionLabel,
+                Quantity = Math.Clamp(line.Quantity, 1, 100000)
+            }).ToList();
+
+            var result = await Api.CreateAsync(_f);
+
+            if (result.Ok && result.Data is { } order)
+            {
+                await CartSvc.ClearAsync();
+                await OnClose.InvokeAsync();
+
+                Nav.NavigateTo(
+                    $"/order/success/{Uri.EscapeDataString(order.OrderNumber)}");
+            }
+            else
+            {
+                _error = result.Error ??
+                         Ui.T("Không thể đặt hàng.", "Unable to place the order.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = Ui.T(
+                "Không thể kết nối máy chủ: " + ex.Message,
+                "Unable to connect to the server: " + ex.Message);
+        }
+        finally
+        {
+            if (originalAddress is not null)
+                _f.Address = originalAddress;
+
+            _busy = false;
+        }
+    }
+
+    private void ApplyCustomer()
+    {
+        if (!Session.IsCustomer || Session.Current is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(_f.CustomerName))
+            _f.CustomerName = Session.Current.Name;
+
+        if (string.IsNullOrWhiteSpace(_f.CustomerEmail))
+            _f.CustomerEmail = Session.Current.Email;
+    }
+
+    private void Refresh()
+    {
+        ApplyCustomer();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void SelectPayment(string method)
+        => _f.PaymentMethod = method;
+
+    private async Task CloseCheckout()
+    {
+        if (_busy) return;
+
+        await OnClose.InvokeAsync();
+        CartSvc.Open();
+    }
+
+    public void Dispose()
+    {
+        CartSvc.Changed -= Refresh;
+        Ui.Changed -= Refresh;
+        Site.Changed -= Refresh;
+        Session.Changed -= Refresh;
+    }
+}

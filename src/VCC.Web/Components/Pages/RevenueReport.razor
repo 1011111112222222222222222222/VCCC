@@ -1,0 +1,490 @@
+﻿@page "/admin/revenue"
+@layout AdminLayout
+@implements IDisposable
+@using System.Net
+@using System.Text
+@using System.Text.Json
+@using VCC.Contracts.Catalog
+@inject CatalogApi Api
+@inject AuthSession Session
+@inject SiteContentState Site
+@inject UiState Ui
+@inject IJSRuntime JS
+
+<PageTitle>Báo cáo doanh thu</PageTitle>
+
+@if (Session.Role != Roles.Admin)
+{
+    <p style="padding:24px">Bạn cần đăng nhập bằng tài khoản quản trị.</p>
+}
+else
+{
+    <div class="rv">
+        <h1>Doanh thu theo nhóm, quý và năm</h1>
+
+        <div class="rv-bar">
+            <label>Năm <input type="number" @bind="_year" /></label>
+            <button type="button" class="rv-main" @onclick="LoadAsync">Xem báo cáo</button>
+            <button type="button" @onclick="CsvAsync" disabled="@(_rows.Count == 0)">📥 Tải CSV</button>
+            <button type="button" @onclick="PdfAsync" disabled="@(_rows.Count == 0)">📄 Xuất PDF</button>
+            <a href="/admin/costs">Nhập giá vốn, chi phí</a>
+        </div>
+
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <p class="rv-msg">@_message</p>
+        }
+
+        @if (_rows.Count > 0)
+        {
+            var all = Calc(_rows, FullYear);
+
+            <div class="rv-cards">
+                <div><span>Doanh thu</span><b>@Money(all.Revenue)</b></div>
+                <div><span>Giá vốn hàng bán</span><b>@Money(all.Capital)</b></div>
+                <div><span>Chi phí</span><b>@Money(all.Expense)</b></div>
+                <div>
+                    <span>Lãi</span>
+                    <b class="@(all.Missing ? "warn" : all.Profit < 0 ? "neg" : "pos")">
+                        @(all.Missing ? "Thiếu giá vốn" : Money(all.Profit))
+                    </b>
+                </div>
+                <div><span>Số lượng đã bán</span><b>@all.Qty.ToString("N0")</b></div>
+            </div>
+
+            <div class="rv-opts">
+                <label><input type="checkbox" @bind="_showQuarters" /> Hiện chi tiết theo quý</label>
+                <label><input type="checkbox" @bind="_onlyActive" /> Chỉ hiện sản phẩm đã có giá hoặc có phát sinh</label>
+            </div>
+
+            <div class="rv-wrap">
+                <table class="rv-table">
+                    <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Giá bán</th>
+                            <th>Giá vốn</th>
+                            <th>SL bán</th>
+                            <th>Doanh thu</th>
+                            <th>Vốn</th>
+                            <th>Chi phí</th>
+                            <th>Lãi</th>
+                            <th>Tồn</th>
+                        </tr>
+                    </thead>
+                    @foreach (var g in _rows.GroupBy(r => r.Category))
+                    {
+                        var products = g.Where(r => !_onlyActive || IsActive(r)).ToList();
+
+                        if (products.Count > 0)
+                        {
+                            <tbody>
+                                <tr class="group">
+                                    <th colspan="9"><span>@GroupName(g.Key) (@products.Count sản phẩm)</span></th>
+                                </tr>
+                                @foreach (var r in products)
+                                {
+                                    <tr>
+                                        <td>@r.ProductName</td>
+                                        <td>@Money((decimal)r.Price)</td>
+                                        <td>@Money((decimal)r.UnitCost)</td>
+                                        @Totals(Calc(new[] { r }, FullYear))
+                                    </tr>
+
+                                    @if (_showQuarters)
+                                    {
+                                        for (var i = 0; i < 4; i++)
+                                        {
+                                            var q = i;
+
+                                            if (r.Quantity[q] > 0 || r.Expense[q] > 0)
+                                            {
+                                                <tr class="quarter">
+                                                    <td>Quý @(q + 1)</td>
+                                                    <td></td>
+                                                    <td></td>
+                                                    @Totals(Calc(new[] { r }, new[] { q }), false)
+                                                </tr>
+                                            }
+                                        }
+                                    }
+                                }
+                                <tr class="subtotal">
+                                    <td>Tổng nhóm</td>
+                                    <td></td>
+                                    <td></td>
+                                    @Totals(Calc(g, FullYear))
+                                </tr>
+                            </tbody>
+                        }
+                    }
+                    <tfoot>
+                        <tr>
+                            <td>Tổng cộng cả năm</td>
+                            <td></td>
+                            <td></td>
+                            @Totals(all)
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            @if (_onlyActive && !_rows.Any(IsActive))
+            {
+                <p class="rv-msg">Chưa có sản phẩm nào có giá hoặc phát sinh trong năm. Bỏ chọn bộ lọc để xem toàn bộ.</p>
+            }
+        }
+    </div>
+}
+
+<style>
+    .rv {
+        padding: 24px;
+        color: #0f172a;
+    }
+
+        .rv h1 {
+            margin: 0 0 16px;
+            font-size: 24px;
+        }
+
+    .rv-bar, .rv-opts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .rv-bar input {
+            width: 90px;
+            margin-left: 4px;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        .rv-bar button {
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #fff;
+            color: #0f172a;
+            cursor: pointer;
+        }
+
+            .rv-bar button.rv-main {
+                background: #1d4ed8;
+                border-color: #1d4ed8;
+                color: #fff;
+            }
+
+            .rv-bar button:disabled {
+                opacity: .45;
+                cursor: default;
+            }
+
+        .rv-bar a {
+            margin-left: auto;
+        }
+
+    .rv-msg {
+        margin: 12px 0;
+        color: #475569;
+    }
+
+    .rv-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+    }
+
+        .rv-cards div {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 16px;
+        }
+
+        .rv-cards span {
+            display: block;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .rv-cards b {
+            font-size: 22px;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .rv-opts {
+        gap: 20px;
+        margin-bottom: 10px;
+        font-size: 14px;
+    }
+
+    .rv-wrap {
+        max-height: 70vh;
+        overflow: auto;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+    }
+
+    .rv-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+
+        .rv-table th, .rv-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: right;
+            white-space: nowrap;
+            font-weight: 400;
+        }
+
+            .rv-table th:first-child, .rv-table td:first-child {
+                position: sticky;
+                left: 0;
+                text-align: left;
+                white-space: normal;
+                min-width: 240px;
+                background: inherit;
+            }
+
+        .rv-table tr {
+            background: #fff;
+        }
+
+        .rv-table tbody tr:hover {
+            background: #fefce8;
+        }
+
+        .rv-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #1e293b;
+            color: #fff;
+            font-weight: 600;
+        }
+
+            .rv-table thead th:first-child {
+                z-index: 3;
+                background: #1e293b;
+            }
+
+        .rv-table .group th, .rv-table .group th:first-child {
+            background: #dbeafe;
+            color: #1e3a8a;
+            font-weight: 700;
+            text-align: left;
+        }
+
+        .rv-table .group span {
+            position: sticky;
+            left: 12px;
+        }
+
+        .rv-table .quarter {
+            background: #f8fafc;
+            color: #64748b;
+        }
+
+            .rv-table .quarter td:first-child {
+                padding-left: 32px;
+            }
+
+        .rv-table .subtotal td {
+            background: #f1f5f9;
+            font-weight: 700;
+        }
+
+        .rv-table tfoot td {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            background: #fef3c7;
+            border-top: 2px solid #d97706;
+            font-weight: 700;
+        }
+
+            .rv-table tfoot td:first-child {
+                z-index: 3;
+                background: #fef3c7;
+            }
+
+    .rv .pos {
+        color: #15803d;
+    }
+
+    .rv .neg {
+        color: #b91c1c;
+    }
+
+    .rv .warn {
+        color: #b45309;
+    }
+
+    .rv-cards b.warn {
+        font-size: 16px;
+    }
+</style>
+
+@code {
+    private static readonly string[] Headers =
+        { "Nhóm", "Sản phẩm", "Kỳ", "Giá bán", "Giá vốn", "SL bán", "Doanh thu", "Vốn", "Chi phí", "Lãi", "Tồn" };
+
+    private static readonly int[] FullYear = { 0, 1, 2, 3 };
+
+    private int _year = DateTime.Today.Year;
+    private string? _message;
+    private List<SalesRow> _rows = new();
+    private bool _showQuarters = true;
+    private bool _onlyActive = true;
+
+    private record Total(int Qty, decimal Revenue, decimal Capital, decimal Expense, bool Missing, int Stock)
+    {
+        public decimal Profit => Revenue - Capital - Expense;
+    }
+
+    protected override void OnInitialized() => Session.Changed += Refresh;
+
+    private async Task LoadAsync()
+    {
+        _rows = new();
+        _message = "Đang tải...";
+        await Site.EnsureAsync();
+
+        var result = await Api.SalesReportAsync(_year);
+        if (!result.Ok)
+        {
+            _message = result.Error;
+            return;
+        }
+
+        _rows = result.Data ?? new();
+        _message = _rows.Sum(r => r.Quantity.Sum()) == 0 ? "Năm này chưa có đơn hoàn thành." : null;
+    }
+
+    private string GroupName(string key) => key == "other" ? "Khác" : Site.CategoryName(key, Ui.Lang);
+
+    private static bool IsActive(SalesRow r) =>
+        r.Price > 0 || r.UnitCost > 0 || FullYear.Any(q => r.Quantity[q] > 0 || r.Expense[q] > 0);
+
+    private static Total Calc(IEnumerable<SalesRow> source, int[] quarters)
+    {
+        var rows = source.ToList();
+
+        return new Total(
+            rows.Sum(r => quarters.Sum(q => r.Quantity[q])),
+            (decimal)rows.Sum(r => quarters.Sum(q => r.Revenue[q])),
+            (decimal)rows.Sum(r => r.UnitCost * quarters.Sum(q => r.Quantity[q])),
+            (decimal)rows.Sum(r => quarters.Sum(q => r.Expense[q])),
+            rows.Any(r => r.UnitCost == 0 && quarters.Sum(q => r.Quantity[q]) > 0),
+            rows.Sum(r => r.Stock ?? 0));
+    }
+
+    // Trên màn hình: số 0 hiện thành "–" để số có phát sinh nổi bật hơn
+    private static string Money(decimal value) => value == 0 ? "–" : value.ToString("N0");
+
+    // Các cột từ "SL bán" đến "Tồn". Tồn không chia theo quý nên dòng quý để trống.
+    private RenderFragment Totals(Total t, bool showStock = true) => __builder =>
+    {
+        <td>@(t.Qty == 0 ? "–" : t.Qty.ToString("N0"))</td>
+        <td>@Money(t.Revenue)</td>
+        <td>@Money(t.Capital)</td>
+        <td>@Money(t.Expense)</td>
+        <td class="@(t.Missing ? "warn" : t.Profit < 0 ? "neg" : t.Profit > 0 ? "pos" : "")">
+            @(t.Missing ? "Thiếu giá vốn" : Money(t.Profit))
+        </td>
+        <td>@(showStock? t.Stock.ToString("N0") : "")</td>
+    };
+
+    // Dữ liệu dùng cho CSV và PDF
+    private List<(bool Bold, string[] Cells)> Table(string format = "N0")
+    {
+        var lines = new List<(bool Bold, string[] Cells)>();
+
+        foreach (var g in _rows.GroupBy(r => r.Category))
+        {
+            var group = GroupName(g.Key);
+
+            foreach (var r in g)
+            {
+                for (var q = 0; q < 4; q++)
+                {
+                    if (r.Quantity[q] > 0 || r.Expense[q] > 0)
+                        lines.Add((false, Line(group, r.ProductName, $"Q{q + 1}", new[] { r }, new[] { q })));
+                }
+
+                lines.Add((true, Line(group, r.ProductName, "Cả năm", new[] { r }, FullYear)));
+            }
+
+            lines.Add((true, Line(group, "Tổng nhóm", "Cả năm", g.ToArray(), FullYear)));
+        }
+
+        lines.Add((true, Line("Tất cả", "Tổng cộng", "Cả năm", _rows.ToArray(), FullYear)));
+        return lines;
+
+        string[] Line(string group, string name, string period, SalesRow[] rows, int[] quarters)
+        {
+            var t = Calc(rows, quarters);
+            var single = rows.Length == 1 ? rows[0] : null;
+
+            return new[]
+            {
+                group, name, period,
+                single?.Price.ToString(format) ?? "",
+                single?.UnitCost.ToString(format) ?? "",
+                t.Qty.ToString(),
+                t.Revenue.ToString(format),
+                t.Capital.ToString(format),
+                t.Expense.ToString(format),
+                t.Missing ? "Thiếu giá vốn" : t.Profit.ToString(format),
+                t.Stock.ToString()
+            };
+        }
+    }
+
+    private async Task CsvAsync()
+    {
+        static string Quote(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
+
+        var csv = new StringBuilder("\uFEFF");
+        foreach (var line in Table("0").Select(l => l.Cells).Prepend(Headers))
+            csv.AppendLine(string.Join(",", line.Select(Quote)));
+
+        var content = JsonSerializer.Serialize(csv.ToString());
+
+        await JS.InvokeVoidAsync("eval",
+            $"(()=>{{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([{content}],{{type:'text/csv;charset=utf-8'}}));a.download='doanh-thu-{_year}.csv';a.click();}})()");
+    }
+
+    private async Task PdfAsync()
+    {
+        static string Row(string tag, string[] cells, bool bold = false) =>
+            (bold ? "<tr class='sum'>" : "<tr>") + string.Concat(cells.Select(c => $"<{tag}>{WebUtility.HtmlEncode(c)}</{tag}>")) + "</tr>";
+
+        var html = "<html><head><meta charset='utf-8'><title>Báo cáo doanh thu</title>"
+            + "<style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #999;padding:3px;text-align:right}th{background:#dbeafe}td:nth-child(-n+3){text-align:left}.sum td{font-weight:700;background:#f1f5f9}</style></head><body>"
+            + $"<h2>Báo cáo doanh thu năm {_year}</h2><table><thead>"
+            + Row("th", Headers)
+            + "</thead><tbody>"
+            + string.Concat(Table().Select(l => Row("td", l.Cells, l.Bold)))
+            + "</tbody></table><script>onload=()=>print()</script></body></html>";
+
+        var content = JsonSerializer.Serialize(html);
+
+        await JS.InvokeVoidAsync("eval",
+            $"(()=>{{const u=URL.createObjectURL(new Blob([{content}],{{type:'text/html;charset=utf-8'}}));if(!window.open(u,'_blank'))alert('Vui lòng cho phép pop-up.');}})()");
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Session.Changed -= Refresh;
+}

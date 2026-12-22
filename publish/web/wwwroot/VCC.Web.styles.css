@@ -1,0 +1,34 @@
+/* /Components/Shared/ContactButtons.razor.rz.scp.css */
+.contact-bar[b-vanqa0upie] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+    background: #0f172a;
+}
+
+.btn-contact[b-vanqa0upie] {
+    flex: 1 1 220px;
+    padding: 10px;
+    text-align: center;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .btn-contact:hover[b-vanqa0upie] {
+        color: #fff;
+        filter: brightness(1.15);
+    }
+
+.mail[b-vanqa0upie] {
+    background: #3f5f6b;
+}
+
+.phone[b-vanqa0upie] {
+    background: #d97725;
+}
+
+.zalo[b-vanqa0upie] {
+    background: #0068ff;
+}

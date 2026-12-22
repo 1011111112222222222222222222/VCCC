@@ -1,0 +1,27 @@
+@page "/infrastructure"
+@implements IDisposable
+@inject UiState Ui
+@inject SiteContentState Site
+
+<PageTitle>@Ui.T("Hạ tầng", "Infrastructure") | Vietcold Chain</PageTitle>
+
+<section class="infra-hero">
+    <img src="/assets/images/facilities/facility_cold_storage_01.webp" alt="Hạ tầng kho lạnh Vietcold Chain" />
+    <div class="infra-overlay"></div>
+    <div class="vcc-container infra-hero-content"><span class="vcc-kicker">@Ui.T("Hạ tầng chuỗi cung ứng lạnh công nghiệp", "Industrial cold chain infrastructure")</span><h1>@Site.Localized("infraTitle", Ui.Lang)</h1><p>@Site.Localized("infraDesc", Ui.Lang)</p></div>
+</section>
+
+<section class="infra-metrics"><div class="vcc-container infra-metrics-grid">
+    <div><span>@Ui.T("Diện tích", "Floor area")</span><strong>15.000 m²</strong><small>20.000 pallet</small></div>
+    <div><span>@Ui.T("Dải nhiệt độ", "Temperature range")</span><strong>-25°C ~ +15°C</strong><small>IoT 24/7</small></div>
+    <div><span>@Ui.T("Phòng sạch", "Cleanroom")</span><strong>Class 100k</strong><small>HACCP</small></div>
+    <div><span>@Ui.T("Cửa container", "Loading docks")</span><strong>12 docks</strong><small>@Ui.T("Chống thất thoát nhiệt", "Airtight seals")</small></div>
+</div></section>
+
+<section class="vcc-section"><div class="vcc-container infra-list">
+    <article><img src="/assets/images/facilities/facility_cold_storage_01.webp" alt="Kho lạnh công nghiệp" /><div><span class="vcc-eyebrow">@Ui.T("Phân khu lưu trữ", "Storage hub")</span><h2>@Ui.T("Kho lạnh đa tầng nhiệt độ", "Multi-zone cold storage")</h2><p>@Ui.T("Hệ thống kệ Drive-in và Selective, chiều cao 12m, vận hành xe nâng điện. Phòng đông sâu bảo quản nông thủy sản và phòng mát lưu trữ nguyên liệu trái cây.", "Drive-in and selective racking systems, 12m clear height and electric reach trucks. Deep-freeze rooms and chilled rooms support complete cold-chain operations.")</p><ul><li>✓ @Ui.T("Giám sát nhiệt ẩm IoT theo thời gian thực", "Real-time IoT temperature and humidity monitoring")</li><li>✓ @Ui.T("Máy phát điện dự phòng công suất 100%", "100% backup power capacity")</li></ul></div></article>
+    <article class="reverse"><div><span class="vcc-eyebrow">@Ui.T("Kiểm soát vi sinh", "Microbial control")</span><h2>@Ui.T("Phòng sạch sơ chế HACCP", "HACCP prep cleanrooms")</h2><p>@Ui.T("Nông sản được sơ chế trong phòng sạch Class 100.000 với áp suất dương, lọc HEPA và UV khử khuẩn. Quy trình cắt lát kiểm soát độ dày đồng nhất.", "Produce is prepared inside positive-pressure Class 100,000 cleanrooms with HEPA filtration and UV disinfection. Automated slicing maintains consistent thickness.")</p><ul><li>✓ HEPA + UV</li><li>✓ @Ui.T("Cắt lát đồng nhất 6–8mm", "Consistent 6–8mm slices")</li></ul></div><img src="/assets/images/facilities/facility_cleanroom_01.webp" alt="Phòng sạch chế biến" /></article>
+    <article><img src="/assets/images/facilities/facility_loading_dock_01.webp" alt="Cửa container lạnh" /><div><span class="vcc-eyebrow">@Ui.T("Chuỗi lạnh không gián đoạn", "Unbroken cold chain")</span><h2>@Ui.T("Cửa xuất container kín khí", "Airtight reefer loading docks")</h2><p>@Ui.T("12 cửa dock trang bị bạt bơm hơi tự động, giúp container bám kín nhà kho và ngăn sốc nhiệt trong khi bốc dỡ hàng xuất khẩu.", "12 loading bays with inflatable dock shelters seal the container to the warehouse and prevent thermal shock during export loading.")</p><a class="vcc-btn orange" href="/contact">@Ui.T("Liên hệ tư vấn", "Contact us") →</a></div></article>
+</div></section>
+
+@code { protected override async Task OnInitializedAsync() { Ui.Changed += Refresh; Site.Changed += Refresh; await Site.EnsureAsync(); } private void Refresh() => InvokeAsync(StateHasChanged); public void Dispose() { Ui.Changed -= Refresh; Site.Changed -= Refresh; } }

@@ -1,0 +1,264 @@
+@page "/admin/settings"
+@layout AdminLayout
+@using System.Globalization
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@inject ContentApi Api
+@inject SiteContentState Site
+
+<section class="vcc-admin-page admin-cms-page">
+    <header class="vcc-admin-page-heading admin-page-heading">
+        <div class="vcc-admin-page-heading-text">
+            <span class="vcc-admin-page-icon admin-page-heading-icon" aria-hidden="true">⚙</span>
+            <div>
+                <h1>Chỉnh Sửa Toàn Bộ Nội Dung Website</h1>
+                <p>Chọn mục cần sửa, chỉnh nội dung rồi bấm “Lưu tất cả nội dung”.</p>
+            </div>
+        </div>
+        <div class="vcc-admin-page-actions admin-page-heading-actions">
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary admin-reset-button"
+                    disabled="@_busy" @onclick="ReloadSettings">
+                ↶ Hoàn tác thay đổi chưa lưu
+            </button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-primary admin-save-button"
+                    disabled="@(_busy || !_loaded)" @onclick="Save">
+                ▣ @(_busy ? "Đang lưu..." : "Lưu tất cả nội dung")
+            </button>
+        </div>
+    </header>
+
+    <nav class="admin-cms-tabs" aria-label="CMS sections">
+        @foreach (var tab in Tabs)
+        {
+            <button type="button" class="admin-cms-tab @(_tab == tab.Id ? "active" : "")"
+                    style="border:0;cursor:pointer;font:inherit"
+                    @onclick="() => _tab = tab.Id">
+                @tab.Title
+            </button>
+        }
+    </nav>
+
+    <Alert Error="@_error" Success="@_ok" />
+
+    @if (_loaded)
+    {
+        var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab).ToList();
+
+        <div class="vcc-admin-card admin-cms-card">
+            <div class="vcc-admin-card-header">
+                <h2>@Tabs.First(t => t.Id == _tab).Title</h2>
+            </div>
+            <div class="vcc-admin-form-grid form2">
+                @foreach (var key in keys)
+                {
+                    <div class="vcc-admin-field field" @key="key">
+                        <label>@Label(key)</label>
+                        @Editor(_data[key], v => _data[key] = v, key)
+                    </div>
+                }
+            </div>
+            @if (keys.Count == 0)
+            {
+                <p style="padding:16px">Mục này chưa có nội dung nào được lưu.</p>
+            }
+        </div>
+    }
+
+    <div class="vcc-admin-sticky-bar">
+        <div class="vcc-admin-sticky-message">
+            <span>✓</span>
+            <span>Sửa xong các mục, bấm lưu một lần để áp dụng tất cả.</span>
+        </div>
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary"
+                disabled="@(_busy || !_loaded)" @onclick="Save">
+            ▣ @(_busy ? "Đang lưu..." : "Lưu tất cả nội dung")
+        </button>
+    </div>
+</section>
+
+@code {
+    private static readonly (string Id, string Title)[] Tabs =
+    {
+        ("contact", "⚙ 1. Liên Hệ & Hotline"),
+        ("banner", "☆ 2. Banner Trang Chủ"),
+        ("kpi", "☆ 3. Chỉ Số KPI (Metrics)"),
+        ("about", "▣ 4. Trang Giới Thiệu"),
+        ("infra", "☀ 5. Hạ Tầng Chuỗi Lạnh"),
+        ("footer", "◎ 6. Chân Trang (Footer)"),
+        ("other", "… Khác")
+    };
+
+    // Luôn có ô nhập ở tab Liên Hệ, kể cả khi chưa từng lưu
+    private static readonly string[] ContactKeys =
+        { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" };
+
+    private static readonly Dictionary<string, string> Labels = new()
+    {
+        ["hotline"] = "Hotline (hiển thị)",
+        ["hotlineCall"] = "Hotline (số gọi)",
+        ["emailContact"] = "Email liên hệ",
+        ["emailExport"] = "Email xuất khẩu",
+        ["zaloPhone"] = "Số Zalo",
+        ["facebookUrl"] = "Link Facebook (https://...)",
+        ["messengerUrl"] = "Link Messenger (https://...)",
+        ["tiktokUrl"] = "Link TikTok (https://...)",
+        ["shippingFee"] = "Phí vận chuyển (₫)",
+        ["freeShippingThreshold"] = "Miễn phí vận chuyển từ (₫)",
+        ["footerAboutVi"] = "Giới thiệu ở chân trang (Tiếng Việt)",
+        ["footerAboutEn"] = "Giới thiệu ở chân trang (English)",
+        ["companyAddressVi"] = "Địa chỉ (Tiếng Việt)",
+        ["companyAddressEn"] = "Địa chỉ (English)",
+        ["workingHoursVi"] = "Giờ làm việc (Tiếng Việt)",
+        ["workingHoursEn"] = "Giờ làm việc (English)",
+        ["googleMapQuery"] = "Địa điểm chỉ đường trên Google Maps"
+    };
+
+    private JsonObject _data = new();
+    private string _tab = "contact";
+    private string? _error, _ok;
+    private bool _busy, _loaded;
+
+    protected override Task OnInitializedAsync() => LoadSettingsAsync();
+
+    private static string TabOf(string key)
+    {
+        bool Has(params string[] words) => words.Any(w => key.Contains(w, StringComparison.OrdinalIgnoreCase));
+
+        if (Has("footer", "companyAddress", "workingHours", "googleMap")) return "footer";
+        if (ContactKeys.Contains(key) || Has("shipping")) return "contact";
+        if (Has("kpi", "metric", "stat")) return "kpi";
+        if (Has("banner", "hero")) return "banner";
+        if (Has("about")) return "about";
+        if (Has("lifestyle", "infra", "coldChain")) return "infra";
+        return "other";
+    }
+
+    private static string Label(string key)
+    {
+        if (Labels.TryGetValue(key, out var label)) return label;
+        if (key.EndsWith("Vi")) return $"{key[..^2]} (Tiếng Việt)";
+        if (key.EndsWith("En")) return $"{key[..^2]} (English)";
+        return key;
+    }
+
+    // Tự tạo ô nhập theo kiểu dữ liệu: chữ, số, bật/tắt, danh sách, nhóm
+    private RenderFragment Editor(JsonNode? node, Action<JsonNode?> set, string name) => __builder =>
+    {
+        if (node is JsonObject obj)
+        {
+            <div style="display:grid;gap:8px;border-left:3px solid #e2e8f0;padding-left:12px">
+                @foreach (var p in obj.ToList())
+                {
+                    <label>@Label(p.Key)</label>
+                    @Editor(p.Value, v => obj[p.Key] = v, p.Key)
+                }
+            </div>
+        }
+        else if (node is JsonArray arr)
+        {
+            <div style="display:grid;gap:12px">
+                @for (var i = 0; i < arr.Count; i++)
+                {
+                    var index = i;
+                    <b>Mục @(index + 1)</b>
+                    @Editor(arr[index], v => arr[index] = v, name)
+                }
+            </div>
+        }
+        else if (node?.GetValueKind() == JsonValueKind.Number)
+        {
+            <input class="input" type="number" step="any" value="@node.ToJsonString()"
+                   @onchange="e => SetNumber(e, set)" />
+        }
+        else if (node?.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
+        {
+            <input type="checkbox" checked="@(node.GetValue<bool>())"
+                   @onchange="e => set(JsonValue.Create(e.Value is true))" />
+        }
+        else
+        {
+            var text = node?.GetValue<string>() ?? "";
+
+            if (text.Length > 60 || name.Contains("Desc") || name.Contains("About"))
+            {
+                <textarea class="input" rows="4" value="@text"
+                          @onchange="e => set(JsonValue.Create(e.Value?.ToString()))"></textarea>
+            }
+            else
+            {
+                <input class="input" value="@text" readonly="@(name == "id")"
+                       @onchange="e => set(JsonValue.Create(e.Value?.ToString()))" />
+            }
+        }
+    };
+
+    private static void SetNumber(ChangeEventArgs e, Action<JsonNode?> set)
+    {
+        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+            set(JsonValue.Create(number));
+    }
+
+    private async Task LoadSettingsAsync()
+    {
+        _error = null;
+        _loaded = false;
+
+        var r = await Api.GetAsync();
+        if (!r.Ok || r.Data is null)
+        {
+            _error = r.Error;
+            return;
+        }
+
+        try
+        {
+            _data = JsonNode.Parse(r.Data.Content) as JsonObject ?? new();
+        }
+        catch (JsonException)
+        {
+            _error = "Nội dung đang lưu không phải JSON hợp lệ.";
+            return;
+        }
+
+        foreach (var key in ContactKeys)
+            if (!_data.ContainsKey(key)) _data[key] = "";
+
+        if (!_data.ContainsKey("shippingFee")) _data["shippingFee"] = 25000;
+        if (!_data.ContainsKey("freeShippingThreshold")) _data["freeShippingThreshold"] = 200000;
+        _loaded = true;
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        _error = _ok = null;
+        try
+        {
+            // Ô liên hệ để trống thì không lưu, để web dùng giá trị mặc định
+            var node = (JsonObject)_data.DeepClone();
+            foreach (var key in ContactKeys)
+                if (string.IsNullOrWhiteSpace(node[key]?.ToString())) node.Remove(key);
+
+            var r = await Api.UpdateAsync(node.ToJsonString());
+            if (r.Ok)
+            {
+                await Site.EnsureAsync(force: true);
+                _ok = "Đã lưu nội dung.";
+            }
+            else
+            {
+                _error = r.Error;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ReloadSettings()
+    {
+        _ok = null;
+        await LoadSettingsAsync();
+    }
+}

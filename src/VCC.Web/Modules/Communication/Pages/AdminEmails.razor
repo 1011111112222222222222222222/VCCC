@@ -1,0 +1,36 @@
+@page "/admin/emails"
+@layout AdminLayout
+@inject CommunicationApi Api
+
+<h1>Nhật ký email</h1>
+<Alert Error="@_error" />
+<div class="row gap">
+    <select class="input" @bind="_status" @bind:after="Reload">
+        <option value="">Tất cả trạng thái</option><option>queued</option><option>sent</option><option>failed</option><option>skipped</option>
+    </select>
+    <input class="input" placeholder="eventType (vd: order.created)" @bind="_event" @bind:event="onchange" @bind:after="Reload" />
+</div>
+<table class="table">
+    <thead><tr><th>Thời gian</th><th>Tới</th><th>Tiêu đề</th><th>Sự kiện</th><th>Trạng thái</th><th>Lỗi</th></tr></thead>
+    <tbody>
+    @foreach (var l in _items)
+    {
+        <tr><td>@UiState.Date(l.CreatedAt)</td><td>@l.To</td><td>@l.Subject</td><td>@l.EventType</td><td><span class="pill @l.Status">@l.Status</span></td><td><small>@l.Error</small></td></tr>
+    }
+    </tbody>
+</table>
+<Pager Page="_page" TotalPages="_totalPages" OnPage="GoTo" />
+
+@code {
+    private List<EmailLogDto> _items = new(); private string? _status, _event, _error; private int _page = 1, _totalPages;
+
+    protected override async Task OnInitializedAsync() => await Load();
+    private async Task Reload() { _page = 1; await Load(); }
+    private async Task GoTo(int p) { _page = p; await Load(); }
+
+    private async Task Load()
+    {
+        var r = await Api.EmailLogsAsync(_status, _event, _page, 20);
+        if (r.Ok && r.Data is { } d) { _items = d.Items; _totalPages = d.TotalPages; _error = null; } else _error = r.Error;
+    }
+}

@@ -1,0 +1,1117 @@
+@page "/admin"
+@page "/manager"
+@layout AdminLayout
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using System.Net
+@using System.Reflection
+@using System.Text
+@inject SalesApi Sales
+@inject CommunicationApi Comm
+@inject CatalogApi Catalog
+@inject SiteContentState Site
+@inject UiState Ui
+@inject IJSRuntime JS
+
+<AdminPage Icon="✨"
+           Title="@Ui.T("Chỉnh Sửa Toàn Bộ Nội Dung Website", "Edit All Website Content")"
+           Description="@Ui.T("Thay đổi văn bản, hotline, banner, giới thiệu, chỉ số KPI. Bấm \"Lưu tất cả nội dung\" để áp dụng ngay.", "Update text, hotlines, banners, about info, and KPIs. Click \"Save all content\" to apply immediately.")">
+
+    <HeaderActions>
+        @if (_activeTab == "cms")
+        {
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" disabled="@_isSaving" @onclick="ResetDefault">
+                ↺ @Ui.T("Khôi phục mặc định", "Reset default")
+            </button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@_isSaving" @onclick="SaveAllContent">
+                💾 @(_isSaving? Ui.T("Đang lưu...", "Saving...") : Ui.T("Lưu tất cả nội dung", "Save all content"))
+            </button>
+        }
+        else
+        {
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" disabled="@_isLoadingReport" @onclick="RefreshReportAsync">
+                🔄 @(_isLoadingReport? Ui.T("Đang tải...", "Loading...") : Ui.T("Tính doanh thu", "Calculate revenue"))
+            </button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" disabled="@_isLoadingReport" @onclick="DownloadCsvAsync">
+                📥 @Ui.T("Tải CSV", "Download CSV")
+            </button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@_isLoadingReport" @onclick="ExportPdfAsync">
+                📄 @Ui.T("Xuất PDF", "Export PDF")
+            </button>
+        }
+    </HeaderActions>
+
+    <ChildContent>
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="vcc-admin-alert-inline">@_statusMessage</div>
+        }
+
+        <div class="vcc-admin-kpi-strip">
+            <a class="vcc-admin-kpi-card" href="/admin/orders">
+                <span>@Ui.T("Đơn chờ xử lý", "Pending orders")</span>
+                <strong>@_pending</strong>
+            </a>
+            <a class="vcc-admin-kpi-card" href="/admin/messages">
+                <span>@Ui.T("Tin nhắn chưa đọc", "Unread messages")</span>
+                <strong>@_unread</strong>
+            </a>
+            <a class="vcc-admin-kpi-card" href="/admin/products">
+                <span>@Ui.T("Sản phẩm đang bán", "Active products")</span>
+                <strong>@_products</strong>
+            </a>
+        </div>
+
+        <div class="vcc-admin-tabs" style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+            <button type="button"
+                    class="vcc-admin-btn @(_activeTab == "cms" ? "vcc-admin-btn-primary" : "vcc-admin-btn-secondary")"
+                    @onclick='() => _activeTab = "cms"'>
+                ✏️ @Ui.T("Nội dung & Cấu hình", "Content & Settings")
+            </button>
+            <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin/revenue">
+                📊 @Ui.T("Báo cáo doanh thu", "Revenue Report")
+            </a>
+        </div>
+
+        @if (_activeTab == "cms")
+        {
+            <EditForm EditContext="@_editContext" OnValidSubmit="HandleValidSubmit" class="vcc-admin-card">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div id="sec-contact" class="vcc-admin-form-grid">
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Số điện thoại / Hotline (VI)", "Phone / Hotline (VI)")</label>
+                        <InputText @bind-Value="_form.HotlineVi" />
+                    </div>
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Số điện thoại / Hotline (EN)", "Phone / Hotline (EN)")</label>
+                        <InputText @bind-Value="_form.HotlineEn" />
+                    </div>
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Email Tiếp Nhận Chung *", "General Email *")</label>
+                        <InputText @bind-Value="_form.EmailGeneral" />
+                    </div>
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Email Phòng Xuất Khẩu *", "Export Department Email *")</label>
+                        <InputText @bind-Value="_form.EmailExport" />
+                    </div>
+                    <div class="vcc-admin-field vcc-admin-field-full">
+                        <label>@Ui.T("Địa chỉ đầy đủ (Tiếng Việt) *", "Full Address (Vietnamese) *")</label>
+                        <InputText @bind-Value="_form.AddressVi" />
+                    </div>
+                    <div class="vcc-admin-field vcc-admin-field-full">
+                        <label>@Ui.T("Facility Address (English) *", "Facility Address (English) *")</label>
+                        <InputText @bind-Value="_form.AddressEn" />
+                    </div>
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Địa chỉ rút gọn hiển thị thanh Footer (VI)", "Short Footer Address (VI)")</label>
+                        <InputText @bind-Value="_form.FooterAddressVi" />
+                    </div>
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Địa chỉ rút gọn hiển thị thanh Footer (EN)", "Short Footer Address (EN)")</label>
+                        <InputText @bind-Value="_form.FooterAddressEn" />
+                    </div>
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Thời gian làm việc (VI)", "Working Hours (VI)")</label>
+                        <InputText @bind-Value="_form.WorkingHoursVi" />
+                    </div>
+                    <div class="vcc-admin-field">
+                        <label>@Ui.T("Thời gian làm việc (EN)", "Working Hours (EN)")</label>
+                        <InputText @bind-Value="_form.WorkingHoursEn" />
+                    </div>
+                    <div class="vcc-admin-field vcc-admin-field-full">
+                        <label>@Ui.T("Từ khóa tìm kiếm trên Google Maps (Để mở chỉ đường)", "Google Maps Search Keyword")</label>
+                        <InputText @bind-Value="_form.GoogleMapsKeyword" />
+                    </div>
+                </div>
+
+                <section id="sec-social" class="vcc-admin-section">
+                    <h2 class="vcc-admin-section-title">
+                        @Ui.T("Kênh Truyền Thông Chính Thức & Nút Liên Hệ Nổi", "Official Media Channels & Floating Contact Buttons")
+                    </h2>
+                    <p class="vcc-admin-section-description">
+                        @Ui.T("Chỉnh sửa đường dẫn Facebook, TikTok, số WhatsApp và mã WeChat hiển thị ở cụm nút nổi mép phải, Footer và trang Liên hệ.", "Edit Facebook, TikTok URLs, WhatsApp number, and WeChat ID shown on floating buttons, Footer, and Contact page.")
+                    </p>
+                    <div class="vcc-admin-form-grid">
+                        <div class="vcc-admin-field">
+                            <label>Link Facebook Official</label>
+                            <InputText @bind-Value="_form.FacebookUrl" />
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>Link TikTok Official</label>
+                            <InputText @bind-Value="_form.TikTokUrl" />
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Số WhatsApp Quốc Tế (Kèm mã vùng 84)", "International WhatsApp (with 84 country code)")</label>
+                            <InputText @bind-Value="_form.WhatsAppNumber" />
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>WeChat ID</label>
+                            <InputText @bind-Value="_form.WeChatId" />
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sec-shipping" class="vcc-admin-section vcc-admin-section-orange">
+                    <h2 class="vcc-admin-section-title">
+                        @Ui.T("Cấu Hình Phí Vận Chuyển Đơn Hàng Bán Lẻ", "Retail Order Shipping Configuration")
+                    </h2>
+                    <p class="vcc-admin-section-description">
+                        @Ui.T("Thiết lập phí vận chuyển mặc định và ngưỡng đơn hàng được miễn phí ship trong giỏ hàng. (Để 0 nếu muốn miễn phí vận chuyển toàn bộ).", "Set default shipping fee and free-shipping threshold in cart. (Enter 0 for free shipping on all orders).")
+                    </p>
+                    <div class="vcc-admin-form-grid">
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Phí vận chuyển tiêu chuẩn (VNĐ)", "Standard Shipping Fee (VND)")</label>
+                            <InputNumber @bind-Value="_form.StandardShippingFee" class="vcc-input-highlight" />
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Miễn phí vận chuyển cho đơn từ (VNĐ — Để 0 nếu không áp dụng)", "Free Shipping From (VND — 0 to disable)")</label>
+                            <InputNumber @bind-Value="_form.FreeShippingThreshold" />
+                        </div>
+                    </div>
+                </section>
+            </EditForm>
+        }
+        else
+        {
+            <div class="vcc-admin-card">
+                <section id="sec-revenue-filter" class="vcc-admin-section">
+                    <h2 class="vcc-admin-section-title">@Ui.T("Báo Cáo Doanh Thu", "Revenue Report")</h2>
+                    <p class="vcc-admin-section-description">
+                        @Ui.T("Tổng doanh thu và chi tiết từng nhóm sản phẩm theo ngày hoặc theo tháng. Chọn bộ lọc rồi bấm \"Tính doanh thu\".", "Total revenue and per-product-group detail by day or month. Pick filters, then click \"Calculate revenue\".")
+                    </p>
+
+                    <div class="vcc-admin-form-grid">
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Từ ngày", "From Date")</label>
+                            <InputDate @bind-Value="_reportFrom" />
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Đến ngày", "To Date")</label>
+                            <InputDate @bind-Value="_reportTo" />
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Trạng thái đơn hàng", "Order Status")</label>
+                            <InputSelect @bind-Value="_reportOrderStatus">
+                                <option value="valid">@Ui.T("Tất cả (trừ đơn đã hủy)", "All (excluding cancelled)")</option>
+                                <option value="all">@Ui.T("Tất cả trạng thái", "All statuses")</option>
+                                <option value="pending">@Ui.T("Chờ xử lý (pending)", "Pending")</option>
+                                <option value="completed">@Ui.T("Hoàn tất (completed)", "Completed")</option>
+                                <option value="cancelled">@Ui.T("Đã hủy (cancelled)", "Cancelled")</option>
+                            </InputSelect>
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Xem theo", "View by")</label>
+                            <InputSelect @bind-Value="_period" @bind-Value:after="Recompute">
+                                <option value="day">@Ui.T("Từng ngày", "Per day")</option>
+                                <option value="month">@Ui.T("Từng tháng", "Per month")</option>
+                            </InputSelect>
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Nhóm sản phẩm", "Product Group")</label>
+                            <InputSelect @bind-Value="_groupFilter" @bind-Value:after="Recompute">
+                                <option value="">@Ui.T("Tất cả nhóm", "All groups")</option>
+                                @foreach (var g in _allGroups)
+                                {
+                                    <option value="@g">@g</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="vcc-admin-field">
+                            <label>@Ui.T("Tìm sản phẩm", "Filter Product")</label>
+                            <InputText @bind-Value="_productFilterKeyword" @bind-Value:after="Recompute" placeholder="@Ui.T("Nhập tên sản phẩm...", "Enter product name...")" />
+                        </div>
+                    </div>
+                </section>
+
+                <section class="vcc-admin-section">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <div style="padding: 14px; background: #f0fdf4; border-radius: 8px;">
+                            <span>@Ui.T("Tổng doanh thu", "Total revenue")</span><br />
+                            <strong style="font-size: 20px;">@_totalRevenue.ToString("N0") VNĐ</strong>
+                        </div>
+                        <div style="padding: 14px; background: #f8fafc; border-radius: 8px;">
+                            <span>@Ui.T("Tổng số lượng bán", "Total units sold")</span><br />
+                            <strong style="font-size: 20px;">@_totalUnits.ToString("N0")</strong>
+                        </div>
+                        <div style="padding: 14px; background: #f8fafc; border-radius: 8px;">
+                            <span>@Ui.T("Số đơn hàng", "Orders")</span><br />
+                            <strong style="font-size: 20px;">@_orderCount.ToString("N0")</strong>
+                        </div>
+                        <div style="padding: 14px; background: #f8fafc; border-radius: 8px;">
+                            <span>@Ui.T("Giá trị TB / đơn", "Avg / order")</span><br />
+                            <strong style="font-size: 20px;">@(_orderCount == 0 ? "0" : (_totalRevenue / _orderCount).ToString("N0")) VNĐ</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sec-revenue-groups" class="vcc-admin-section">
+                    <h3 class="vcc-admin-section-title">@Ui.T("Doanh Thu Theo Nhóm Sản Phẩm", "Revenue by Product Group")</h3>
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
+                            <thead>
+                                <tr style="text-align: left; border-bottom: 1px solid #e2e8f0;">
+                                    <th style="padding: 10px;">@Ui.T("Nhóm sản phẩm", "Product group")</th>
+                                    <th style="padding: 10px; text-align: right;">@Ui.T("Số lượng", "Units")</th>
+                                    <th style="padding: 10px; text-align: right;">@Ui.T("Doanh thu (VNĐ)", "Revenue (VND)")</th>
+                                    <th style="padding: 10px; text-align: right;">@Ui.T("Tỷ trọng", "Share")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (_groupRows.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="4" style="padding: 14px; text-align: center;">
+                                            @Ui.T("Chưa có dữ liệu. Bấm \"Tính doanh thu\".", "No data. Click \"Calculate revenue\".")
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var g in _groupRows)
+                                    {
+                                        var share = _totalRevenue == 0 ? 0 : g.Revenue / _totalRevenue * 100;
+                                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                                            <td style="padding: 10px;"><strong>@g.Name</strong></td>
+                                            <td style="padding: 10px; text-align: right;">@g.Units.ToString("N0")</td>
+                                            <td style="padding: 10px; text-align: right;"><strong>@g.Revenue.ToString("N0")</strong></td>
+                                            <td style="padding: 10px; text-align: right;">@share.ToString("0.0")%</td>
+                                        </tr>
+                                    }
+                                    <tr style="background: #f8fafc; font-weight: 700;">
+                                        <td style="padding: 10px;">@Ui.T("Tổng cộng", "Total")</td>
+                                        <td style="padding: 10px; text-align: right;">@_totalUnits.ToString("N0")</td>
+                                        <td style="padding: 10px; text-align: right;">@_totalRevenue.ToString("N0")</td>
+                                        <td style="padding: 10px; text-align: right;">100%</td>
+                                    </tr>
+                                }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="sec-revenue-period" class="vcc-admin-section">
+                <h3 class="vcc-admin-section-title">
+                    @(_period == "month"
+                                        ? Ui.T("Chi Tiết Từng Nhóm Theo Tháng", "Group Detail by Month")
+                                        : Ui.T("Chi Tiết Từng Nhóm Theo Ngày", "Group Detail by Day"))
+                </h3>
+                <p class="vcc-admin-section-description">
+                    @Ui.T("Mỗi ô: doanh thu (VNĐ) và số lượng bán của nhóm trong kỳ.", "Each cell: revenue (VND) and units sold for the group in the period.")
+                </p>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px;">
+                        <thead>
+                            <tr style="text-align: left; border-bottom: 1px solid #e2e8f0;">
+                                <th style="padding: 10px; white-space: nowrap;">@(_period == "month" ? Ui.T("Tháng", "Month") : Ui.T("Ngày", "Date"))</th>
+                                @foreach (var g in _groupNames)
+                                    {
+                                        <th style="padding: 10px; text-align: right; white-space: nowrap;">@g</th>
+                                    }
+                                    <th style="padding: 10px; text-align: right; white-space: nowrap;">@Ui.T("Tổng kỳ", "Period total")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (_periodRows.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="@(_groupNames.Count + 2)" style="padding: 14px; text-align: center;">
+                                            @Ui.T("Chưa có dữ liệu cho bộ lọc hiện tại.", "No data for the current filter.")
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var p in _periodRows)
+                                    {
+                                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                                            <td style="padding: 10px; white-space: nowrap;"><strong>@p.Label</strong></td>
+                                            @foreach (var g in _groupNames)
+                                            {
+                                                <td style="padding: 10px; text-align: right; white-space: nowrap;">
+                                                    @if (p.Cells.TryGetValue(g, out var c))
+                                                    {
+                                                        <div>@c.Revenue.ToString("N0")</div>
+                                                        <small style="color: #64748b;">@c.Units SP</small>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span style="color: #cbd5e1;">—</span>
+                                                    }
+                                                </td>
+                                            }
+                                            <td style="padding: 10px; text-align: right; white-space: nowrap; background: #f8fafc;">
+                                                <strong>@p.TotalRevenue.ToString("N0")</strong><br />
+                                                <small style="color: #64748b;">@p.TotalUnits SP</small>
+                                            </td>
+                                        </tr>
+                                    }
+                                    <tr style="background: #f1f5f9; font-weight: 700;">
+                                        <td style="padding: 10px;">@Ui.T("Tổng cộng", "Total")</td>
+                                        @foreach (var g in _groupNames)
+                                        {
+                                            var gr = _groupRows.FirstOrDefault(x => x.Name == g);
+                                            <td style="padding: 10px; text-align: right;">@((gr?.Revenue ?? 0).ToString("N0"))</td>
+                                        }
+                                        <td style="padding: 10px; text-align: right;">@_totalRevenue.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="sec-revenue-products" class="vcc-admin-section">
+                    <h3 class="vcc-admin-section-title">@Ui.T("Chi Tiết Từng Sản Phẩm", "Revenue by Product")</h3>
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
+                            <thead>
+                                <tr style="text-align: left; border-bottom: 1px solid #e2e8f0;">
+                                    <th style="padding: 10px;">@Ui.T("Sản phẩm", "Product")</th>
+                                    <th style="padding: 10px;">@Ui.T("Nhóm", "Group")</th>
+                                    <th style="padding: 10px; text-align: right;">@Ui.T("Số lượng", "Units")</th>
+                                    <th style="padding: 10px; text-align: right;">@Ui.T("Doanh thu (VNĐ)", "Revenue (VND)")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (_productRows.Count == 0)
+                                {
+                                    <tr><td colspan="4" style="padding: 14px; text-align: center;">@Ui.T("Chưa có dữ liệu.", "No data.")</td></tr>
+                                }
+                                else
+                                {
+                                    @foreach (var r in _productRows)
+                                    {
+                                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                                            <td style="padding: 10px;"><strong>@r.Product</strong></td>
+                                            <td style="padding: 10px;">@r.Group</td>
+                                            <td style="padding: 10px; text-align: right;">@r.Units.ToString("N0")</td>
+                                            <td style="padding: 10px; text-align: right;"><strong>@r.Revenue.ToString("N0")</strong></td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        }
+    </ChildContent>
+
+    <FooterContent>
+        <div class="vcc-admin-sticky-bar">
+            @if (_activeTab == "cms")
+            {
+                <div class="vcc-admin-sticky-message">
+                    <span>✓</span>
+                    <span>@Ui.T("Nội dung đã sẵn sàng. Bấm nút để áp dụng ngay lên trang web.", "Content is ready. Click the button to apply immediately to the website.")</span>
+                </div>
+                <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@_isSaving" @onclick="SaveAllContent">
+                    💾 @(_isSaving? Ui.T("Đang lưu...", "Saving...") : Ui.T("Lưu tất cả nội dung", "Save all content"))
+                </button>
+            }
+            else
+            {
+                <div class="vcc-admin-sticky-message">
+                    <span>📊</span>
+                    <span>@Ui.T($"Tổng doanh thu: {_totalRevenue:N0} VNĐ ({_totalUnits} SP)", $"Total revenue: {_totalRevenue:N0} VND ({_totalUnits} units)")</span>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" disabled="@_isLoadingReport" @onclick="DownloadCsvAsync">
+                        📥 @Ui.T("Tải CSV", "Download CSV")
+                    </button>
+                    <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@_isLoadingReport" @onclick="ExportPdfAsync">
+                        📄 @Ui.T("Xuất PDF", "Export PDF")
+                    </button>
+                </div>
+            }
+        </div>
+    </FooterContent>
+</AdminPage>
+
+@code {
+    private const string UngroupedName = "Chưa phân nhóm";
+    private const int ReportPageSize = 200;
+    private const int ReportMaxPages = 50;
+
+    private int _pending, _unread, _products;
+    private bool _isSaving;
+    private bool _isLoadingReport;
+    private string? _statusMessage;
+    private string _activeTab = "cms";
+
+    // ---- Report state ----
+    private DateTime _reportFrom = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime _reportTo = DateTime.Today;
+    private string _reportOrderStatus = "valid";
+    private string _period = "day";
+    private string _groupFilter = "";
+    private string _productFilterKeyword = "";
+
+    private List<SaleLine> _lines = new();
+    private List<string> _allGroups = new();
+    private List<GroupRow> _groupRows = new();
+    private List<string> _groupNames = new();
+    private List<PeriodRow> _periodRows = new();
+    private List<ProductRow> _productRows = new();
+    private decimal _totalRevenue;
+    private int _totalUnits;
+    private int _orderCount;
+
+    // ---- CMS state ----
+    private CmsFormModel _form = new();
+    private EditContext _editContext = default!;
+
+    protected override void OnInitialized()
+    {
+        LoadFromSiteOrDefault();
+        _editContext = new EditContext(_form);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Site.EnsureAsync();
+        LoadFromSiteOrDefault();
+        _editContext = new EditContext(_form);
+        await LoadQuickKpisAsync();
+    }
+
+    private async Task LoadQuickKpisAsync()
+    {
+        var ordersTask = Sales.ListAsync(new OrderQuery { Status = "pending", PageSize = 1 });
+        var messagesTask = Comm.MessagesAsync("unread", 1, 1);
+        var productsTask = Catalog.ListAsync(new ProductQuery { PageSize = 1 });
+
+        await Task.WhenAll(ordersTask, messagesTask, productsTask);
+
+        _pending = ordersTask.Result.Data?.Total ?? 0;
+        _unread = messagesTask.Result.Data?.Total ?? 0;
+        _products = productsTask.Result.Data?.Total ?? 0;
+    }
+
+    // =====================================================================
+    //  REVENUE REPORT
+    // =====================================================================
+    private async Task OpenReportTabAsync()
+    {
+        _activeTab = "reports";
+        await RefreshReportAsync();
+    }
+
+    private async Task RefreshReportAsync()
+    {
+        if (_isLoadingReport) return;
+
+        _isLoadingReport = true;
+        try
+        {
+            await LoadQuickKpisAsync();
+
+            var fromDate = _reportFrom.Date;
+            var toDate = _reportTo.Date;
+            var serverStatus = _reportOrderStatus is "all" or "valid" ? null : _reportOrderStatus;
+
+            var lines = new List<SaleLine>();
+            var skippedNoDate = 0;
+
+            // Lấy tất cả các trang đơn hàng
+            for (var page = 1; page <= ReportMaxPages; page++)
+            {
+                var response = await Sales.ListAsync(new OrderQuery
+                {
+                    Status = serverStatus,
+                    Page = page,
+                    PageSize = ReportPageSize
+                });
+
+                var orders = ExtractEnumerable(response.Data, "Items", "Orders", "Data", "List").ToList();
+                if (orders.Count == 0) break;
+
+                foreach (var order in orders)
+                {
+                    if (order is null) continue;
+
+                    var status = ReadString(order, "Status", "OrderStatus")?.ToLowerInvariant();
+                    if (_reportOrderStatus == "valid" && status is "cancelled" or "canceled")
+                    {
+                        continue;
+                    }
+
+                    var createdAt = ReadDateTime(order, "CreatedAt", "OrderDate", "CreatedDate", "Date");
+                    if (!createdAt.HasValue)
+                    {
+                        skippedNoDate++;
+                        continue;
+                    }
+
+                    var day = createdAt.Value.Date;
+                    if (day < fromDate || day > toDate) continue;
+
+                    var orderKey = ReadString(order, "Id", "OrderId", "OrderCode", "Code", "OrderNumber")
+                                   ?? Guid.NewGuid().ToString("N");
+
+                    foreach (var item in ExtractEnumerable(order, "Items", "OrderItems", "Lines", "Details", "Products"))
+                    {
+                        if (item is null) continue;
+
+                        var productName = ReadString(item, "ProductName", "Name", "Title", "ItemName") ?? "Sản phẩm không tên";
+                        var group = ReadString(item, "CategoryName", "Category", "GroupName", "ProductGroup", "ProductCategory", "CategoryTitle")
+                                    ?? UngroupedName;
+                        var qty = ReadInt(item, "Quantity", "Qty", "Count") ?? 1;
+                        var lineTotal = ReadDecimal(item, "TotalPrice", "LineTotal", "Total", "Amount", "Subtotal");
+                        if (!lineTotal.HasValue)
+                        {
+                            var unitPrice = ReadDecimal(item, "UnitPrice", "Price", "ProductPrice") ?? 0m;
+                            lineTotal = unitPrice * qty;
+                        }
+
+                        lines.Add(new SaleLine(day, group, productName, qty, lineTotal.Value, orderKey));
+                    }
+                }
+
+                var total = response.Data?.Total ?? 0;
+                if (page * ReportPageSize >= total || orders.Count < ReportPageSize) break;
+            }
+
+            _lines = lines;
+            _allGroups = _lines.Select(l => l.Group).Distinct().OrderBy(g => g).ToList();
+            if (!string.IsNullOrEmpty(_groupFilter) && !_allGroups.Contains(_groupFilter))
+            {
+                _groupFilter = "";
+            }
+
+            Recompute();
+
+            _statusMessage = skippedNoDate > 0
+                ? Ui.T($"Đã cập nhật báo cáo. Bỏ qua {skippedNoDate} đơn không có ngày tạo.", $"Report updated. Skipped {skippedNoDate} orders without a date.")
+                : Ui.T("Đã cập nhật báo cáo doanh thu.", "Revenue report updated.");
+        }
+        catch (Exception ex)
+        {
+            _statusMessage = Ui.T($"Lỗi tải báo cáo: {ex.Message}", $"Failed to load report: {ex.Message}");
+        }
+        finally
+        {
+            _isLoadingReport = false;
+        }
+    }
+
+    private IEnumerable<SaleLine> FilteredLines
+    {
+        get
+        {
+            var q = _lines.AsEnumerable();
+            if (!string.IsNullOrEmpty(_groupFilter))
+            {
+                q = q.Where(l => l.Group == _groupFilter);
+            }
+            if (!string.IsNullOrWhiteSpace(_productFilterKeyword))
+            {
+                var kw = _productFilterKeyword.Trim();
+                q = q.Where(l => l.Product.Contains(kw, StringComparison.OrdinalIgnoreCase));
+            }
+            return q;
+        }
+    }
+
+    private DateTime PeriodKey(DateTime d) => _period == "month" ? new DateTime(d.Year, d.Month, 1) : d.Date;
+
+    private string PeriodLabel(DateTime key) => _period == "month"
+        ? key.ToString("MM/yyyy", CultureInfo.InvariantCulture)
+        : key.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    private void Recompute()
+    {
+        var src = FilteredLines.ToList();
+
+        _totalRevenue = src.Sum(l => l.Revenue);
+        _totalUnits = src.Sum(l => l.Qty);
+        _orderCount = src.Select(l => l.OrderKey).Distinct().Count();
+
+        _groupRows = src
+            .GroupBy(l => l.Group)
+            .Select(g => new GroupRow { Name = g.Key, Units = g.Sum(x => x.Qty), Revenue = g.Sum(x => x.Revenue) })
+            .OrderByDescending(g => g.Revenue)
+            .ToList();
+
+        _groupNames = _groupRows.Select(g => g.Name).ToList();
+
+        _periodRows = src
+            .GroupBy(l => PeriodKey(l.Date))
+            .OrderBy(g => g.Key)
+            .Select(pg => new PeriodRow
+            {
+                Key = pg.Key,
+                Label = PeriodLabel(pg.Key),
+                TotalUnits = pg.Sum(x => x.Qty),
+                TotalRevenue = pg.Sum(x => x.Revenue),
+                Cells = pg.GroupBy(x => x.Group)
+                          .ToDictionary(x => x.Key, x => (x.Sum(y => y.Qty), x.Sum(y => y.Revenue)))
+                          .ToDictionary(kv => kv.Key, kv => new Cell(kv.Value.Item1, kv.Value.Item2))
+            })
+            .ToList();
+
+        _productRows = src
+            .GroupBy(l => new { l.Product, l.Group })
+            .Select(g => new ProductRow
+            {
+                Product = g.Key.Product,
+                Group = g.Key.Group,
+                Units = g.Sum(x => x.Qty),
+                Revenue = g.Sum(x => x.Revenue)
+            })
+            .OrderByDescending(r => r.Revenue)
+            .ToList();
+    }
+
+    // =====================================================================
+    //  EXPORT
+    // =====================================================================
+    private string StatusLabel() => _reportOrderStatus switch
+    {
+        "valid" => "Tất cả (trừ đơn đã hủy)",
+        "all" => "Tất cả trạng thái",
+        "pending" => "Chờ xử lý",
+        "completed" => "Hoàn tất",
+        "cancelled" => "Đã hủy",
+        _ => _reportOrderStatus
+    };
+
+    private string BuildPdfPrintableHtml()
+    {
+        var sb = new StringBuilder();
+        var periodTitle = _period == "month" ? "THEO THÁNG" : "THEO NGÀY";
+
+        sb.Append("<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"utf-8\" />");
+        sb.Append("<title>Báo Cáo Doanh Thu</title><style>");
+        sb.Append("body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:24px;}");
+        sb.Append("h1{font-size:20px;margin:0 0 8px 0;}h2{font-size:15px;margin:22px 0 8px 0;}");
+        sb.Append(".meta{font-size:13px;color:#475569;margin-bottom:14px;line-height:1.5;}");
+        sb.Append(".box{display:flex;gap:24px;flex-wrap:wrap;padding:10px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:16px;font-size:13px;}");
+        sb.Append("table{width:100%;border-collapse:collapse;font-size:12px;}");
+        sb.Append("th,td{padding:6px 8px;border:1px solid #cbd5e1;}th{background:#f1f5f9;text-align:left;}");
+        sb.Append(".r{text-align:right;}.c{text-align:center;}tfoot td{font-weight:bold;background:#f8fafc;}");
+        sb.Append("@media print{@page{size:A4 landscape;margin:12mm;}}");
+        sb.Append("</style></head><body>");
+
+        sb.Append("<h1>BÁO CÁO DOANH THU</h1><div class=\"meta\">");
+        sb.Append($"<div><strong>Kỳ báo cáo:</strong> {_reportFrom:dd/MM/yyyy} - {_reportTo:dd/MM/yyyy}</div>");
+        sb.Append($"<div><strong>Trạng thái đơn:</strong> {WebUtility.HtmlEncode(StatusLabel())}</div>");
+        if (!string.IsNullOrEmpty(_groupFilter))
+            sb.Append($"<div><strong>Nhóm sản phẩm:</strong> {WebUtility.HtmlEncode(_groupFilter)}</div>");
+        sb.Append($"<div><strong>Ngày xuất:</strong> {DateTime.Now:dd/MM/yyyy HH:mm}</div></div>");
+
+        sb.Append("<div class=\"box\">");
+        sb.Append($"<div><strong>Tổng doanh thu:</strong> {_totalRevenue:N0} VNĐ</div>");
+        sb.Append($"<div><strong>Tổng số lượng:</strong> {_totalUnits:N0}</div>");
+        sb.Append($"<div><strong>Số đơn:</strong> {_orderCount:N0}</div></div>");
+
+        // Theo nhóm
+        sb.Append("<h2>1. DOANH THU THEO NHÓM SẢN PHẨM</h2>");
+        sb.Append("<table><thead><tr><th class=\"c\" style=\"width:48px\">STT</th><th>Nhóm sản phẩm</th><th class=\"r\">Số lượng</th><th class=\"r\">Doanh thu (VNĐ)</th><th class=\"r\">Tỷ trọng</th></tr></thead><tbody>");
+        if (_groupRows.Count == 0)
+        {
+            sb.Append("<tr><td colspan=\"5\" class=\"c\">Không có dữ liệu.</td></tr>");
+        }
+        else
+        {
+            var i = 1;
+            foreach (var g in _groupRows)
+            {
+                var share = _totalRevenue == 0 ? 0 : g.Revenue / _totalRevenue * 100;
+                sb.Append($"<tr><td class=\"c\">{i++}</td><td>{WebUtility.HtmlEncode(g.Name)}</td><td class=\"r\">{g.Units:N0}</td><td class=\"r\">{g.Revenue:N0}</td><td class=\"r\">{share:0.0}%</td></tr>");
+            }
+        }
+        sb.Append($"</tbody><tfoot><tr><td colspan=\"2\" class=\"r\">Tổng cộng</td><td class=\"r\">{_totalUnits:N0}</td><td class=\"r\">{_totalRevenue:N0}</td><td class=\"r\">100%</td></tr></tfoot></table>");
+
+        // Theo kỳ x nhóm
+        sb.Append($"<h2>2. CHI TIẾT TỪNG NHÓM {periodTitle} (VNĐ)</h2>");
+        sb.Append("<table><thead><tr>");
+        sb.Append($"<th>{(_period == "month" ? "Tháng" : "Ngày")}</th>");
+        foreach (var g in _groupNames) sb.Append($"<th class=\"r\">{WebUtility.HtmlEncode(g)}</th>");
+        sb.Append("<th class=\"r\">Tổng kỳ</th></tr></thead><tbody>");
+        if (_periodRows.Count == 0)
+        {
+            sb.Append($"<tr><td colspan=\"{_groupNames.Count + 2}\" class=\"c\">Không có dữ liệu.</td></tr>");
+        }
+        else
+        {
+            foreach (var p in _periodRows)
+            {
+                sb.Append($"<tr><td>{p.Label}</td>");
+                foreach (var g in _groupNames)
+                {
+                    sb.Append(p.Cells.TryGetValue(g, out var c)
+                        ? $"<td class=\"r\">{c.Revenue:N0}<br/><small>{c.Units} SP</small></td>"
+                        : "<td class=\"r\">-</td>");
+                }
+                sb.Append($"<td class=\"r\"><strong>{p.TotalRevenue:N0}</strong></td></tr>");
+            }
+        }
+        sb.Append("</tbody><tfoot><tr><td>Tổng cộng</td>");
+        foreach (var g in _groupNames)
+        {
+            var gr = _groupRows.FirstOrDefault(x => x.Name == g);
+            sb.Append($"<td class=\"r\">{(gr?.Revenue ?? 0):N0}</td>");
+        }
+        sb.Append($"<td class=\"r\">{_totalRevenue:N0}</td></tr></tfoot></table>");
+
+        // Theo sản phẩm
+        sb.Append("<h2>3. DOANH THU TỪNG SẢN PHẨM</h2>");
+        sb.Append("<table><thead><tr><th class=\"c\" style=\"width:48px\">STT</th><th>Sản phẩm</th><th>Nhóm</th><th class=\"r\">Số lượng</th><th class=\"r\">Doanh thu (VNĐ)</th></tr></thead><tbody>");
+        if (_productRows.Count == 0)
+        {
+            sb.Append("<tr><td colspan=\"5\" class=\"c\">Không có dữ liệu.</td></tr>");
+        }
+        else
+        {
+            var i = 1;
+            foreach (var r in _productRows)
+            {
+                sb.Append($"<tr><td class=\"c\">{i++}</td><td>{WebUtility.HtmlEncode(r.Product)}</td><td>{WebUtility.HtmlEncode(r.Group)}</td><td class=\"r\">{r.Units:N0}</td><td class=\"r\">{r.Revenue:N0}</td></tr>");
+            }
+        }
+        sb.Append("</tbody></table>");
+
+        sb.Append("<script>window.addEventListener('load',function(){setTimeout(function(){window.print();},150);});</script>");
+        sb.Append("</body></html>");
+        return sb.ToString();
+    }
+
+    private async Task ExportPdfAsync()
+    {
+        await RefreshReportAsync();
+
+        var html = BuildPdfPrintableHtml();
+        var base64Html = Convert.ToBase64String(Encoding.UTF8.GetBytes(html));
+        var jsCall = "(() => { const b = Uint8Array.from(atob('" + base64Html + "'), c => c.charCodeAt(0)); const u = URL.createObjectURL(new Blob([b], { type: 'text/html;charset=utf-8' })); const w = window.open(u, '_blank'); if (!w) alert('Vui lòng bật pop-up để xuất PDF.'); setTimeout(() => URL.revokeObjectURL(u), 60000); })()";
+
+        await JS.InvokeVoidAsync("eval", jsCall);
+        _statusMessage = Ui.T("Đã mở cửa sổ xuất PDF. Chọn \"Save as PDF\" để lưu.", "Print window opened. Select \"Save as PDF\".");
+    }
+
+    private async Task DownloadCsvAsync()
+    {
+        await RefreshReportAsync();
+
+        var inv = CultureInfo.InvariantCulture;
+        var sb = new StringBuilder();
+        sb.AppendLine("Period,PeriodType,ProductGroup,UnitsSold,RevenueVND");
+
+        var periodType = _period == "month" ? "month" : "day";
+        var periodKey = _period == "month" ? "yyyy-MM" : "yyyy-MM-dd";
+
+        const string revenueFormat = "0.##";
+        var totalLabel = EscapeCsv("TỔNG KỲ");
+        var grandLabel = EscapeCsv("TỔNG CỘNG");
+
+        foreach (var p in _periodRows)
+        {
+            var periodText = p.Key.ToString(periodKey, inv);
+
+            foreach (var g in _groupNames)
+            {
+                if (!p.Cells.TryGetValue(g, out var c)) continue;
+
+                var groupText = EscapeCsv(g);
+                var revenueText = c.Revenue.ToString(revenueFormat, inv);
+                sb.AppendLine(periodText + "," + periodType + "," + groupText + "," + c.Units + "," + revenueText);
+            }
+
+            var periodRevenueText = p.TotalRevenue.ToString(revenueFormat, inv);
+            sb.AppendLine(periodText + "," + periodType + "," + totalLabel + "," + p.TotalUnits + "," + periodRevenueText);
+        }
+
+        var grandRevenueText = _totalRevenue.ToString(revenueFormat, inv);
+        sb.AppendLine("ALL,total," + grandLabel + "," + _totalUnits + "," + grandRevenueText);
+
+        var utf8WithBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        var bytes = utf8WithBom.GetPreamble().Concat(utf8WithBom.GetBytes(sb.ToString())).ToArray();
+        var base64Csv = Convert.ToBase64String(bytes); var fileName = $"doanh-thu-theo-{periodType}-{_reportFrom:yyyyMMdd}-{_reportTo:yyyyMMdd}.csv";
+        var jsCall = "(() => { const bin = atob('" + base64Csv + "'); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); const u = URL.createObjectURL(new Blob([arr], { type: 'text/csv;charset=utf-8;' })); const a = document.createElement('a'); a.href = u; a.download = '" + fileName + "'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u); })()";
+
+        await JS.InvokeVoidAsync("eval", jsCall);
+        _statusMessage = Ui.T($"Đã tải file {fileName}.", $"Downloaded {fileName}.");
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        var escaped = value.Replace("\"", "\"\"");
+        return "\"" + escaped + "\"";
+    }
+
+    // =====================================================================
+    //  REFLECTION HELPERS
+    // =====================================================================
+    private static IEnumerable<object> ExtractEnumerable(object? source, params string[] propertyNames)
+    {
+        if (source is null) return Array.Empty<object>();
+
+        foreach (var name in propertyNames)
+        {
+            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            if (prop?.GetValue(source) is System.Collections.IEnumerable enumerable and not string)
+            {
+                return enumerable.Cast<object>();
+            }
+        }
+        return Array.Empty<object>();
+    }
+
+    private static string? ReadString(object obj, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var prop = obj.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            var val = prop?.GetValue(obj)?.ToString();
+            if (!string.IsNullOrWhiteSpace(val)) return val.Trim();
+        }
+        return null;
+    }
+
+    private static int? ReadInt(object obj, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var prop = obj.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            var raw = prop?.GetValue(obj);
+            if (raw is int i) return i;
+            if (raw is long l) return (int)l;
+            if (raw is not null && int.TryParse(raw.ToString(), out var parsed)) return parsed;
+        }
+        return null;
+    }
+
+    private static decimal? ReadDecimal(object obj, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var prop = obj.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            var raw = prop?.GetValue(obj);
+            if (raw is decimal d) return d;
+            if (raw is double dbl) return (decimal)dbl;
+            if (raw is int i) return i;
+            if (raw is long l) return l;
+            if (raw is not null && decimal.TryParse(raw.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
+            {
+                return parsed;
+            }
+        }
+        return null;
+    }
+
+    private static DateTime? ReadDateTime(object obj, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var prop = obj.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            var raw = prop?.GetValue(obj);
+            if (raw is DateTime dt) return dt;
+            if (raw is DateTimeOffset dto) return dto.LocalDateTime;
+            if (raw is not null && DateTime.TryParse(raw.ToString(), out var parsed)) return parsed;
+        }
+        return null;
+    }
+
+    // =====================================================================
+    //  CMS
+    // =====================================================================
+    private void LoadFromSiteOrDefault()
+    {
+        _form = new CmsFormModel
+        {
+            HotlineVi = Site.Text("hotline", "0963.543.039"),
+            HotlineEn = Site.Text("hotlineEn", "0963543039"),
+            EmailGeneral = Site.Text("emailGeneral", "hello@vietcoldchain.vn"),
+            EmailExport = Site.Text("emailExport", "export@vietcoldchain.vn"),
+            AddressVi = Site.Text("addressVi", "Lô K1-K2-K3, Đường số 10, Cụm Công nghiệp Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh, Việt Nam"),
+            AddressEn = Site.Text("addressEn", "Lot K1-K2-K3, Road 10, Hai Son Duc Hoa Dong Industrial Cluster, My Hanh Commune, Tay Ninh Province, Vietnam"),
+            FooterAddressVi = Site.Text("footerAddressVi", "Cụm CN Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tây Ninh"),
+            FooterAddressEn = Site.Text("footerAddressEn", "Hai Son Duc Hoa Dong Cluster, Tay Ninh"),
+            WorkingHoursVi = Site.Text("workingHoursVi", "Thứ Hai - Thứ Bảy: 08:00 - 17:30 (GMT+7)"),
+            WorkingHoursEn = Site.Text("workingHoursEn", "Monday - Saturday: 08:00 - 17:30 (GMT+7)"),
+            GoogleMapsKeyword = Site.Text("mapsKeyword", "Lô K1-K2-K3 Đường số 10 Cụm Công nghiệp Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh"),
+            FacebookUrl = Site.Text("facebookUrl", "http://www.facebook.com/vietcoldchain.vn"),
+            TikTokUrl = Site.Text("tiktokUrl", "http://www.tiktok.com/@vietcoldchain"),
+            WhatsAppNumber = Site.Text("whatsapp", "84963543039"),
+            WeChatId = Site.Text("wechat", "vietcoldchain"),
+            StandardShippingFee = int.TryParse(Site.Text("standardShippingFee", "25000"), out var fee) ? fee : 25000,
+            FreeShippingThreshold = int.TryParse(Site.Text("freeShippingThreshold", "200000"), out var threshold) ? threshold : 200000
+        };
+    }
+
+    private void ResetDefault()
+    {
+        _form = new CmsFormModel
+        {
+            HotlineVi = "0963.543.039",
+            HotlineEn = "0963543039",
+            EmailGeneral = "hello@vietcoldchain.vn",
+            EmailExport = "export@vietcoldchain.vn",
+            AddressVi = "Lô K1-K2-K3, Đường số 10, Cụm Công nghiệp Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh, Việt Nam",
+            AddressEn = "Lot K1-K2-K3, Road 10, Hai Son Duc Hoa Dong Industrial Cluster, My Hanh Commune, Tay Ninh Province, Vietnam",
+            FooterAddressVi = "Cụm CN Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tây Ninh",
+            FooterAddressEn = "Hai Son Duc Hoa Dong Cluster, Tay Ninh",
+            WorkingHoursVi = "Thứ Hai - Thứ Bảy: 08:00 - 17:30 (GMT+7)",
+            WorkingHoursEn = "Monday - Saturday: 08:00 - 17:30 (GMT+7)",
+            GoogleMapsKeyword = "Lô K1-K2-K3 Đường số 10 Cụm Công nghiệp Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh",
+            FacebookUrl = "http://www.facebook.com/vietcoldchain.vn",
+            TikTokUrl = "http://www.tiktok.com/@vietcoldchain",
+            WhatsAppNumber = "84963543039",
+            WeChatId = "vietcoldchain",
+            StandardShippingFee = 25000,
+            FreeShippingThreshold = 200000
+        };
+        _editContext = new EditContext(_form);
+        _statusMessage = Ui.T("Đã khôi phục giá trị mặc định (chưa lưu).", "Default values restored (unsaved).");
+    }
+
+    private async Task SaveAllContent()
+    {
+        if (!_editContext.Validate())
+        {
+            _statusMessage = Ui.T("Vui lòng kiểm tra lại các trường bắt buộc.", "Please check required fields.");
+            return;
+        }
+
+        await HandleValidSubmit();
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (_isSaving) return;
+
+        _isSaving = true;
+        try
+        {
+            var values = new Dictionary<string, string>
+            {
+                ["hotline"] = _form.HotlineVi,
+                ["hotlineCall"] = new string(_form.HotlineEn.Where(char.IsDigit).ToArray()),
+                ["hotlineEn"] = _form.HotlineEn,
+                ["emailGeneral"] = _form.EmailGeneral,
+                ["emailExport"] = _form.EmailExport,
+                ["addressVi"] = _form.AddressVi,
+                ["addressEn"] = _form.AddressEn,
+                ["footerAddressVi"] = _form.FooterAddressVi,
+                ["footerAddressEn"] = _form.FooterAddressEn,
+                ["workingHoursVi"] = _form.WorkingHoursVi,
+                ["workingHoursEn"] = _form.WorkingHoursEn,
+                ["mapsKeyword"] = _form.GoogleMapsKeyword,
+                ["facebookUrl"] = _form.FacebookUrl,
+                ["tiktokUrl"] = _form.TikTokUrl,
+                ["whatsapp"] = _form.WhatsAppNumber,
+                ["wechat"] = _form.WeChatId,
+                ["standardShippingFee"] = _form.StandardShippingFee.ToString(),
+                ["freeShippingThreshold"] = _form.FreeShippingThreshold.ToString()
+            };
+
+            TryApplyToSiteContentState(values);
+            TryInvokeSiteChangeNotification();
+
+            _statusMessage = Ui.T("Đã cập nhật nội dung trên giao diện quản trị.", "Content updated in admin workspace.");
+            await Task.CompletedTask;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void TryApplyToSiteContentState(IReadOnlyDictionary<string, string> values)
+    {
+        var siteType = Site.GetType();
+        var setter = siteType.GetMethod("SetText", new[] { typeof(string), typeof(string) })
+                     ?? siteType.GetMethod("Set", new[] { typeof(string), typeof(string) });
+
+        if (setter is not null)
+        {
+            foreach (var pair in values)
+            {
+                setter.Invoke(Site, new object?[] { pair.Key, pair.Value });
+            }
+        }
+    }
+
+    private void TryInvokeSiteChangeNotification()
+    {
+        var siteType = Site.GetType();
+
+        foreach (var methodName in new[] { "NotifyChanged", "NotifyStateChanged", "OnChanged" })
+        {
+            var method = siteType.GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes);
+            if (method is not null)
+            {
+                method.Invoke(Site, null);
+                return;
+            }
+        }
+    }
+
+    // =====================================================================
+    //  MODELS
+    // =====================================================================
+    private sealed record SaleLine(DateTime Date, string Group, string Product, int Qty, decimal Revenue, string OrderKey);
+    private sealed record Cell(int Units, decimal Revenue);
+
+    private sealed class GroupRow
+    {
+        public string Name { get; set; } = "";
+        public int Units { get; set; }
+        public decimal Revenue { get; set; }
+    }
+
+    private sealed class PeriodRow
+    {
+        public DateTime Key { get; set; }
+        public string Label { get; set; } = "";
+        public int TotalUnits { get; set; }
+        public decimal TotalRevenue { get; set; }
+        public Dictionary<string, Cell> Cells { get; set; } = new();
+    }
+
+    private sealed class ProductRow
+    {
+        public string Product { get; set; } = "";
+        public string Group { get; set; } = "";
+        public int Units { get; set; }
+        public decimal Revenue { get; set; }
+    }
+
+    private sealed class CmsFormModel
+    {
+        public string HotlineVi { get; set; } = "";
+        public string HotlineEn { get; set; } = "";
+
+        [Required(ErrorMessage = "Email tiếp nhận chung là bắt buộc.")]
+        [EmailAddress(ErrorMessage = "Email tiếp nhận chung không hợp lệ.")]
+        public string EmailGeneral { get; set; } = "";
+
+        [Required(ErrorMessage = "Email phòng xuất khẩu là bắt buộc.")]
+        [EmailAddress(ErrorMessage = "Email phòng xuất khẩu không hợp lệ.")]
+        public string EmailExport { get; set; } = "";
+
+        [Required(ErrorMessage = "Địa chỉ tiếng Việt là bắt buộc.")]
+        public string AddressVi { get; set; } = "";
+
+        [Required(ErrorMessage = "Facility address in English is required.")]
+        public string AddressEn { get; set; } = "";
+
+        public string FooterAddressVi { get; set; } = "";
+        public string FooterAddressEn { get; set; } = "";
+        public string WorkingHoursVi { get; set; } = "";
+        public string WorkingHoursEn { get; set; } = "";
+        public string GoogleMapsKeyword { get; set; } = "";
+        public string FacebookUrl { get; set; } = "";
+        public string TikTokUrl { get; set; } = "";
+        public string WhatsAppNumber { get; set; } = "";
+        public string WeChatId { get; set; } = "";
+
+        [Range(0, int.MaxValue, ErrorMessage = "Phí vận chuyển phải lớn hơn hoặc bằng 0.")]
+        public int StandardShippingFee { get; set; }
+
+        [Range(0, int.MaxValue, ErrorMessage = "Ngưỡng miễn phí vận chuyển phải lớn hơn hoặc bằng 0.")]
+        public int FreeShippingThreshold { get; set; }
+    }
+}

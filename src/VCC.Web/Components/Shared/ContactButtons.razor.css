@@ -1,0 +1,33 @@
+﻿.contact-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+    background: #0f172a;
+}
+
+.btn-contact {
+    flex: 1 1 220px;
+    padding: 10px;
+    text-align: center;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .btn-contact:hover {
+        color: #fff;
+        filter: brightness(1.15);
+    }
+
+.mail {
+    background: #3f5f6b;
+}
+
+.phone {
+    background: #d97725;
+}
+
+.zalo {
+    background: #0068ff;
+}

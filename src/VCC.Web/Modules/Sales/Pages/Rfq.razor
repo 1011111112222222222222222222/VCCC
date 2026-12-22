@@ -1,0 +1,96 @@
+@page "/rfq"
+@page "/rfq/{Slug}"
+@inject CatalogApi Catalog
+@inject SalesApi Api
+@inject UiState Ui
+@inject NavigationManager Nav
+
+<PageTitle>RFQ</PageTitle>
+<div class="container narrow">
+    <h1>@Ui.T("Yêu cầu báo giá (B2B)", "Request for Quotation (B2B)")</h1>
+    <div class="card">
+        <Alert Error="@_error" />
+        <div class="form2">
+            <div class="field full"><label>@Ui.T("Sản phẩm", "Product") *</label>
+                <select class="input" @bind="_productId">
+                    <option value="">—</option>
+                    @foreach (var p in _products) { <option value="@p.Id">@p.Title(Ui.Lang)@(string.IsNullOrEmpty(p.Moq) ? "" : $" (MOQ {p.Moq})")</option> }
+                </select></div>
+            <div class="field"><label>@Ui.T("Số lượng", "Quantity")</label><input class="input" type="number" min="1" @bind="_qty" /></div>
+            <div class="field"><label>Incoterms</label>
+                <select class="input" @bind="_f.Incoterms"><option value="">—</option><option>EXW</option><option>FOB</option><option>CIF</option><option>CFR</option><option>DDP</option></select></div>
+            <div class="field"><label>@Ui.T("Họ tên", "Contact name") *</label><input class="input" @bind="_f.CustomerName" /></div>
+            <div class="field"><label>@Ui.T("Điện thoại", "Phone") *</label><input class="input" @bind="_f.CustomerPhone" /></div>
+            <div class="field"><label>Email *</label><input class="input" type="email" @bind="_f.CustomerEmail" /></div>
+            <div class="field"><label>@Ui.T("Công ty", "Company")</label><input class="input" @bind="_f.CustomerCompany" /></div>
+            <div class="field"><label>@Ui.T("Mã số thuế", "Tax ID")</label><input class="input" @bind="_f.CustomerTaxId" /></div>
+            <div class="field"><label>@Ui.T("Quốc gia", "Country")</label><input class="input" @bind="_f.CustomerCountry" /></div>
+            <div class="field full"><label>@Ui.T("Ghi chú", "Notes")</label><textarea class="input" rows="3" @bind="_f.Notes"></textarea></div>
+        </div>
+        <button class="btn primary" disabled="@_busy" @onclick="Submit">@Ui.T("Gửi yêu cầu", "Send request")</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+    private readonly CreateOrderRequest _f = new() { OrderType = OrderTypes.B2BRfq, PaymentMethod = null };
+    private List<ProductDto> _products = new(); private string _productId = ""; private int _qty = 1;
+    private string? _error; private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Catalog.ListAsync(new ProductQuery { PageSize = 100 });
+        _products = r.Data?.Items ?? new();
+        if (!string.IsNullOrEmpty(Slug)) _productId = _products.FirstOrDefault(p => p.Slug == Slug)?.Id ?? "";
+    }
+
+    private async Task Submit()
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_productId))
+            {
+                _error = Ui.T("Vui lòng chọn sản phẩm.", "Please select a product.");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(_f.CustomerName))
+            {
+                _error = Ui.T("Vui lòng nhập họ tên.", "Please enter your contact name.");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(_f.CustomerPhone) || _f.CustomerPhone.Count(char.IsDigit) < 8)
+            {
+                _error = Ui.T("Số điện thoại không hợp lệ.", "Invalid phone number.");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(_f.CustomerEmail) || !_f.CustomerEmail.Contains('@'))
+            {
+                _error = Ui.T("Vui lòng nhập email hợp lệ.", "Please enter a valid email address.");
+                return;
+            }
+
+            _f.CustomerName = _f.CustomerName.Trim();
+            _f.CustomerPhone = _f.CustomerPhone.Trim();
+            _f.CustomerEmail = _f.CustomerEmail.Trim();
+            _f.Items = new() { new OrderItemRequest { ProductId = _productId, Quantity = Math.Clamp(_qty, 1, 100000) } };
+
+            var r = await Api.CreateAsync(_f);
+            if (r.Ok && r.Data is { } o)
+                Nav.NavigateTo($"/order/success/{Uri.EscapeDataString(o.OrderNumber)}");
+            else
+                _error = r.Error ?? Ui.T("Không thể gửi yêu cầu.", "Unable to submit the request.");
+        }
+        catch (Exception ex)
+        {
+            _error = Ui.T("Không thể kết nối máy chủ: " + ex.Message, "Unable to connect to the server: " + ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

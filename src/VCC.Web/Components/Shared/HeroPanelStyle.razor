@@ -1,0 +1,89 @@
+﻿@* Kiểu mới cho panel "Sản phẩm bán lẻ nổi bật". Đặt <HeroPanelStyle /> ở CUỐI Home.razor. *@
+<style>
+    .vpm-panel {
+        height: clamp(420px, 66vh, 540px);
+        border-radius: 22px;
+        background: #fff7ed;
+        border: 1px solid rgba(255, 255, 255, .6);
+        box-shadow: 0 28px 60px rgba(2, 6, 23, .45), 0 0 0 5px rgba(249, 115, 22, .28);
+    }
+
+        .vpm-panel .vpm-head {
+            justify-content: flex-start;
+            padding: 16px 18px;
+            border: 0;
+            background: linear-gradient(120deg, #c2410c, #f97316);
+        }
+
+            .vpm-panel .vpm-head::before {
+                content: "★";
+                display: grid;
+                place-items: center;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                background: #fff;
+                color: #ea580c;
+            }
+
+            .vpm-panel .vpm-head h2 {
+                color: #fff;
+                font-size: 17px;
+            }
+
+        /* Dùng margin trên từng thẻ để vòng lặp vẫn liền mạch */
+        .vpm-panel .vpm-item {
+            margin: 0 12px 10px;
+            padding: 10px;
+            gap: 12px;
+            border: 1px solid #fed7aa;
+            border-radius: 16px;
+            background: #fff;
+        }
+
+            .vpm-panel .vpm-item:hover {
+                background: #fff;
+                border-color: #f97316;
+                box-shadow: 0 8px 20px rgba(234, 88, 12, .22);
+            }
+
+                .vpm-panel .vpm-item:hover .vpm-info {
+                    transform: none;
+                }
+
+        .vpm-panel .vpm-thumb {
+            width: 96px;
+            height: 96px;
+            border-radius: 12px;
+        }
+
+        .vpm-panel .vpm-name {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .vpm-panel .vpm-price {
+            font-size: 17px;
+            color: #c2410c;
+        }
+
+        .vpm-panel .vpm-add {
+            min-height: 34px;
+            padding: 0 14px;
+            border: 0;
+            border-radius: 999px;
+            background: linear-gradient(120deg, #c2410c, #ea580c);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(234, 88, 12, .35);
+        }
+
+            .vpm-panel .vpm-add:hover {
+                filter: brightness(1.1);
+            }
+
+    @@media (max-width: 960px) {
+        .vpm-panel {
+            height: 440px;
+        }
+    }
+</style>

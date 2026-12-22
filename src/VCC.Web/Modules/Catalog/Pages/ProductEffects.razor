@@ -1,0 +1,275 @@
+﻿@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (Loading)
+{
+    <div class="vcc-container">
+        <div class="home-product-grid catalog-product-grid" aria-hidden="true">
+            @for (var i = 0; i < 6; i++)
+            {
+                <div class="vcc-skeleton"><i></i><b></b><b></b><b></b></div>
+            }
+        </div>
+    </div>
+}
+
+<style>
+    /* Thẻ sản phẩm: viền cam phát sáng khi rê chuột */
+    .catalog-section .vcc-shop-grid .vcc-shop-card:hover,
+    .catalog-section .vcc-shop-grid .vcc-shop-card.is-hovered {
+        box-shadow: 0 0 0 2px #fb923c, 0 0 28px rgba(249,115,22,.45), 0 30px 55px rgba(15,23,42,.22) !important;
+    }
+
+    .catalog-section .vcc-shop-card:hover .retail-category-badge {
+        animation: vcc-fx-bounce .6s ease;
+    }
+
+    .catalog-section .vcc-shop-card:hover .retail-certifications span {
+        animation: vcc-fx-rise .4s ease both;
+    }
+
+    .catalog-section .retail-certifications span:nth-child(2) {
+        animation-delay: .06s;
+    }
+
+    .catalog-section .retail-certifications span:nth-child(3) {
+        animation-delay: .12s;
+    }
+
+    .catalog-section .retail-certifications span:nth-child(4) {
+        animation-delay: .18s;
+    }
+
+    /* Nút: vệt sáng chạy ngang và gợn sóng khi bấm */
+    .catalog-section .retail-add-cart, .catalog-section .catalog-filter {
+        position: relative;
+        overflow: hidden;
+    }
+
+        .catalog-section .retail-add-cart::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -60%;
+            width: 40%;
+            background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+            pointer-events: none;
+        }
+
+    .catalog-section .vcc-shop-card:hover .retail-add-cart::after {
+        animation: vcc-fx-shine .9s ease;
+    }
+
+    .vcc-ripple {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        margin: -6px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: .35;
+        pointer-events: none;
+        animation: vcc-fx-ripple .6s ease-out forwards;
+    }
+
+    /* Nút danh mục */
+    .catalog-section .catalog-filter {
+        transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+    }
+
+        .catalog-section .catalog-filter:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 18px rgba(234,88,12,.22);
+        }
+
+        .catalog-section .catalog-filter.active {
+            animation: vcc-fx-bounce .5s ease;
+            box-shadow: 0 8px 20px rgba(234,88,12,.35);
+        }
+
+    /* Thanh đếm thời gian trên thông báo giỏ hàng */
+    .vcc-products-toast::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 100%;
+        background: #16a34a;
+        transform-origin: left;
+        animation: vcc-fx-timer 2.8s linear forwards;
+    }
+
+    /* Khung chờ lấp lánh */
+    .vcc-skeleton {
+        padding: 14px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+    }
+
+        .vcc-skeleton i, .vcc-skeleton b {
+            display: block;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #f1f5f9 25%, #ffe8d5 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: vcc-fx-shimmer 1.2s linear infinite;
+        }
+
+        .vcc-skeleton i {
+            height: 190px;
+        }
+
+        .vcc-skeleton b {
+            height: 14px;
+            margin-top: 12px;
+        }
+
+            .vcc-skeleton b:last-child {
+                width: 55%;
+            }
+
+    @@keyframes vcc-fx-bounce {
+        40% {
+            transform: translateY(-5px) scale(1.07);
+        }
+
+        70% {
+            transform: translateY(1px) scale(.98);
+        }
+    }
+
+    @@keyframes vcc-fx-rise {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+    }
+
+    @@keyframes vcc-fx-shine {
+        to {
+            left: 130%;
+        }
+    }
+
+    @@keyframes vcc-fx-ripple {
+        to {
+            transform: scale(22);
+            opacity: 0;
+        }
+    }
+
+    @@keyframes vcc-fx-timer {
+        to {
+            transform: scaleX(0);
+        }
+    }
+
+    @@keyframes vcc-fx-shimmer {
+        to {
+            background-position: -200% 0;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .catalog-section *, .vcc-products-toast::after {
+            animation: none !important;
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public bool Loading { get; set; }
+
+    private const string Script = @"
+(() => {
+    if (window.__vccFx) window.__vccFx();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const seen = new WeakSet();
+
+    // Thẻ nằm dưới màn hình sẽ trượt lên khi cuộn tới
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        if (e.target.__reveal) e.target.__reveal.play();
+        io.unobserve(e.target);
+    }), { threshold: 0.15 });
+
+    const scan = () => document.querySelectorAll('.catalog-section [data-vcc-card]').forEach((card, i) => {
+        if (seen.has(card)) return;
+        seen.add(card);
+        if (card.getBoundingClientRect().top < window.innerHeight) return;
+        card.__reveal = card.animate(
+            [{ opacity: 0, transform: 'translateY(70px) scale(.9)' }, { opacity: 1, transform: 'none' }],
+            { duration: 650, delay: (i % 3) * 100, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+        card.__reveal.pause();
+        io.observe(card);
+    });
+
+    // Ảnh bay vào giỏ hàng
+    const fly = (card) => {
+        const img = card && card.querySelector('.retail-product-image img');
+        if (!img) return;
+
+        const from = img.getBoundingClientRect();
+        const cart = document.querySelector('[data-cart-icon], a[href=\'/cart\'], a[href=\'cart\']');
+        const to = cart ? cart.getBoundingClientRect()
+                        : { left: window.innerWidth - 60, top: 20, width: 30, height: 30 };
+        const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+        const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+
+        const ghost = img.cloneNode();
+        ghost.style.cssText = 'position:fixed;z-index:2147483000;pointer-events:none;object-fit:cover;border-radius:16px;'
+            + 'left:' + from.left + 'px;top:' + from.top + 'px;width:' + from.width + 'px;height:' + from.height + 'px;';
+        document.body.appendChild(ghost);
+
+        ghost.animate([
+            { transform: 'none', opacity: 1 },
+            { transform: 'translate(' + dx * .45 + 'px,' + (dy * .45 - 90) + 'px) scale(.5) rotate(12deg)', opacity: 1 },
+            { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.08) rotate(35deg)', opacity: .4 }
+        ], { duration: 850, easing: 'ease-in-out' }).onfinish = () => {
+            ghost.remove();
+            if (cart) cart.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], 400);
+        };
+    };
+
+    const onClick = (e) => {
+        const btn = e.target.closest('.catalog-section .retail-add-cart, .catalog-section .catalog-filter');
+        if (!btn) return;
+
+        const r = btn.getBoundingClientRect();
+        const dot = document.createElement('span');
+        dot.className = 'vcc-ripple';
+        dot.style.left = (e.clientX - r.left) + 'px';
+        dot.style.top = (e.clientY - r.top) + 'px';
+        btn.appendChild(dot);
+        setTimeout(() => dot.remove(), 600);
+
+        if (btn.matches('.retail-add-cart')) fly(btn.closest('[data-vcc-card]'));
+    };
+
+    const mo = new MutationObserver(scan);
+    mo.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', onClick);
+    scan();
+
+    window.__vccFx = () => {
+        mo.disconnect();
+        io.disconnect();
+        document.removeEventListener('click', onClick);
+    };
+})();
+";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("eval", Script); } catch { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("eval", "window.__vccFx && window.__vccFx()"); } catch { }
+    }
+}

@@ -1,0 +1,1447 @@
+@page "/products"
+@page "/shop"
+@implements IDisposable
+@inject CatalogApi Api
+@inject UiState Ui
+@inject SiteContentState Site
+@inject CartState Cart
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@using VCC.Web.Modules.Content
+@inject CatalogSyncBus SyncBus
+<PageTitle>@Ui.T("Sản phẩm", "Products") | Vietcold Chain</PageTitle>
+
+<div class="catalog-section">
+    <div class="catalog-toolbar">
+        <div class="catalog-search-wrap" style="margin-left:auto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M16 16l4 4" /></svg>
+            <input class="catalog-search" placeholder="@Ui.T("Tìm kiếm sầu riêng, xoài, thanh long...", "Search durian, mango, dragon fruit...")" value="@_search" @oninput="OnSearchInput" />
+        </div>
+    </div>
+
+    <div class="catalog-body">
+        <div class="vcc-container">
+            <div class="catalog-head">
+                <div class="catalog-head-text">
+                    <h1>@Ui.T("Danh Mục Sản Phẩm Vietcold Chain", "Vietcold Chain Product Catalog")</h1>
+                    <p>@Ui.T($"Hiển thị {_items.Count} / {_totalProductsFromApi} sản phẩm đạt chuẩn chất lượng", $"Showing {_items.Count} / {_totalProductsFromApi} quality-certified products")</p>
+                </div>
+                <a class="catalog-head-cta" href="/contact">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-4-1-2 2c-3.2-1.3-5.7-3.8-7-7l2-2-1-5Z" /></svg>
+                    @Ui.T("Liên hệ tư vấn / Hợp tác", "Contact / Partnership")
+                </a>
+            </div>
+        </div>
+        <ProductEffects Loading="_loading" />
+        @if (!_loading)
+        {
+            <div class="vcc-container">
+                <div class="home-product-grid catalog-product-grid vcc-shop-grid"
+                     data-vcc-shop-motion="grid"
+                     data-vcc-page="@_page"
+                     @key="@($"grid-{_page}-{_cat}-{_search}")">
+                    @{
+                        var cardIndex = 0;
+                    }
+                    @foreach (var p in _items)
+                    {
+                        var visibleOptions = ProductSpecs.ParseOptions(p.Specs).Take(3).ToList();
+                        var selectedIndex = GetSelectedIndex(p.Id, visibleOptions);
+                        // Chỉ dùng giá theo quy cách khi có từ 2 quy cách trở lên
+                        var selectedOption = visibleOptions.Count > 1 ? visibleOptions[selectedIndex] : null;
+                        var displayPrice = selectedOption?.Price ?? p.RetailPrice ?? 0;
+                        var name = ProductText.WithWeight(p.Title(Ui.Lang), selectedOption?.Label, p.RetailWeight);
+                        var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
+                        var staggerMs = Math.Min((cardIndex % PageSize) * 45, 225);
+                        cardIndex++;
+
+                        <article class="retail-product-card vcc-shop-card vcc-page-anim"
+                                 style="@($"--vcc-stagger:{staggerMs}ms;")"
+                                 data-vcc-card
+                                 @key="@($"{_page}-{p.Id}")">
+                            <a class="retail-product-image" href="/products/@p.Slug">
+                                @if (p.Images.Count > 0)
+                                {
+                                    <img src="@p.Images[0]" alt="@name" loading="lazy" decoding="async" />
+                                }
+                                <span class="retail-category-badge">@(!string.IsNullOrWhiteSpace(p.Badge(Ui.Lang)) ? p.Badge(Ui.Lang) : Site.CategoryName(p.Category, Ui.Lang))</span>
+                                <div class="retail-certifications">
+                                    @foreach (var cert in certifications.Take(4))
+                                    {
+                                        <span>@cert</span>
+                                    }
+                                </div>
+                            </a>
+
+                            <div class="retail-product-body">
+                                <h3><a href="/products/@p.Slug">@name</a></h3>
+                                <p class="retail-product-desc">@p.ShortDesc(Ui.Lang)</p>
+
+                                @if (p.IsRetail)
+                                {
+                                    <div class="retail-price-box" data-vcc-price>
+                                        <span class="retail-price-label">@Ui.T("Giá bán lẻ:", "Retail price:")</span>
+                                        <strong class="retail-price-value">@ProductText.Vnd(displayPrice)</strong>
+                                    </div>
+                                    @if (visibleOptions.Count > 1)
+                                    {
+                                        <div class="retail-option-row">
+                                            @for (var i = 0; i < visibleOptions.Count; i++)
+                                            {
+                                                var idx = i;
+                                                var option = visibleOptions[idx];
+                                                var isSelected = idx == selectedIndex;
+                                                <button type="button"
+                                                        @key="@($"{p.Id}-opt-{idx}-{option.Label}")"
+                                                        class="vcc-opt-btn @(isSelected ? "is-selected active" : "")"
+                                                        style="@GetOptionButtonStyle(isSelected)"
+                                                        aria-pressed="@isSelected"
+                                                        @onclick="() => SelectOption(p.Id, idx, option)">
+                                                    @ProductText.Weight(option.Label)
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                }
+
+                                <div class="retail-product-actions">
+                                    @if (p.IsRetail)
+                                    {
+                                        <button class="retail-add-cart" type="button" data-vcc-add-cart
+                                                @onclick="() => AddToCart(p, selectedOption)">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5h11l-1 9h-9l-1-9Z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /></svg>
+                                            @Ui.T("Thêm vào giỏ", "Add to cart")
+                                        </button>
+                                    }
+                                    <a class="retail-detail" href="/products/@p.Slug">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h6" /></svg>
+                                        @Ui.T("Xem chi tiết", "View details")
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                @if (_totalPages > 1)
+                {
+                    <nav class="vcc-catalog-pagination vcc-pagination-motion" data-vcc-pagination
+                         aria-label="@Ui.T("Phân trang sản phẩm", "Product pagination")">
+                        <button type="button" class="vcc-page-btn vcc-page-arrow" disabled="@(_page <= 1)"
+                                aria-label="@Ui.T("Trang trước", "Previous page")"
+                                @onclick="() => OnPageClickAsync(_page - 1)">
+                            ‹
+                        </button>
+
+                        <div class="vcc-page-numbers">
+                            @foreach (var token in BuildPaginationTokens(_page, _totalPages))
+                            {
+                                if (token is null)
+                                {
+                                    <span class="vcc-page-ellipsis" aria-hidden="true">…</span>
+                                }
+                                else
+                                {
+                                    var target = token.Value;
+                                    var isCurrent = target == _page;
+                                    <button type="button"
+                                            class="vcc-page-btn vcc-page-num @(isCurrent ? "is-active" : "")"
+                                            aria-current="@(isCurrent ? "page" : null)"
+                                            @onclick="() => OnPageClickAsync(target)">
+                                        @target
+                                    </button>
+                                }
+                            }
+                        </div>
+
+                        <button type="button" class="vcc-page-btn vcc-page-arrow" disabled="@(_page >= _totalPages)"
+                                aria-label="@Ui.T("Trang sau", "Next page")"
+                                @onclick="() => OnPageClickAsync(_page + 1)">
+                            ›
+                        </button>
+
+                        <span class="vcc-page-indicator">
+                            @Ui.T($"Trang {_page} / {_totalPages} ({PageSize} sp/trang)", $"Page {_page} of {_totalPages} ({PageSize} items/page)")
+                        </span>
+                    </nav>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_cartToast))
+{
+    <div class="vcc-products-toast" role="status" aria-live="polite">
+        <span class="vcc-products-toast-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+        </span>
+        <div class="vcc-products-toast-body">
+            <strong>@Ui.T("Đã thêm vào giỏ hàng", "Added to cart")</strong>
+            <span>@_cartToast</span>
+        </div>
+    </div>
+}
+
+<style>
+    /* ===== TOOLBAR: DANH MỤC (CUỘN NGANG) + Ô TÌM KIẾM ===== */
+    .catalog-section .catalog-toolbar {
+        display: flex !important;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .vcc-cat-scroller {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .catalog-section .catalog-categories {
+        position: relative;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-width: 0 !important;
+        max-width: 100%;
+        overflow-x: auto !important;
+        overflow-y: hidden;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        padding: 2px 2px;
+    }
+
+        .catalog-section .catalog-categories::-webkit-scrollbar {
+            display: none;
+        }
+
+        .catalog-section .catalog-categories .catalog-filter {
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+
+    .vcc-cat-scroller.has-left .catalog-categories {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px);
+        mask-image: linear-gradient(to right, transparent 0, #000 36px);
+    }
+
+    .vcc-cat-scroller.has-right .catalog-categories {
+        -webkit-mask-image: linear-gradient(to left, transparent 0, #000 36px);
+        mask-image: linear-gradient(to left, transparent 0, #000 36px);
+    }
+
+    .vcc-cat-scroller.has-left.has-right .catalog-categories {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+    }
+
+    .vcc-cat-nav {
+        display: none;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid #cbd5e1;
+        border-radius: 50%;
+        background: #fff;
+        color: #334155;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .1);
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+        z-index: 2;
+    }
+
+        .vcc-cat-nav:hover {
+            background: #fff7ed;
+            border-color: #ea580c;
+            color: #c2410c;
+            transform: scale(1.06);
+        }
+
+        .vcc-cat-nav.is-prev {
+            margin-right: 6px;
+        }
+
+        .vcc-cat-nav.is-next {
+            margin-left: 6px;
+        }
+
+    .vcc-cat-scroller.has-left .vcc-cat-nav.is-prev,
+    .vcc-cat-scroller.has-right .vcc-cat-nav.is-next {
+        display: inline-flex;
+    }
+
+    .catalog-section .catalog-search-wrap {
+        flex: 0 0 auto;
+        width: 300px;
+        max-width: 100%;
+    }
+
+        .catalog-section .catalog-search-wrap .catalog-search {
+            width: 100%;
+        }
+
+    @@media (max-width: 900px) {
+        .catalog-section .catalog-toolbar {
+            flex-wrap: wrap;
+        }
+
+        .catalog-section .catalog-search-wrap {
+            order: 1;
+            flex: 1 1 100%;
+            width: 100%;
+        }
+
+        .vcc-cat-scroller {
+            order: 2;
+            flex: 1 1 100%;
+            width: 100%;
+        }
+    }
+
+    /* ===== LƯỚI 3 CỘT (3 x 3 = 9 SẢN PHẨM) ===== */
+    @@media (min-width: 901px) {
+        .catalog-section .catalog-product-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+    }
+
+    /* ===== PRODUCT INFORMATION ===== */
+    .retail-price-box {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .retail-price-label {
+        font-size: 12.5px;
+        color: #64748b;
+    }
+
+    .retail-price-value {
+        font-size: 16px;
+        font-weight: 800;
+        color: #ea580c;
+    }
+
+    .retail-option-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    /* ===== CATALOG HEADER ===== */
+    .catalog-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 26px 0 18px;
+    }
+
+    .catalog-body {
+        background: #f8fafc;
+        padding-bottom: 56px;
+    }
+
+    .catalog-head-text h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.25;
+        color: #0f172a;
+    }
+
+    .catalog-head-text p {
+        margin: 4px 0 0;
+        font-size: 11.5px;
+        color: #64748b;
+    }
+
+    .catalog-head-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        height: 36px;
+        padding: 0 18px;
+        border: 1px solid #fdba74;
+        border-radius: 999px;
+        background: #fff7ed;
+        color: #c2410c;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background .15s, transform .2s ease, box-shadow .2s ease;
+    }
+
+        .catalog-head-cta:hover {
+            background: #ffedd5;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(194, 65, 12, .12);
+        }
+
+        .catalog-head-cta svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    @@media (max-width: 640px) {
+        .catalog-head {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+
+    /* ===== PAGINATION BAR ===== */
+    .vcc-catalog-pagination {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 32px;
+        padding: 12px 16px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+    }
+
+    .vcc-page-numbers {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .vcc-page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #fff;
+        color: #1e293b;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+        .vcc-page-btn:hover:not(:disabled) {
+            border-color: #ea580c;
+            background: #fff7ed;
+            color: #c2410c;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(194, 65, 12, .12);
+        }
+
+        .vcc-page-btn:active:not(:disabled) {
+            transform: scale(.92);
+        }
+
+        .vcc-page-btn.is-active {
+            border-color: #c2410c;
+            background: #c2410c;
+            color: #fff;
+            box-shadow: 0 6px 14px rgba(194, 65, 12, .24);
+        }
+
+        .vcc-page-btn:disabled {
+            opacity: .42;
+            cursor: not-allowed;
+            background: #f8fafc;
+        }
+
+    .vcc-page-ellipsis {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 36px;
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 700;
+        user-select: none;
+    }
+
+    .vcc-page-indicator {
+        margin-left: 6px;
+        padding-left: 12px;
+        border-left: 1px solid #e2e8f0;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    @@media (max-width: 560px) {
+        .vcc-page-indicator {
+            width: 100%;
+            margin-left: 0;
+            padding-left: 0;
+            padding-top: 6px;
+            border-left: 0;
+            border-top: 1px solid #f1f5f9;
+            text-align: center;
+        }
+    }
+
+    /* ===== CARD ENTRANCE + HOVER ===== */
+    .vcc-shop-card.vcc-page-anim {
+        animation: vcc-card-page-enter .48s cubic-bezier(.2,.8,.2,1) var(--vcc-stagger, 0ms) both;
+    }
+
+    .vcc-shop-card {
+        position: relative;
+        z-index: 1;
+        --vcc-tx: 0px;
+        --vcc-ty: 0px;
+        --vcc-rx: 0deg;
+        --vcc-ry: 0deg;
+        --vcc-scale: 1;
+        transform-origin: center center;
+        transition: transform .34s cubic-bezier(.2,.8,.2,1), box-shadow .34s cubic-bezier(.2,.8,.2,1), border-color .25s ease, filter .3s ease;
+        will-change: transform;
+        isolation: isolate;
+    }
+
+    .catalog-product-grid {
+        position: relative;
+        z-index: 0;
+        isolation: isolate;
+    }
+
+    .vcc-shop-card:hover, .vcc-shop-card.is-hovered {
+        --vcc-ty: -12px;
+        --vcc-scale: 1.035;
+        transform: perspective(900px) translate3d(var(--vcc-tx), var(--vcc-ty), 0) rotateX(var(--vcc-rx)) rotateY(var(--vcc-ry)) scale(var(--vcc-scale)) !important;
+        box-shadow: 0 28px 55px rgba(15, 23, 42, .19), 0 10px 24px rgba(234, 88, 12, .14) !important;
+        border-color: #f97316 !important;
+        filter: saturate(1.04);
+        z-index: 20;
+    }
+
+    .vcc-shop-card .retail-product-image {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        isolation: isolate;
+    }
+
+        .vcc-shop-card .retail-product-image::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            background: linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, .48) 48%, transparent 78%);
+            transform: translateX(-150%);
+            transition: transform .72s cubic-bezier(.2,.8,.2,1);
+            pointer-events: none;
+        }
+
+    .vcc-shop-card:hover .retail-product-image::after, .vcc-shop-card.is-hovered .retail-product-image::after {
+        transform: translateX(150%);
+    }
+
+    .vcc-shop-card .retail-product-image img {
+        transition: transform .55s cubic-bezier(.2,.8,.2,1), filter .35s ease;
+        will-change: transform;
+    }
+
+    .vcc-shop-card:hover .retail-product-image img, .vcc-shop-card.is-hovered .retail-product-image img {
+        transform: scale(1.13) !important;
+        filter: saturate(1.12);
+    }
+
+    .vcc-shop-card .retail-product-body h3 a {
+        display: inline-block;
+        transition: color .25s ease, transform .25s ease;
+    }
+
+    .vcc-shop-card:hover .retail-product-body h3 a, .vcc-shop-card.is-hovered .retail-product-body h3 a {
+        color: #c2410c;
+        transform: translateX(3px);
+    }
+
+    .vcc-shop-card .retail-product-desc {
+        transition: color .25s ease;
+    }
+
+    .vcc-shop-card:hover .retail-product-desc, .vcc-shop-card.is-hovered .retail-product-desc {
+        color: #475569;
+    }
+
+    .vcc-shop-card .retail-price-value {
+        display: inline-block;
+        transition: transform .25s ease, color .25s ease;
+    }
+
+    .vcc-shop-card:hover .retail-price-value, .vcc-shop-card.is-hovered .retail-price-value {
+        color: #c2410c;
+        transform: scale(1.06);
+    }
+
+    .vcc-shop-card .vcc-opt-btn {
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
+    }
+
+        .vcc-shop-card .vcc-opt-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 12px rgba(15, 23, 42, .1);
+        }
+
+        .vcc-shop-card .vcc-opt-btn.is-selected, .vcc-shop-card .vcc-opt-btn.active {
+            box-shadow: 0 3px 10px rgba(194, 65, 12, .1);
+        }
+
+    .vcc-shop-card .retail-add-cart, .vcc-shop-card .retail-detail {
+        transition: transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease, background-color .24s ease;
+    }
+
+    .vcc-shop-card:hover .retail-add-cart, .vcc-shop-card.is-hovered .retail-add-cart {
+        transform: translateY(-4px);
+        box-shadow: 0 9px 20px rgba(194, 65, 12, .28);
+    }
+
+    .vcc-shop-card:hover .retail-detail, .vcc-shop-card.is-hovered .retail-detail {
+        transform: translateY(-3px);
+    }
+
+    .vcc-shop-card [data-vcc-price].is-price-pop strong {
+        display: inline-block;
+        animation: vcc-price-pop .3s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .vcc-shop-card [data-vcc-add-cart].is-added-pulse {
+        animation: vcc-cart-pulse .34s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    /* ===== PAGINATION MOTION ===== */
+    .vcc-pagination-motion {
+        animation: vcc-page-bar-enter .36s cubic-bezier(.22, 1, .36, 1) both;
+        transition: transform .25s cubic-bezier(.22, 1, .36, 1), opacity .25s ease;
+    }
+
+        .vcc-pagination-motion.is-switching {
+            transform: translateY(4px) scale(.97);
+            opacity: .7;
+        }
+
+    .vcc-page-indicator.is-page-bump {
+        display: inline-block;
+        animation: vcc-page-bump .34s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    /* ===== KEYFRAMES ===== */
+    @@keyframes vcc-card-page-enter {
+        0% {
+            opacity: .35;
+            transform: translate3d(0, 18px, 0) scale(.97);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+    }
+
+    @@keyframes vcc-page-bar-enter {
+        0% {
+            opacity: .45;
+            transform: translateY(10px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes vcc-page-bump {
+        0% {
+            transform: translateY(6px);
+            opacity: .4;
+        }
+
+        100% {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes vcc-price-pop {
+        0% {
+            transform: scale(.94);
+            color: #ea580c;
+        }
+
+        60% {
+            transform: scale(1.06);
+            color: #c2410c;
+        }
+
+        100% {
+            transform: scale(1);
+            color: inherit;
+        }
+    }
+
+    @@keyframes vcc-cart-pulse {
+        0% {
+            transform: scale(1);
+        }
+
+        45% {
+            transform: scale(.95);
+        }
+
+        100% {
+            transform: scale(1);
+        }
+    }
+
+    /* ===== REDUCED MOTION ===== */
+    @@media (prefers-reduced-motion: reduce) {
+        .vcc-shop-card, .vcc-shop-card.vcc-page-anim, .vcc-shop-card:hover, .vcc-shop-card.is-hovered,
+        .vcc-shop-card .retail-product-image::after, .vcc-shop-card .retail-product-image img,
+        .vcc-shop-card .retail-product-body h3 a, .vcc-shop-card .retail-product-desc,
+        .vcc-shop-card .retail-price-value, .vcc-shop-card .vcc-opt-btn, .vcc-shop-card .retail-add-cart,
+        .vcc-shop-card .retail-detail, .vcc-shop-card [data-vcc-price].is-price-pop strong,
+        .vcc-shop-card [data-vcc-add-cart].is-added-pulse, .vcc-pagination-motion, .vcc-page-btn,
+        .vcc-page-indicator.is-page-bump {
+            opacity: 1 !important;
+            transform: none !important;
+            animation: none !important;
+            transition: none !important;
+        }
+
+        .catalog-section .catalog-categories {
+            scroll-behavior: auto;
+        }
+    }
+
+    /* ===== CART TOAST ===== */
+    .vcc-products-toast {
+        position: fixed;
+        top: 90px;
+        right: 20px;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 280px;
+        max-width: 380px;
+        padding: 12px 16px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #16a34a;
+        border-radius: 12px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
+        animation: vcc-products-toast-in .22s ease-out;
+    }
+
+    .vcc-products-toast-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #16a34a;
+        color: #fff;
+    }
+
+    .vcc-products-toast-body {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+        .vcc-products-toast-body strong {
+            font-size: 13.5px;
+            color: #0f172a;
+        }
+
+        .vcc-products-toast-body span {
+            font-size: 12.5px;
+            color: #475569;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+    @@keyframes vcc-products-toast-in {
+        from {
+            opacity: 0;
+            transform: translateX(24px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .vcc-shop-card:hover, .vcc-shop-card.is-hovered {
+            --vcc-ty: -5px;
+            --vcc-scale: 1.01;
+            transform: translateY(-5px) scale(1.01) !important;
+        }
+
+            .vcc-shop-card:hover .retail-product-image img, .vcc-shop-card.is-hovered .retail-product-image img {
+                transform: scale(1.04) !important;
+            }
+    }
+
+    @@media (hover: none) {
+        .vcc-shop-card:hover, .vcc-shop-card.is-hovered {
+            transform: none !important;
+            box-shadow: inherit !important;
+            filter: none;
+        }
+
+            .vcc-shop-card:hover .retail-product-image img, .vcc-shop-card.is-hovered .retail-product-image img {
+                transform: none !important;
+            }
+
+            .vcc-shop-card:hover .retail-product-image::after, .vcc-shop-card.is-hovered .retail-product-image::after {
+                transform: translateX(-150%);
+            }
+    }
+
+    @@media (max-width: 520px) {
+        .vcc-products-toast {
+            left: 12px;
+            right: 12px;
+            top: 76px;
+            min-width: 0;
+            max-width: none;
+        }
+    }
+</style>
+
+@code {
+    private const int PageSize = 9;
+
+    // Kiểm tra sản phẩm có giá bán hợp lệ hay không
+    private bool HasRetailPrice(ProductDto p)
+    {
+        if (!p.IsRetail)
+            return false;
+
+        var visibleOptions = ProductSpecs.ParseOptions(p.Specs).Take(3).ToList();
+        var selectedIndex = GetSelectedIndex(p.Id, visibleOptions);
+
+        // Chỉ sử dụng giá theo quy cách khi có từ 2 quy cách trở lên
+        var selectedOption = visibleOptions.Count > 1 ? visibleOptions[selectedIndex] : null;
+
+        return (selectedOption?.Price ?? p.RetailPrice ?? 0) > 0;
+    }
+
+    // Thanh danh mục cuộn ngang: cập nhật mũi tên / hiệu ứng mờ, tự cuộn tới mục đang chọn
+    private const string CategoryScrollJs = @"
+(() => {
+    if (window.__vccCatCleanup) {
+        window.__vccCatCleanup();
+        window.__vccCatCleanup = null;
+    }
+
+    const track = document.getElementById('vcc-cat-track');
+    if (!track) return;
+
+    const box = track.parentElement;
+
+    const update = () => {
+        const max = track.scrollWidth - track.clientWidth;
+        box.classList.toggle('has-left', track.scrollLeft > 4);
+        box.classList.toggle('has-right', track.scrollLeft < max - 4);
+    };
+
+    const active = track.querySelector('.catalog-filter.active');
+    const activeKey = active ? active.textContent.trim() : '';
+
+    if (active && window.__vccCatActiveKey !== activeKey) {
+        const left = active.offsetLeft - (track.clientWidth - active.offsetWidth) / 2;
+        track.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
+
+    window.__vccCatActiveKey = activeKey;
+
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+
+    update();
+    setTimeout(update, 120);
+    setTimeout(update, 450);
+
+    window.__vccCatCleanup = () => {
+        track.removeEventListener('scroll', update);
+        window.removeEventListener('resize', update);
+    };
+})();
+";
+
+    private const string ShopHoverAndPagingJs = @"
+(() => {
+    if (window.__vccShopMotionCleanup) {
+        window.__vccShopMotionCleanup();
+        window.__vccShopMotionCleanup = null;
+    }
+
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    const grid = document.querySelector('[data-vcc-shop-motion=""grid""]');
+
+    if (!grid) return;
+
+    const cards = Array.from(grid.querySelectorAll('[data-vcc-card]'));
+    if (!cards.length) return;
+
+    const indicator = document.querySelector('.vcc-page-indicator');
+
+    if (indicator && !reduced) {
+        indicator.classList.remove('is-page-bump');
+        void indicator.offsetWidth;
+        indicator.classList.add('is-page-bump');
+    }
+
+    const findCard = (e) => e.target && e.target.closest
+        ? e.target.closest('[data-vcc-card]')
+        : null;
+
+    const resetCardTilt = (card) => {
+        if (!card) return;
+
+        card.classList.remove('is-hovered');
+        card.style.setProperty('--vcc-tx', '0px');
+        card.style.setProperty('--vcc-ty', '0px');
+        card.style.setProperty('--vcc-rx', '0deg');
+        card.style.setProperty('--vcc-ry', '0deg');
+    };
+
+    const onMouseOver = (e) => {
+        if (reduced) return;
+
+        const card = findCard(e);
+        if (!card || !grid.contains(card)) return;
+
+        card.classList.add('is-hovered');
+    };
+
+    const onMouseMove = (e) => {
+        if (reduced || !finePointer) return;
+
+        const card = findCard(e);
+        if (!card || !grid.contains(card)) return;
+
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const nx = Math.max(-0.5, Math.min(0.5, ((e.clientX - rect.left) / rect.width) - 0.5));
+        const ny = Math.max(-0.5, Math.min(0.5, ((e.clientY - rect.top) / rect.height) - 0.5));
+
+        card.classList.add('is-hovered');
+
+        card.style.setProperty('--vcc-tx', (nx * 8).toFixed(2) + 'px');
+        card.style.setProperty('--vcc-ty', (-12 + ny * 5).toFixed(2) + 'px');
+        card.style.setProperty('--vcc-ry', (nx * 7).toFixed(2) + 'deg');
+        card.style.setProperty('--vcc-rx', (-ny * 7).toFixed(2) + 'deg');
+    };
+
+    const onMouseOut = (e) => {
+        const card = findCard(e);
+        if (!card) return;
+
+        const related = e.relatedTarget;
+        if (related && card.contains(related)) return;
+
+        resetCardTilt(card);
+    };
+
+    const onGridClick = (e) => {
+        const card = findCard(e);
+        if (!card) return;
+
+        if (e.target.closest('.vcc-opt-btn')) {
+            const priceBox = card.querySelector('[data-vcc-price]');
+
+            if (priceBox && !reduced) {
+                priceBox.classList.remove('is-price-pop');
+                void priceBox.offsetWidth;
+                priceBox.classList.add('is-price-pop');
+            }
+        }
+
+        const addBtn = e.target.closest('[data-vcc-add-cart]');
+
+        if (addBtn && !reduced) {
+            addBtn.classList.remove('is-added-pulse');
+            void addBtn.offsetWidth;
+            addBtn.classList.add('is-added-pulse');
+        }
+    };
+
+    const pagNav = document.querySelector('[data-vcc-pagination]');
+
+    const onPaginationClick = (e) => {
+        const btn = e.target && e.target.closest
+            ? e.target.closest('.vcc-page-btn:not(:disabled)')
+            : null;
+
+        if (!btn || !pagNav || reduced) return;
+
+        pagNav.classList.add('is-switching');
+
+        window.setTimeout(() => {
+            if (pagNav) pagNav.classList.remove('is-switching');
+        }, 320);
+    };
+
+    grid.addEventListener('mouseover', onMouseOver);
+    grid.addEventListener('mousemove', onMouseMove, { passive: true });
+    grid.addEventListener('mouseout', onMouseOut);
+    grid.addEventListener('click', onGridClick);
+
+    if (pagNav) {
+        pagNav.addEventListener('click', onPaginationClick);
+    }
+
+    window.__vccShopMotionCleanup = () => {
+        grid.removeEventListener('mouseover', onMouseOver);
+        grid.removeEventListener('mousemove', onMouseMove);
+        grid.removeEventListener('mouseout', onMouseOut);
+        grid.removeEventListener('click', onGridClick);
+
+        if (pagNav) {
+            pagNav.removeEventListener('click', onPaginationClick);
+        }
+
+        cards.forEach(resetCardTilt);
+    };
+})();
+";
+
+    [SupplyParameterFromQuery]
+    public string? Category { get; set; }
+
+    private bool _firstLoad = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var cat = string.IsNullOrWhiteSpace(Category) ? null : Category;
+        if (!_firstLoad && cat == _cat) return;
+
+        _firstLoad = false;
+        _cat = cat;
+        await LoadPageAsync(1);
+    }
+
+    private List<ProductDto> _items = new();
+    private List<string> _categories = new();
+
+    private readonly Dictionary<string, int> _selectedOptionIndices = new();
+    private readonly Dictionary<string, ProductOptionDto> _selectedOptions = new();
+
+    private string? _cat, _search, _error, _cartToast;
+    private bool _loading = true;
+    private int _page = 1;
+    private int _totalPages;
+    private int _totalProductsFromApi;
+    private int _loadVersion;
+
+    private CancellationTokenSource? _searchCts;
+    private CancellationTokenSource? _toastCts;
+    private readonly CancellationTokenSource _refreshCts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Ui.Changed += Refresh;
+        Site.Changed += Refresh;
+        Cart.Changed += Refresh;
+        SyncBus.CatalogChanged += OnCatalogChanged;
+
+        await Site.EnsureAsync();
+        await LoadCategoriesAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            _ = AutoRefreshAsync(_refreshCts.Token);
+
+        if (_categories.Count > 0)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("eval", CategoryScrollJs);
+            }
+            catch
+            {
+                // Bỏ qua nếu prerender hoặc JS interop chưa sẵn sàng
+            }
+        }
+
+        if (!_loading && _items.Count > 0)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("eval", ShopHoverAndPagingJs);
+            }
+            catch
+            {
+                // Bỏ qua nếu prerender hoặc JS interop chưa sẵn sàng
+            }
+        }
+    }
+
+    // Cuộn thanh danh mục sang trái / phải
+    private async Task ScrollCategoriesAsync(int direction)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("eval",
+                $"(() => {{ const t = document.getElementById('vcc-cat-track'); if (t) t.scrollBy({{ left: {direction * 280}, behavior: 'smooth' }}); }})();");
+        }
+        catch
+        {
+            // Bỏ qua nếu JS interop chưa sẵn sàng
+        }
+    }
+
+    // Cứ 10 giây kiểm tra dữ liệu mới một lần
+    private async Task AutoRefreshAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                try
+                {
+                    await InvokeAsync(RefreshDataAsync);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Không tự cập nhật được: " + ex.Message);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    // Tải tất cả sản phẩm theo bộ lọc, bỏ sản phẩm ẩn, đưa sản phẩm có giá lên đầu
+    private async Task<(List<ProductDto>? Items, string? Error)> FetchAllAsync(string? cat, string? search)
+    {
+        var q = new ProductQuery { Page = 1, PageSize = 100, Category = cat, Search = search };
+        var all = new List<ProductDto>();
+
+        while (true)
+        {
+            var res = await Api.ListAsync(q);
+            if (!res.Ok || res.Data is not { } data) return (null, res.Error);
+
+            all.AddRange(data.Items ?? new());
+
+            if (q.Page >= data.TotalPages) break;
+            q.Page++;
+        }
+
+        return (all.Where(p => p.IsActive)
+                   .OrderByDescending(p => HasRetailPrice(p))
+                   .ToList(), null);
+    }
+
+    // Cắt danh sách lấy đúng 9 sản phẩm của trang hiện tại
+    private void ApplyPage(List<ProductDto> all, int page)
+    {
+        _totalProductsFromApi = all.Count;
+        _totalPages = Math.Max(1, (int)Math.Ceiling(all.Count / (double)PageSize));
+        _page = Math.Clamp(page, 1, _totalPages);
+        _items = all.Skip((_page - 1) * PageSize).Take(PageSize).ToList();
+    }
+
+    private async Task LoadPageAsync(int page)
+    {
+        var version = ++_loadVersion;
+        _loading = true;
+        _error = null;
+        await InvokeAsync(StateHasChanged);
+
+        var (all, error) = await FetchAllAsync(_cat, _search);
+
+        // Đã có lượt tải mới hơn thì bỏ kết quả cũ
+        if (version != _loadVersion) return;
+
+        if (all is null)
+        {
+            _error = error ?? Ui.T("Không thể tải danh sách sản phẩm.", "Failed to load products.");
+            ApplyPage(new(), 1);
+        }
+        else
+        {
+            ApplyPage(all, page);
+        }
+
+        _loading = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Tải lại âm thầm, chỉ vẽ lại màn hình khi dữ liệu thay đổi
+    private async Task RefreshDataAsync()
+    {
+        if (_loading) return;
+
+        var before = Snapshot();
+        await LoadCategoriesAsync();
+
+        // Nhóm đang chọn đã bị ẩn hết thì quay về "Tất cả"
+        if (_cat is not null && !_categories.Contains(_cat))
+        {
+            _cat = null;
+            await LoadPageAsync(1);
+            return;
+        }
+
+        var version = _loadVersion;
+        var (all, _) = await FetchAllAsync(_cat, _search);
+        if (all is null || _loading || version != _loadVersion) return;
+
+        ApplyPage(all, _page);
+
+        if (Snapshot() != before)
+            StateHasChanged();
+    }
+
+    private string Snapshot() => System.Text.Json.JsonSerializer.Serialize(
+        new { Items = _items, Categories = _categories, Total = _totalProductsFromApi });
+
+    // Lấy danh sách nhóm từ các sản phẩm đang hiển thị
+    private async Task LoadCategoriesAsync()
+    {
+        var q = new ProductQuery { Page = 1, PageSize = 100 };
+        var codes = new List<string>();
+
+        while (true)
+        {
+            var r = await Api.ListAsync(q);
+            if (!r.Ok || r.Data is not { } d) return; // lỗi mạng: giữ danh sách cũ
+
+            codes.AddRange((d.Items ?? new())
+                .Where(p => p.IsActive && !string.IsNullOrWhiteSpace(p.Category))
+                .Select(p => p.Category));
+
+            if (q.Page >= d.TotalPages) break;
+            q.Page++;
+        }
+
+        // Đưa nhóm sấy thăng hoa và cấp đông lên đầu
+        _categories = codes.Distinct()
+            .OrderByDescending(c => c == "freeze_dried")
+            .ThenByDescending(c => c == "frozen")
+            .ToList();
+    }
+
+    // Tên hiển thị của nhóm trên nút
+    private string CategoryLabel(string code)
+    {
+        var name = Site.CategoryName(code, Ui.Lang);
+        if (!string.IsNullOrWhiteSpace(name) && name != code && name != code.Replace('_', ' '))
+            return name;
+
+        return code switch
+        {
+            "retail_combo" => Ui.T("Combo bán lẻ", "Retail combos"),
+            "retail_fruit" => Ui.T("Trái cây bán lẻ", "Retail fruit"),
+            "cold_chain" => Ui.T("Kho lạnh công nghiệp", "Industrial cold storage"),
+            _ => code.Replace('_', ' ')
+        };
+    }
+
+    private static IReadOnlyList<int?> BuildPaginationTokens(int currentPage, int totalPages)
+    {
+        var result = new List<int?>();
+
+        if (totalPages <= 7)
+        {
+            for (var i = 1; i <= totalPages; i++)
+                result.Add(i);
+
+            return result;
+        }
+
+        result.Add(1);
+
+        var start = Math.Max(2, currentPage - 1);
+        var end = Math.Min(totalPages - 1, currentPage + 1);
+
+        if (start > 2) result.Add(null);
+
+        for (var i = start; i <= end; i++)
+            result.Add(i);
+
+        if (end < totalPages - 1) result.Add(null);
+
+        result.Add(totalPages);
+
+        return result;
+    }
+
+    private int GetSelectedIndex(string productId, List<ProductOptionDto> visibleOptions)
+    {
+        if (visibleOptions.Count == 0)
+            return -1;
+
+        return _selectedOptionIndices.TryGetValue(productId, out var idx) &&
+               idx >= 0 &&
+               idx < visibleOptions.Count
+            ? idx
+            : 0;
+    }
+
+    private string GetOptionButtonStyle(bool isSelected) =>
+        isSelected
+            ? "border-color:#c2410c;background:#fff7ed;color:#c2410c;font-weight:700;"
+            : "border-color:#cbd5e1;background:#ffffff;color:#334155;font-weight:600;";
+
+    private void SelectOption(string productId, int idx, ProductOptionDto option)
+    {
+        _selectedOptionIndices[productId] = idx;
+        _selectedOptions[productId] = option;
+    }
+
+    private void ChangeCategoryAsync(string? category) =>
+        Nav.NavigateTo(category is null
+            ? "/products"
+            : $"/products?category={Uri.EscapeDataString(category)}");
+
+    private async Task OnSearchInput(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString();
+
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+
+        try
+        {
+            await Task.Delay(250, token);
+            await LoadPageAsync(1);
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private async Task OnPageClickAsync(int targetPage)
+    {
+        if (targetPage < 1 || targetPage > _totalPages || targetPage == _page)
+            return;
+
+        await LoadPageAsync(targetPage);
+
+        // Cuộn lên đầu trang sau khi chuyển trang
+        await JS.InvokeVoidAsync("eval", "window.scrollTo({ top: 0, behavior: 'smooth' })");
+    }
+
+    private async Task AddToCart(ProductDto p, ProductOptionDto? selectedOption)
+    {
+        var chosen = selectedOption
+            ?? (_selectedOptions.TryGetValue(p.Id, out var saved) ? saved : null);
+
+        var label = chosen?.Label ?? p.RetailWeight;
+
+        await Cart.AddAsync(new CartLine
+        {
+            ProductId = p.Id,
+            Slug = p.Slug,
+            TitleVi = p.TitleVi,
+            TitleEn = p.TitleEn,
+            OptionLabel = label?.Trim() ?? string.Empty,
+            Price = chosen?.Price ?? p.RetailPrice ?? 0,
+            Quantity = 1,
+            Image = p.Images.FirstOrDefault()
+        });
+
+        await ShowCartToast(ProductText.WithWeight(p.Title(Ui.Lang), label));
+    }
+
+    private async Task ShowCartToast(string productName)
+    {
+        _toastCts?.Cancel();
+        _toastCts?.Dispose();
+
+        _toastCts = new CancellationTokenSource();
+        var token = _toastCts.Token;
+
+        _cartToast = productName;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            await Task.Delay(2800, token);
+            _cartToast = null;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private void OnCatalogChanged() => _ = InvokeAsync(async () =>
+    {
+        await RefreshDataAsync();
+        StateHasChanged();
+    });
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Ui.Changed -= Refresh;
+        Site.Changed -= Refresh;
+        Cart.Changed -= Refresh;
+        SyncBus.CatalogChanged -= OnCatalogChanged;
+        _refreshCts.Cancel();
+
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+
+        _toastCts?.Cancel();
+        _toastCts?.Dispose();
+    }
+}

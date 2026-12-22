@@ -1,0 +1,118 @@
+@page "/admin/accounts"
+@layout AdminLayout
+@inject IdentityApi Api
+
+<header class="admin-account-heading">
+    <div>
+        <h1>Cập Tài Khoản Nhân Viên (Chỉ Super Admin)</h1>
+        <p>Nhân viên quản mật khẩu phải báo Super Admin để cập lại tại đây.</p>
+    </div>
+</header>
+<Alert Error="@_error" Success="@_ok" />
+
+<div class="card admin-account-card">
+    <div class="row gap wrap">
+        <input class="input" placeholder="Họ tên" @bind="_new.Name" />
+        <input class="input" placeholder="Email" @bind="_new.Email" />
+        <input class="input" type="password" placeholder="Mật khẩu (≥ 8 ký tự)" @bind="_new.Password" />
+        <select class="input" @bind="_new.Role">
+            <option value="SALE">SALE</option>
+            <option value="MANAGER">MANAGER</option>
+            <option value="ADMIN">ADMIN</option>
+        </select>
+        <button class="btn primary" @onclick="Create">Cập tài khoản</button>
+    </div>
+</div>
+
+<table class="table">
+    <thead><tr><th>Tên</th><th>Email</th><th>Role</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var a in _items)
+        {
+            <tr>
+                <td>@a.Name</td>
+                <td>@a.Email</td>
+                <td>@a.Role</td>
+                <td>@(a.IsActive ? "Hoạt động" : "Đã khóa")@(a.LockedUntil > DateTime.UtcNow ? " (tạm khóa)" : "")</td>
+                <td>@(a.LastLoginAt is { } d ? UiState.Date(d) : "—")</td>
+                <td>
+                    <button class="btn sm" @onclick="() => Toggle(a)">@(a.IsActive ? "Vô hiệu hóa" : "Kích hoạt")</button>
+                    <button class="btn sm" @onclick="() => OpenReset(a.Id)">Đổi mật khẩu</button>
+                </td>
+            </tr>
+            @if (_resetId == a.Id)
+            {
+                <tr>
+                    <td colspan="6">
+                        <div class="row gap wrap">
+                            <input class="input" type="password" autocomplete="new-password" placeholder="Mật khẩu mới (≥ 8 ký tự)" @bind="_password" />
+                            <input class="input" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu" @bind="_confirm" />
+                            <button class="btn primary" disabled="@_busy" @onclick="() => SavePassword(a)">Lưu mật khẩu</button>
+                            <button class="btn sm" disabled="@_busy" @onclick="() => _resetId = null">Hủy</button>
+                        </div>
+                        @if (_resetError is not null)
+                        {
+                            <div style="color:#dc2626; margin-top:6px;">@_resetError</div>
+                        }
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<AdminAccountDto> _items = new();
+    private CreateAdminRequest _new = new();
+    private string? _error, _ok;
+    private string? _resetId, _resetError;
+    private string _password = "", _confirm = "";
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        var r = await Api.AdminAccountsAsync();
+        if (r.Ok) _items = r.Data ?? new(); else _error = r.Error;
+    }
+
+    private async Task Create()
+    {
+        _error = _ok = null;
+        var r = await Api.CreateAdminAsync(_new);
+        if (r.Ok) { _ok = "Đã tạo tài khoản."; _new = new(); await Load(); } else _error = r.Error;
+    }
+
+    private async Task Toggle(AdminAccountDto a)
+    {
+        var r = await Api.SetAdminActiveAsync(a.Id, !a.IsActive);
+        if (r.Ok) await Load(); else _error = r.Error;
+    }
+
+    private void OpenReset(string id)
+    {
+        _resetId = id;
+        _password = _confirm = "";
+        _error = _ok = _resetError = null;
+    }
+
+    private async Task SavePassword(AdminAccountDto a)
+    {
+        _resetError = null;
+        if (_password.Length < 8) { _resetError = "Mật khẩu tối thiểu 8 ký tự."; return; }
+        if (_password != _confirm) { _resetError = "Hai mật khẩu không khớp."; return; }
+
+        _busy = true;
+        var r = await Api.ResetAdminPasswordAsync(a.Id, _password);
+        _busy = false;
+
+        if (r.Ok)
+        {
+            _ok = $"Đã đổi mật khẩu cho {a.Email}.";
+            _resetId = null;
+            _password = _confirm = "";
+        }
+        else _resetError = r.Error ?? "Đổi mật khẩu thất bại.";
+    }
+}

@@ -1,0 +1,65 @@
+﻿@page "/admin/costs"
+@layout AdminLayout
+@using VCC.Contracts.Catalog
+@implements IDisposable
+@inject CatalogApi Api
+@inject AuthSession Session
+
+@if (Session.Role == Roles.Admin)
+{
+    <div style="padding:24px">
+        <h1>Nhập giá vốn và chi phí</h1>
+        <select @bind="_quarter">
+            @for (var q = 1; q <= 4; q++)
+            {
+                <option value="@q">Quý @q</option>
+            }
+        </select>
+        <input type="number" @bind="_year" style="width:90px" />
+        <button type="button" @onclick="LoadAsync">Tải danh sách</button>
+        <a href="/admin/revenue">Xem báo cáo</a>
+        <p>@_message</p>
+
+        <table>
+            <tr><th>Sản phẩm</th><th>Giá vốn / 1 SP</th><th>Chi phí quý</th><th></th></tr>
+            @foreach (var r in _rows)
+            {
+                <tr @key="r">
+                    <td>@r.ProductName</td>
+                    <td><input type="number" min="0" @bind="r.UnitCost" /></td>
+                    <td><input type="number" min="0" @bind="r.Expense[_loaded]" /></td>
+                    <td><button type="button" @onclick="() => SaveAsync(r)">Lưu</button></td>
+                </tr>
+            }
+        </table>
+    </div>
+}
+
+@code {
+    private int _year = DateTime.Today.Year;
+    private int _quarter = (DateTime.Today.Month - 1) / 3 + 1;
+    private int _loaded, _loadedYear;
+    private string? _message;
+    private List<SalesRow> _rows = new();
+
+    protected override void OnInitialized() => Session.Changed += Refresh;
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.SalesReportAsync(_year);
+        _loaded = _quarter - 1;
+        _loadedYear = _year;
+        _rows = result.Data?.Where(r => r.ProductId != "").ToList() ?? new();
+        _message = result.Ok ? null : result.Error;
+    }
+
+    private async Task SaveAsync(SalesRow r)
+    {
+        var result = await Api.SaveCostAsync(
+            new CostRequest(r.ProductId, _loadedYear, _loaded + 1, r.UnitCost, r.Expense[_loaded]));
+        _message = result.Ok ? $"Đã lưu: {r.ProductName}" : result.Error;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Session.Changed -= Refresh;
+}

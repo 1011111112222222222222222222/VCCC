@@ -1,0 +1,11 @@
+{
+    "profiles": {
+      "VCC.Web": {
+        "commandName": "Project",
+        "dotnetRunMessages": true,
+        "launchBrowser": true,
+        "applicationUrl": "http://192.168.88.140:7200",
+        "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Production" }
+      }
+    }
+  }

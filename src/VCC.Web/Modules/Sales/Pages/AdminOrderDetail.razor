@@ -1,0 +1,73 @@
+@page "/admin/orders/{Id}"
+@layout AdminLayout
+@inject SalesApi Api
+
+<a href="/admin/orders">‹ Đơn hàng</a>
+<Alert Error="@_error" Success="@_ok" />
+@if (_o is not null)
+{
+    <h1>@_o.OrderNumber</h1>
+    <div class="grid2">
+        <div class="card">
+            <h3>Khách hàng</h3>
+            <p><b>@_o.CustomerName</b> @(string.IsNullOrEmpty(_o.CustomerCompany) ? "" : $"· {_o.CustomerCompany}")<br />
+               📞 @_o.CustomerPhone<br />✉ @(string.IsNullOrEmpty(_o.CustomerEmail) ? "—" : _o.CustomerEmail)<br />
+               📍 @_o.Address (@_o.CustomerCountry)</p>
+            @if (!string.IsNullOrEmpty(_o.CustomerTaxId)) { <p>MST: @_o.CustomerTaxId</p> }
+            @if (!string.IsNullOrEmpty(_o.Incoterms)) { <p>Incoterms: @_o.Incoterms</p> }
+            @if (!string.IsNullOrEmpty(_o.Notes)) { <p><i>Ghi chú KH: @_o.Notes</i></p> }
+            <small>Tạo lúc @UiState.Date(_o.CreatedAt) · loại @_o.OrderType · thanh toán @_o.PaymentMethod</small>
+        </div>
+        <div class="card">
+            <h3>Xử lý</h3>
+            <div class="field"><label>Trạng thái</label>
+                <select class="input" @bind="_u.Status">@foreach (var s in OrderStatuses.All) { <option value="@s">@s</option> }</select></div>
+            <div class="field"><label>Thanh toán</label>
+                <select class="input" @bind="_u.PaymentStatus">@foreach (var s in OrderStatuses.Payment) { <option value="@s">@s</option> }</select></div>
+            <div class="field"><label>Giảm giá (₫)</label><input class="input" type="number" @bind="_u.Discount" /></div>
+            <div class="field"><label>Ghi chú nội bộ</label><textarea class="input" rows="3" @bind="_u.SalesNotes"></textarea></div>
+            <button class="btn primary" @onclick="Save">Cập nhật</button>
+        </div>
+    </div>
+
+    <table class="table">
+        <thead><tr><th>Sản phẩm</th><th>Quy cách</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+        <tbody>
+        @foreach (var i in _o.Items)
+        {
+            <tr><td>@i.ProductTitleVi</td><td>@(i.OptionLabel ?? i.Packaging)</td><td>@i.Quantity</td><td>@UiState.Money(i.Price)</td><td>@UiState.Money(i.LineTotal)</td></tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr><td colspan="4">Tạm tính</td><td>@UiState.Money(_o.Subtotal)</td></tr>
+            <tr><td colspan="4">Phí vận chuyển</td><td>@UiState.Money(_o.ShippingFee)</td></tr>
+            <tr><td colspan="4">Giảm giá</td><td>-@UiState.Money(_o.Discount)</td></tr>
+            <tr><td colspan="4"><b>Tổng cộng</b></td><td><b>@UiState.Money(_o.Total)</b></td></tr>
+        </tfoot>
+    </table>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private OrderDto? _o; private UpdateOrderRequest _u = new(); private string? _error, _ok;
+
+    protected override async Task OnParametersSetAsync() => await Load();
+
+    private async Task Load()
+    {
+        var r = await Api.GetAsync(Id);
+        if (r.Ok && r.Data is { } o)
+        {
+            _o = o;
+            _u = new UpdateOrderRequest { Status = o.Status, PaymentStatus = o.PaymentStatus, SalesNotes = o.SalesNotes, Discount = o.Discount };
+        }
+        else _error = r.Error;
+    }
+
+    private async Task Save()
+    {
+        _error = _ok = null;
+        var r = await Api.UpdateAsync(Id, _u);
+        if (r.Ok && r.Data is { } o) { _o = o; _ok = "Đã cập nhật đơn hàng."; } else _error = r.Error;
+    }
+}

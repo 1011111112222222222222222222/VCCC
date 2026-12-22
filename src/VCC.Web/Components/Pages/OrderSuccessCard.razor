@@ -1,0 +1,126 @@
+@* File: Components/OrderSuccessCard.razor *@
+@implements IDisposable
+@inject UiState Ui
+@inject IJSRuntime JS
+
+<div class="vcc-order-success-box" role="status" aria-live="polite">
+    <h2 class="vcc-order-success-title">
+        ✅ @Ui.T("Đặt hàng thành công", "Order placed successfully")
+    </h2>
+
+    <div class="vcc-order-code-bar">
+        <span>@Ui.T("Mã đơn hàng của bạn:", "Your order code:")</span>
+        <strong class="vcc-order-code-value tabular-nums">@OrderNumber</strong>
+        <button type="button"
+                class="vcc-copy-btn"
+                disabled="@string.IsNullOrWhiteSpace(OrderNumber)"
+                @onclick="CopyCodeAsync">
+            @(_copied? Ui.T("Đã sao chép", "Copied") : Ui.T("Sao chép", "Copy"))
+        </button>
+    </div>
+
+    <p style="margin: 8px 0 12px; font-size: 14px; font-weight: 500; line-height: 1.5; color: #1e293b;">
+        @Ui.T(
+        "Chúng tôi sẽ liên hệ xác nhận trong thời gian sớm nhất.",
+                "We will contact you to confirm your order as soon as possible."
+                )
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(CustomerName))
+    {
+        <p style="margin: 6px 0 0; font-size: 14px; color: #475569;">
+            @Ui.T("Người nhận:", "Recipient:") <strong style="color:#0f172a;">@CustomerName</strong>
+            @if (!string.IsNullOrWhiteSpace(CustomerPhone))
+            {
+                <span class="tabular-nums"> - @CustomerPhone</span>
+            }
+        </p>
+    }
+
+    @if (TotalAmount is > 0)
+    {
+        <p style="margin: 6px 0 0; font-size: 14px; color: #475569;">
+            @Ui.T("Tổng thanh toán:", "Total payment:")
+            <strong class="tabular-nums" style="color:#dc2626; font-size:16px;">@UiState.Money(TotalAmount.Value)</strong>
+        </p>
+    }
+
+    <div class="vcc-order-success-actions">
+        @if (OnContinue is not null)
+        {
+            <button type="button" class="checkout-confirm" @onclick="HandleContinueAsync">
+                @Ui.T("Hoàn tất & Tiếp tục", "Done & Continue")
+            </button>
+        }
+        else
+        {
+            <a class="checkout-confirm" href="/products">
+                @Ui.T("Tiếp tục mua sắm", "Continue shopping")
+            </a>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string OrderNumber { get; set; } = string.Empty;
+    [Parameter] public string? CustomerName { get; set; }
+    [Parameter] public string? CustomerPhone { get; set; }
+    [Parameter] public double? TotalAmount { get; set; }
+    [Parameter] public Func<Task>? OnContinue { get; set; }
+
+    private bool _copied;
+    private CancellationTokenSource? _copyCts;
+
+    protected override void OnInitialized()
+    {
+        Ui.Changed += OnUiChanged;
+    }
+
+    private void OnUiChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task CopyCodeAsync()
+    {
+        if (string.IsNullOrWhiteSpace(OrderNumber)) return;
+
+        _copyCts?.Cancel();
+        _copyCts?.Dispose();
+        _copyCts = new CancellationTokenSource();
+        var token = _copyCts.Token;
+
+        try
+        {
+            _copied = await JS.InvokeAsync<bool>("vccCopyText", token, OrderNumber);
+            if (token.IsCancellationRequested) return;
+            StateHasChanged();
+
+            if (!_copied) return;
+
+            await Task.Delay(1800, token);
+            _copied = false;
+            if (!token.IsCancellationRequested)
+            {
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task HandleContinueAsync()
+    {
+        if (OnContinue is not null)
+        {
+            await OnContinue.Invoke();
+        }
+    }
+
+    public void Dispose()
+    {
+        Ui.Changed -= OnUiChanged;
+        _copyCts?.Cancel();
+        _copyCts?.Dispose();
+    }
+}

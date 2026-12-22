@@ -1,0 +1,121 @@
+﻿@implements IDisposable
+@using VCC.Web.Modules.Catalog
+@using VCC.Web.Modules.Content
+@inject CatalogApi Api
+@inject UiState Ui
+@inject SiteContentState Site
+@inject CatalogSyncBus SyncBus
+
+<div class="pm">
+    <a class="pm-top" href="/products">@Ui.T("Sản phẩm", "Products") ▾</a>
+    <ul class="pm-sub">
+        @foreach (var key in _categories)
+        {
+            <li @key="key">
+                <a href="/products?category=@Uri.EscapeDataString(key)">@Site.CategoryName(key, Ui.Lang)</a>
+            </li>
+        }
+    </ul>
+</div>
+
+<style>
+    .pm {
+        position: relative;
+        display: inline-block;
+    }
+
+    .pm-top {
+        display: block;
+        padding: 10px 0;
+    }
+
+    .pm-sub {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 1000;
+        min-width: 230px;
+        margin: 0;
+        padding: 6px 0;
+        list-style: none;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, .15);
+    }
+
+    .pm:hover .pm-sub, .pm:focus-within .pm-sub {
+        display: block;
+    }
+
+    .pm-sub a {
+        display: block;
+        padding: 10px 16px;
+        color: #0f172a;
+        text-decoration: none;
+    }
+
+        .pm-sub a:hover {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+    @@media (max-width: 960px) {
+        .pm-sub {
+            display: block;
+            position: static;
+            box-shadow: none;
+            border: 0;
+            padding-left: 12px;
+        }
+    }
+</style>
+
+@code {
+    private List<string> _categories = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Ui.Changed += Refresh;
+        Site.Changed += Refresh;
+        SyncBus.CatalogChanged += OnCatalogChanged;
+
+        try { await Site.EnsureAsync(); } catch { }
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var result = await Api.ListAsync(new ProductQuery { PageSize = 100 });
+            if (!result.Ok) return;
+
+            _categories = (result.Data?.Items ?? new())
+                .Where(p => p.IsActive && !string.IsNullOrWhiteSpace(p.Category) && p.Category != "cold_chain")
+                .Select(p => p.Category!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Load product menu error: {ex.Message}");
+        }
+    }
+
+    private void OnCatalogChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Ui.Changed -= Refresh;
+        Site.Changed -= Refresh;
+        SyncBus.CatalogChanged -= OnCatalogChanged;
+    }
+}

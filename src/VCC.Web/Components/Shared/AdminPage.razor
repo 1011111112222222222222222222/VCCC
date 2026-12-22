@@ -1,0 +1,51 @@
+@* Components/Shared/AdminPage.razor *@
+
+<div class="vcc-admin-page">
+    @if (!string.IsNullOrWhiteSpace(Title))
+    {
+        <section class="vcc-admin-page-heading">
+            <div class="vcc-admin-page-heading-text">
+                @if (!string.IsNullOrWhiteSpace(Icon))
+                {
+                    <span class="vcc-admin-page-icon" aria-hidden="true">@Icon</span>
+                }
+                <div>
+                    <h1>@Title</h1>
+
+                    @if (!string.IsNullOrWhiteSpace(Description))
+                    {
+                        <p>@Description</p>
+                    }
+                </div>
+            </div>
+
+            @if (HeaderActions is not null)
+            {
+                <div class="vcc-admin-page-actions">
+                    @HeaderActions
+                </div>
+            }
+        </section>
+    }
+
+    <div class="vcc-admin-page-body">
+        @ChildContent
+    </div>
+
+    @if (FooterContent is not null)
+    {
+        <div class="vcc-admin-page-footer">
+            @FooterContent
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+}

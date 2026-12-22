@@ -1,0 +1,35 @@
+﻿@* Ảnh responsive: tự sinh srcset WebP. Dùng chung cho Index và trang sản phẩm *@
+<img src="@Url(Src, Widths[^1])"
+     srcset="@SrcSet(Src, Widths)"
+     sizes="@(SrcSet(Src, Widths) is null ? null : Sizes)"
+     alt="@Alt" width="@Width" height="@Height"
+     loading="@(Eager ? "eager" : "lazy")"
+     fetchpriority="@(High ? "high" : null)"
+     decoding="async"
+     @attributes="Extra" />
+
+@code {
+    [Parameter, EditorRequired] public string Src { get; set; } = "";
+    [Parameter] public string Alt { get; set; } = "";
+    [Parameter] public int[] Widths { get; set; } = { 400, 800 };
+    [Parameter] public string Sizes { get; set; } = "100vw";
+    [Parameter] public int Width { get; set; } = 400;
+    [Parameter] public int Height { get; set; } = 300;
+    [Parameter] public bool Eager { get; set; }
+    [Parameter] public bool High { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Extra { get; set; }
+
+    // Chỉ resize ảnh nội bộ; ảnh CDN/URL ngoài, SVG, URL đã có query giữ nguyên
+    private static bool CanResize(string src) =>
+        !string.IsNullOrWhiteSpace(src)
+        && !src.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+        && !src.StartsWith("//") && !src.StartsWith("data:")
+        && !src.Contains('?')
+        && !src.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+
+    public static string Url(string src, int width) =>
+        CanResize(src) ? $"{src.Replace(" ", "%20")}?width={width}&format=webp&quality=75" : src;
+
+    public static string? SrcSet(string src, int[] widths) =>
+        CanResize(src) ? string.Join(", ", widths.Select(w => $"{Url(src, w)} {w}w")) : null;
+}

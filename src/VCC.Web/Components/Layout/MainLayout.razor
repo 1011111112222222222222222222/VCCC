@@ -1,0 +1,233 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@using VCC.Web.Modules.Catalog
+@using VCC.Web.Modules.Content
+@inject AuthSession Session
+@inject UiState Ui
+@inject CartState Cart
+@inject SiteContentState Site
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+<SiteHeader OnCart="Cart.Open" />
+<main class="vcc-main">@Body</main>
+
+@if (Cart.IsOpen)
+{
+    <div class="cart-modal-layer">
+        <button class="cart-modal-backdrop" type="button"
+                aria-label="@Ui.T("Đóng giỏ hàng", "Close cart")"
+                @onclick="CloseCart"></button>
+
+        <aside class="cart-drawer" aria-label="@Ui.T("Giỏ hàng của bạn", "Your shopping cart")">
+            <header class="cart-drawer-header">
+                <div class="cart-heading">
+                    <div class="cart-heading-copy">
+                        <h2>@Ui.T("Giỏ Hàng Của Bạn", "Your Shopping Cart")</h2>
+                        <span>@Cart.Count @Ui.T("sản phẩm", "items")</span>
+                    </div>
+                </div>
+
+                <button class="cart-close" type="button"
+                        aria-label="@Ui.T("Đóng", "Close")"
+                        @onclick="CloseCart">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 6L18 18M18 6L6 18" />
+                    </svg>
+                </button>
+            </header>
+
+            @if (Cart.Lines.Count == 0)
+            {
+                <div class="cart-empty">
+                    <span class="cart-empty-icon">🛒</span>
+                    <h3>@Ui.T("Giỏ hàng đang trống", "Your cart is empty")</h3>
+                    <p>@Ui.T("Hãy chọn sản phẩm bạn yêu thích để tiếp tục.", "Add products you like to continue.")</p>
+                    <button class="cart-continue-button" type="button" @onclick="CloseCart">
+                        @Ui.T("Tiếp tục mua sắm", "Continue shopping")
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="cart-drawer-body">
+                    <div class="cart-detail-title">
+                        <b>@Ui.T("Chi tiết giỏ hàng", "Cart details")</b>
+                        <button type="button" @onclick="ClearCart">@Ui.T("Xóa tất cả", "Clear all")</button>
+                    </div>
+
+                    <div class="cart-drawer-lines">
+                        @foreach (var line in Cart.Lines.ToList())
+                        {
+                            <article class="cart-drawer-line" @key="@(line.ProductId + "|" + line.OptionLabel)">
+                                <a class="cart-drawer-thumb" href="/products/@line.Slug" @onclick="CloseCart">
+                                    @if (!string.IsNullOrWhiteSpace(line.Image))
+                                    {
+                                        <img src="@line.Image" alt="@(Ui.IsEn? line.TitleEn: line.TitleVi)" />
+                                    }
+                                    else
+                                    {
+                                        <span>❄</span>
+                                    }
+                                </a>
+
+                                <div class="cart-drawer-info">
+                                    <a class="cart-product-name" href="/products/@line.Slug" @onclick="CloseCart">
+                                        @(Ui.IsEn? line.TitleEn: line.TitleVi)
+                                    </a>
+                                    @if (!string.IsNullOrWhiteSpace(line.OptionLabel))
+                                    {
+                                        <small>@line.OptionLabel</small>
+                                    }
+                                    <b>@UiState.Money(line.Price)</b>
+                                </div>
+
+                                <div class="cart-line-actions">
+                                    <div class="cart-qty">
+                                        <button type="button" aria-label="@Ui.T("Giảm số lượng", "Decrease quantity")"
+                                                @onclick="() => Cart.SetQuantityAsync(line, line.Quantity - 1)">
+                                            −
+                                        </button>
+                                        <span>@line.Quantity</span>
+                                        <button type="button" aria-label="@Ui.T("Tăng số lượng", "Increase quantity")"
+                                                @onclick="() => Cart.SetQuantityAsync(line, line.Quantity + 1)">
+                                            +
+                                        </button>
+                                    </div>
+                                    <button class="cart-remove" type="button"
+                                            aria-label="@Ui.T("Xóa sản phẩm này", "Remove this product")"
+                                            @onclick="() => Cart.RemoveAsync(line)">
+                                        ×
+                                    </button>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </div>
+
+                <footer class="cart-drawer-footer">
+                    <div class="cart-total-row"><span>@Ui.T("Tạm tính:", "Subtotal:")</span><b>@UiState.Money(Cart.Subtotal)</b></div>
+                    <div class="cart-total-row"><span>@Ui.T("Phí vận chuyển:", "Shipping:")</span><b>@UiState.Money(LayoutShipping)</b></div>
+                    <div class="cart-total-row grand"><span>@Ui.T("Tổng thanh toán:", "Total:")</span><b>@UiState.Money(Cart.Subtotal + LayoutShipping)</b></div>
+                    <button class="cart-continue-button" type="button" @onclick="CloseCart">
+                        @Ui.T("Tiếp tục mua sắm", "Continue shopping")
+                    </button>
+                    <button class="cart-checkout-button" type="button" @onclick="GoToCheckout">
+                        <span>@Ui.T($"Tiến Hành Đặt Hàng ({UiState.Money(Cart.Subtotal + LayoutShipping)})", $"Proceed to Checkout ({UiState.Money(Cart.Subtotal + LayoutShipping)})")</span>
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </footer>
+            }
+        </aside>
+    </div>
+}
+
+@if (_checkoutOpen)
+{
+    <CheckoutModal OnClose="CloseCheckout" />
+}
+
+<SiteFooter />
+@* Nút liên hệ nổi: ẩn khi mở giỏ hàng hoặc đặt hàng để không che nút bên dưới *@
+@if (!Cart.IsOpen && !_checkoutOpen && !Nav.ToBaseRelativePath(Nav.Uri).StartsWith("admin", StringComparison.OrdinalIgnoreCase))
+{
+    <ContactButtons />
+    <LiveChatWidget />
+}
+
+<style>
+    /* ===== Giỏ hàng: mỗi sản phẩm nằm trên MỘT dòng ===== */
+    .cart-drawer .cart-drawer-line {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .cart-drawer .cart-drawer-thumb {
+        flex: none;
+    }
+
+    .cart-drawer .cart-drawer-info {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .cart-drawer .cart-line-actions {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex: none;
+        margin: 0;
+    }
+
+    .cart-drawer .cart-qty {
+        flex: none;
+    }
+
+    .cart-drawer .cart-remove {
+        flex: none;
+        margin: 0;
+    }
+
+    @@media (max-width: 380px) {
+        .cart-drawer .cart-drawer-line {
+            gap: 8px;
+        }
+
+        .cart-drawer .cart-line-actions {
+            gap: 6px;
+        }
+    }
+
+ 
+</style>
+
+@code {
+    private bool _checkoutOpen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += Refresh; Ui.Changed += Refresh; Cart.Changed += Refresh; Site.Changed += Refresh;
+        await Site.EnsureAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) { await Session.InitAsync(); await Cart.InitAsync(); }
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    private void CloseCart() => Cart.Close();
+
+    private double LayoutFee => Site.Number("shippingFee", 25000);
+    private double LayoutFreeThreshold => Site.Number("freeShippingThreshold", 200000);
+    private double LayoutShipping => LayoutFreeThreshold > 0 && Cart.Subtotal >= LayoutFreeThreshold ? 0 : LayoutFee;
+
+    private async Task ClearCart()
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", Ui.T(
+            "Bạn có chắc muốn xóa tất cả sản phẩm trong giỏ hàng?",
+            "Are you sure you want to remove all products from the cart?"));
+        if (confirmed) await Cart.ClearAsync();
+    }
+
+    private void GoToCheckout()
+    {
+        Cart.Close();
+        _checkoutOpen = true;
+    }
+
+    private void CloseCheckout() => _checkoutOpen = false;
+
+    public void Dispose()
+    {
+        Session.Changed -= Refresh;
+        Ui.Changed -= Refresh;
+        Cart.Changed -= Refresh;
+        Site.Changed -= Refresh;
+    }
+}

@@ -1,0 +1,13 @@
+@if (TotalPages > 1)
+{
+    <div class="pager">
+        <button class="btn sm" disabled="@(Page <= 1)" @onclick="() => OnPage.InvokeAsync(Page - 1)">‹</button>
+        <span>@Page / @TotalPages</span>
+        <button class="btn sm" disabled="@(Page >= TotalPages)" @onclick="() => OnPage.InvokeAsync(Page + 1)">›</button>
+    </div>
+}
+@code {
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public int TotalPages { get; set; }
+    [Parameter] public EventCallback<int> OnPage { get; set; }
+}

@@ -1,0 +1,46 @@
+@page "/admin/orders"
+@layout AdminLayout
+@inject SalesApi Api
+
+<h1>Đơn hàng</h1>
+<Alert Error="@_error" />
+<div class="row gap wrap">
+    <input class="input" placeholder="Mã đơn / tên / SĐT / email" @bind="_q.Search" @bind:event="onchange" @bind:after="Reload" />
+    <select class="input" @bind="_q.Status" @bind:after="Reload">
+        <option value="">Tất cả trạng thái</option>
+        @foreach (var s in OrderStatuses.All) { <option value="@s">@s</option> }
+    </select>
+    <select class="input" @bind="_q.OrderType" @bind:after="Reload">
+        <option value="">Tất cả loại</option><option value="B2C_RETAIL">B2C bán lẻ</option><option value="B2B_RFQ">B2B báo giá</option>
+    </select>
+</div>
+
+<table class="table">
+    <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Loại</th><th>Trạng thái</th><th>Thanh toán</th><th>Tổng</th><th>Ngày</th></tr></thead>
+    <tbody>
+    @foreach (var o in _items)
+    {
+        <tr>
+            <td><a href="/admin/orders/@o.Id">@o.OrderNumber</a></td>
+            <td>@o.CustomerName<br /><small>@o.CustomerPhone</small></td>
+            <td>@o.OrderType</td><td><span class="pill @o.Status">@o.Status</span></td><td>@o.PaymentStatus (@o.PaymentMethod)</td>
+            <td>@UiState.Money(o.Total)</td><td>@UiState.Date(o.CreatedAt)</td>
+        </tr>
+    }
+    </tbody>
+</table>
+<Pager Page="_q.Page" TotalPages="_totalPages" OnPage="GoTo" />
+
+@code {
+    private readonly OrderQuery _q = new();
+    private List<OrderDto> _items = new(); private int _totalPages; private string? _error;
+
+    protected override async Task OnInitializedAsync() => await Load();
+    private async Task Reload() { _q.Page = 1; await Load(); }
+    private async Task GoTo(int p) { _q.Page = p; await Load(); }
+    private async Task Load()
+    {
+        var r = await Api.ListAsync(_q);
+        if (r.Ok && r.Data is { } d) { _items = d.Items; _totalPages = d.TotalPages; _error = null; } else _error = r.Error;
+    }
+}

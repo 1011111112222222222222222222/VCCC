@@ -1,0 +1,621 @@
+@page "/admin/login"
+@inject IdentityApi Api
+@inject AuthSession Session
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Đăng nhập Quản trị | VietColdChain</PageTitle>
+
+<div class="vcc-login-page">
+    <!-- Lưới nền công nghệ & Quầng sáng thương hiệu -->
+    <div class="vcc-bg-grid" aria-hidden="true"></div>
+    <div class="vcc-bg-glow vcc-glow-top" aria-hidden="true"></div>
+    <div class="vcc-bg-glow vcc-glow-bottom" aria-hidden="true"></div>
+
+    <section class="vcc-login-card" aria-labelledby="vcc-login-title">
+        <!-- Đường viền sáng nhẹ trên đỉnh thẻ -->
+        <div class="vcc-card-top-line" aria-hidden="true"></div>
+
+        <!-- Biểu tượng khiên bảo mật -->
+        <div class="vcc-login-shield" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 3l7 3v6c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z" />
+                <path d="M9 12l2 2 4-4" />
+            </svg>
+        </div>
+
+        <div class="vcc-login-badge">
+            <span class="vcc-badge-dot"></span>
+            HỆ THỐNG QUẢN TRỊ NỘI BỘ
+        </div>
+
+        <h1 id="vcc-login-title" class="vcc-login-title">
+            Cổng Quản Trị Toàn Quyền
+        </h1>
+
+        <p class="vcc-login-subtitle">
+            Đăng nhập để quản lý nội dung website &amp; danh mục sản phẩm <strong>VietColdChain</strong>.
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <div class="vcc-login-error" role="alert">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>@_error</span>
+            </div>
+        }
+
+        <div class="vcc-login-form">
+            <div class="vcc-login-field">
+                <label for="login-email">Tài khoản Email Quản trị <span>*</span></label>
+                <div class="vcc-input-group">
+                    <span class="vcc-input-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                    </span>
+                    <input id="login-email"
+                           class="vcc-login-input vcc-has-left-icon"
+                           type="email"
+                           placeholder="admin@vietcoldchain.vn"
+                           @bind="_m.Email"
+                           @bind:event="oninput"
+                           @onkeydown="OnKey"
+                           autocomplete="off" />
+                </div>
+            </div>
+
+            <div class="vcc-login-field">
+                <div class="vcc-password-label-row">
+                    <label for="login-password">Mật khẩu Quản trị viên <span>*</span></label>
+                    <button type="button"
+                            class="vcc-password-text-btn"
+                            @onclick="TogglePasswordAsync">
+                        @(_showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
+                    </button>
+                </div>
+
+                <div class="vcc-input-group">
+                    <span class="vcc-input-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                    </span>
+                    <input id="login-password"
+                           class="vcc-login-input vcc-has-left-icon vcc-password-input"
+                           type="@(_showPassword ? "text" : "password")"
+                           placeholder="••••••••••••"
+                           @bind="_m.Password"
+                           @bind:event="oninput"
+                           @onkeydown="OnKey"
+                           autocomplete="new-password" />
+
+                    <button type="button"
+                            class="vcc-password-toggle"
+                            @onclick="TogglePasswordAsync"
+                            aria-label="@(_showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")"
+                            title="@(_showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")">
+                        @if (_showPassword)
+                        {
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        }
+                    </button>
+                </div>
+            </div>
+
+            <button type="button"
+                    class="vcc-login-submit"
+                    disabled="@_busy"
+                    @onclick="Submit">
+                @if (_busy)
+                {
+                    <span class="vcc-spinner" aria-hidden="true"></span>
+                    <span>Đang xác thực...</span>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                    <span>Đăng Nhập Cổng Quản Trị</span>
+                }
+            </button>
+        </div>
+
+        <div class="vcc-login-footer">
+            <a href="/">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12" />
+                    <polyline points="12 19 5 12 12 5" />
+                </svg>
+                <span>Quay lại trang chủ VietColdChain</span>
+            </a>
+        </div>
+    </section>
+</div>
+
+<style>
+    .vcc-login-page {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        overflow-y: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+        box-sizing: border-box;
+        background: radial-gradient(circle at 50% 0%, #0f172a 0%, #050811 65%, #02040a 100%);
+        color: #f8fafc;
+        font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    /* Họa tiết lưới công nghệ mờ phía sau */
+    .vcc-bg-grid {
+        position: fixed;
+        inset: 0;
+        background-image: 
+            linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        background-size: 40px 40px;
+        mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+        -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+        pointer-events: none;
+    }
+
+    /* Quầng sáng cam & xanh lạnh tạo chiều sâu */
+    .vcc-bg-glow {
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(90px);
+        pointer-events: none;
+        opacity: 0.45;
+    }
+
+    .vcc-glow-top {
+        width: 380px;
+        height: 380px;
+        background: rgba(234, 88, 12, 0.25);
+        top: -100px;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .vcc-glow-bottom {
+        width: 320px;
+        height: 320px;
+        background: rgba(14, 165, 233, 0.14);
+        bottom: -80px;
+        right: 15%;
+    }
+
+    /* Thẻ đăng nhập hiệu ứng kính mờ */
+    .vcc-login-card {
+        position: relative;
+        width: 100%;
+        max-width: 430px;
+        padding: 36px 32px 28px;
+        box-sizing: border-box;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 20px;
+        box-shadow: 
+            0 25px 50px -12px rgba(0, 0, 0, 0.75),
+            0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+        text-align: center;
+        z-index: 1;
+        animation: vccCardFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @@keyframes vccCardFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(14px) scale(0.98);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* Đường ánh sáng cam mảnh ở mép trên thẻ */
+    .vcc-card-top-line {
+        position: absolute;
+        top: 0;
+        left: 20%;
+        right: 20%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #f97316, transparent);
+        border-radius: 2px;
+    }
+
+    .vcc-login-shield {
+        width: 54px;
+        height: 54px;
+        margin: 0 auto 16px;
+        border-radius: 15px;
+        background: linear-gradient(135deg, rgba(249, 115, 22, 0.22) 0%, rgba(234, 88, 12, 0.06) 100%);
+        border: 1px solid rgba(249, 115, 22, 0.38);
+        box-shadow: 0 8px 20px -4px rgba(234, 88, 12, 0.25);
+        color: #fb923c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .vcc-login-shield svg {
+            width: 26px;
+            height: 26px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+
+.vcc-login-badge {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+padding: 4px 12px;
+border-radius: 99px;
+background: rgba(249, 115, 22, 0.12);
+border: 1px solid rgba(249, 115, 22, 0.25);
+color: #fdba74;
+font-size: 10.5px;
+font-weight: 700;
+letter-spacing: 0.08em;
+margin-bottom: 12px;
+}
+.vcc-badge-dot {
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: #f97316;
+box-shadow: 0 0 8px #f97316;
+}
+.vcc-login-title {
+margin: 0;
+font-size: 22px;
+font-weight: 800;
+letter-spacing: -0.02em;
+line-height: 1.3;
+color: #ffffff;
+}
+.vcc-login-subtitle {
+margin: 8px auto 26px;
+max-width: 340px;
+font-size: 13px;
+line-height: 1.55;
+color: #94a3b8;
+}
+.vcc-login-subtitle strong {
+color: #e2e8f0;
+font-weight: 600;
+}
+.vcc-login-form {
+text-align: left;
+display: flex;
+flex-direction: column;
+gap: 18px;
+}
+.vcc-login-field {
+display: flex;
+flex-direction: column;
+gap: 7px;
+}
+.vcc-password-label-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+.vcc-login-field label {
+font-size: 12px;
+font-weight: 600;
+color: #cbd5e1;
+}
+.vcc-login-field label span {
+color: #f97316;
+}
+.vcc-password-text-btn {
+padding: 0;
+border: 0;
+background: transparent;
+color: #fb923c;
+font-size: 11.5px;
+font-weight: 600;
+cursor: pointer;
+transition: color 0.15s ease;
+}
+.vcc-password-text-btn:hover {
+color: #fed7aa;
+text-decoration: underline;
+}
+.vcc-input-group {
+position: relative;
+display: flex;
+align-items: center;
+width: 100%;
+}
+.vcc-input-icon {
+position: absolute;
+left: 13px;
+color: #64748b;
+display: flex;
+align-items: center;
+justify-content: center;
+pointer-events: none;
+transition: color 0.2s ease;
+}
+.vcc-input-icon svg {
+width: 16px;
+height: 16px;
+fill: none;
+stroke: currentColor;
+stroke-width: 1.8;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+.vcc-login-input {
+width: 100%;
+height: 44px;
+padding: 0 14px;
+box-sizing: border-box;
+border-radius: 10px;
+border: 1px solid rgba(255, 255, 255, 0.1);
+background: rgba(9, 13, 22, 0.75);
+color: #f8fafc;
+font-size: 13.5px;
+outline: none;
+transition: all 0.2s ease;
+}
+.vcc-has-left-icon {
+padding-left: 40px;
+}
+.vcc-password-input {
+padding-right: 42px;
+}
+.vcc-login-input::placeholder {
+color: #475569;
+}
+.vcc-login-input:hover {
+border-color: rgba(255, 255, 255, 0.2);
+}
+.vcc-login-input:focus {
+border-color: #f97316;
+background: rgba(9, 13, 22, 0.95);
+box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+}
+.vcc-input-group:focus-within .vcc-input-icon {
+color: #fb923c;
+}
+.vcc-password-toggle {
+position: absolute;
+top: 50%;
+right: 8px;
+transform: translateY(-50%);
+width: 30px;
+height: 30px;
+padding: 0;
+border: 0;
+border-radius: 7px;
+background: transparent;
+color: #64748b;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+z-index: 2;
+transition: color 0.15s ease, background 0.15s ease;
+}
+.vcc-password-toggle:hover {
+color: #f8fafc;
+background: rgba(255, 255, 255, 0.08);
+}
+.vcc-password-toggle svg {
+width: 17px;
+height: 17px;
+fill: none;
+stroke: currentColor;
+stroke-width: 1.9;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+.vcc-login-submit {
+margin-top: 6px;
+width: 100%;
+height: 46px;
+border: 0;
+border-radius: 10px;
+background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+box-shadow: 0 8px 20px -6px rgba(234, 88, 12, 0.55);
+color: #ffffff;
+font-size: 14px;
+font-weight: 700;
+letter-spacing: 0.01em;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+cursor: pointer;
+transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.vcc-login-submit:hover:not(:disabled) {
+transform: translateY(-1px);
+box-shadow: 0 12px 24px -6px rgba(234, 88, 12, 0.7);
+filter: brightness(1.06);
+}
+.vcc-login-submit:active:not(:disabled) {
+transform: translateY(0);
+}
+.vcc-login-submit:disabled {
+opacity: 0.65;
+cursor: not-allowed;
+}
+.vcc-login-submit svg {
+width: 16px;
+height: 16px;
+fill: none;
+stroke: currentColor;
+stroke-width: 2;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+/* Hiệu ứng xoay khi đang đăng nhập */
+.vcc-spinner {
+width: 16px;
+height: 16px;
+border: 2px solid rgba(255, 255, 255, 0.3);
+border-top-color: #ffffff;
+border-radius: 50%;
+animation: vccSpin 0.7s linear infinite;
+}
+@@keyframes vccSpin {
+to {
+transform: rotate(360deg);
+}
+}
+.vcc-login-error {
+margin-bottom: 18px;
+padding: 11px 13px;
+border-radius: 10px;
+background: rgba(239, 68, 68, 0.12);
+border: 1px solid rgba(239, 68, 68, 0.3);
+color: #fca5a5;
+font-size: 12.5px;
+line-height: 1.45;
+text-align: left;
+display: flex;
+align-items: flex-start;
+gap: 9px;
+}
+.vcc-login-error svg {
+width: 16px;
+height: 16px;
+flex-shrink: 0;
+margin-top: 1px;
+fill: none;
+stroke: #f87171;
+stroke-width: 2;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+.vcc-login-footer {
+margin-top: 24px;
+padding-top: 18px;
+border-top: 1px solid rgba(255, 255, 255, 0.07);
+text-align: center;
+}
+.vcc-login-footer a {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+color: #64748b;
+font-size: 12.5px;
+font-weight: 500;
+text-decoration: none;
+transition: color 0.15s ease;
+}
+.vcc-login-footer a:hover {
+color: #fb923c;
+}
+.vcc-login-footer a svg {
+width: 14px;
+height: 14px;
+fill: none;
+stroke: currentColor;
+stroke-width: 2;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+</style>
+@code {
+private readonly LoginRequest _m = new();
+private string? _error;
+private bool _busy;
+private bool _showPassword;
+protected override async Task OnAfterRenderAsync(bool firstRender)
+{
+if (!firstRender) return;
+await Session.InitAsync();
+if (Session.IsStaff)
+Nav.NavigateTo(Session.Role == Roles.Admin ? "/admin" : "/manager");
+}
+private async Task TogglePasswordAsync()
+{
+_showPassword = !_showPassword;
+var nextType = _showPassword ? "text" : "password";
+try
+{
+await JS.InvokeVoidAsync("eval",
+$"(() => {{ const el = document.getElementById('login-password'); if (el) el.setAttribute('type', '{nextType}'); }})()");
+}
+catch
+{
+// Bỏ qua nếu chưa sẵn sàng JS interop
+}
+}
+private async Task OnKey(KeyboardEventArgs e)
+{
+if (e.Key == "Enter") await Submit();
+}
+private async Task Submit()
+{
+if (_busy) return;
+_busy = true;
+_error = null;
+try
+{
+_m.Email = (_m.Email ?? string.Empty).Trim();
+if (string.IsNullOrWhiteSpace(_m.Email) || !_m.Email.Contains('@'))
+{
+_error = "Vui lòng nhập email hợp lệ.";
+return;
+}
+if (string.IsNullOrEmpty(_m.Password))
+{
+_error = "Vui lòng nhập mật khẩu.";
+return;
+}
+var r = await Api.AdminLoginAsync(_m);
+if (r.Ok && r.Data is { } auth)
+{
+await Session.SignInAsync(auth);
+Nav.NavigateTo(auth.Role == Roles.Admin ? "/admin" : "/manager");
+}
+else
+{
+_error = r.Error ?? "Không thể đăng nhập.";
+}
+}
+catch (Exception ex)
+{
+_error = "Không thể kết nối máy chủ: " + ex.Message;
+}
+finally
+{
+_busy = false;
+}
+}
+}

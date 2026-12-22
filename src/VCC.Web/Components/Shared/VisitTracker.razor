@@ -1,0 +1,79 @@
+﻿@using Microsoft.JSInterop
+@inject NavigationManager Nav
+@inject IHttpClientFactory HttpClientFactory
+@inject IConfiguration Config
+@inject IJSRuntime JS
+@implements IDisposable
+
+@code {
+    private string? _lastTrackedPath;
+    private DateTime _lastTrackedTime = DateTime.MinValue;
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await TrackCurrentPageAsync();
+        }
+    }
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        await InvokeAsync(TrackCurrentPageAsync);
+    }
+
+    private async Task TrackCurrentPageAsync()
+    {
+        try
+        {
+            var relativePath = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimStart('/');
+            if (relativePath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            // Tránh đếm trùng cùng 1 trang trong 3 giây
+            if (_lastTrackedPath == relativePath && (DateTime.UtcNow - _lastTrackedTime).TotalSeconds < 3)
+                return;
+
+            _lastTrackedPath = relativePath;
+            _lastTrackedTime = DateTime.UtcNow;
+
+            // Lấy hoặc tạo VisitorId lưu dưới trình duyệt khách
+            var visitorId = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_visitor_id");
+            if (string.IsNullOrWhiteSpace(visitorId))
+            {
+                visitorId = Guid.NewGuid().ToString();
+                await JS.InvokeVoidAsync("localStorage.setItem", "vcc_visitor_id", visitorId);
+            }
+
+            // Gọi thẳng sang API ghi nhận lượt xem
+            var apiBaseStr = (Config["Api:BaseUrl"] ?? "").TrimEnd('/') + "/";
+            var client = HttpClientFactory.CreateClient();
+            var res = await client.PostAsJsonAsync(new Uri(new Uri(apiBaseStr), "api/analytics/track"), new
+            {
+                visitorId = visitorId,
+                path = relativePath
+            });
+
+            if (!res.IsSuccessStatusCode)
+            {
+                var err = await res.Content.ReadAsStringAsync();
+                Console.WriteLine($"[TRACK ERROR] Status: {res.StatusCode} | Detail: {err}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[TRACK EXCEPTION] {ex.Message}");
+        }
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}
+    

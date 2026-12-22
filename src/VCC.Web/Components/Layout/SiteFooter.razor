@@ -1,0 +1,221 @@
+﻿@implements IDisposable
+@using VCC.Web.Modules.Catalog
+@using VCC.Web.Modules.Content
+@inject UiState Ui
+@inject SiteContentState Site
+@inject CatalogApi Api
+@inject CatalogSyncBus SyncBus
+
+<footer class="vcc-footer">
+    <div class="vcc-footer-strip">
+        <a href="http://mail.google.com/mail/?view=cm&fs=1&to=@Uri.EscapeDataString(Site.Text("emailContact", "hello@vietcoldchain.vn"))" target="_blank" rel="noopener">@Site.Text("emailContact", "hello@vietcoldchain.vn")</a>
+        <a href="tel:@Site.Text("hotlineCall", "0963543039")">@Site.Text("hotline", "0963.543.039")</a>
+        <a href="http://maps.google.com/?q=@Uri.EscapeDataString(Site.Text("googleMapQuery", "Tây Ninh, Việt Nam"))" target="_blank" rel="noopener">@Ui.T("Chỉ đường", "Get directions")</a>
+    </div>
+    <div class="vcc-footer-grid">
+        <div>
+            <a class="vcc-footer-logo-link" href="/" aria-label="Vietcold Chain">
+                <img class="vcc-footer-logo" src="/assets/images/branding/logo_vcc_footer.webp" alt="Vietcold Chain" />
+            </a>
+            <p>@Site.Localized("footerAbout", Ui.Lang)</p>
+            <div class="vcc-cert-badges"><span>FDA</span><span>HACCP</span><span>ISO 22000</span><span>HALAL</span></div>
+        </div>
+        <div>
+            <h4>@Ui.T("Công ty", "Company")</h4>
+            <a href="/about">@Ui.T("Giới thiệu", "About")</a>
+            <a href="/infrastructure">@Ui.T("Hạ tầng", "Infrastructure")</a>
+            <a href="/contact">@Ui.T("Liên hệ", "Contact")</a>
+        </div>
+        <div>
+            <h4>@Ui.T("Sản phẩm", "Products")</h4>
+            @if (ShowCat("freeze_dried"))
+            {
+                <a href="/products?category=freeze_dried">@Ui.T("Sấy thăng hoa", "Freeze-dried")</a>
+            }
+            @if (ShowCat("frozen"))
+            {
+                <a href="/products?category=frozen">@Ui.T("Cấp đông IQF", "IQF Frozen")</a>
+            }
+            <a href="/rfq">RFQ B2B</a>
+        </div>
+        <div>
+            <h4>@Ui.T("Liên hệ", "Contact")</h4>
+            <p>@Site.Localized("companyAddress", Ui.Lang)</p>
+            <p>@Ui.T("Giờ làm việc", "Working hours"): @Site.Localized("workingHours", Ui.Lang)</p>
+        </div>
+    </div>
+    <div class="vcc-copyright">© @DateTime.UtcNow.Year Vietcold Chain (VCC). @Ui.T("Đã đăng ký bản quyền", "All rights reserved").</div>
+</footer>
+
+<style>
+    .vcc-footer {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        margin-top: 0 !important;
+        padding: 0 !important;
+    }
+
+        .vcc-footer .vcc-footer-strip {
+            min-height: 36px !important;
+            height: auto !important;
+            padding: 6px 16px !important;
+            gap: 12px !important;
+            font-size: 13px !important;
+            line-height: 1.35 !important;
+        }
+
+            .vcc-footer .vcc-footer-strip a {
+                padding: 4px 10px !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
+            }
+
+        .vcc-footer .vcc-footer-grid {
+            display: grid !important;
+            grid-template-columns: minmax(220px, 1.35fr) repeat(2, minmax(100px, .8fr)) minmax(190px, 1.2fr) !important;
+            padding: 12px 16px 10px !important;
+            gap: 10px 18px !important;
+            margin: 0 !important;
+            align-items: start;
+        }
+
+            .vcc-footer .vcc-footer-grid > div {
+                margin: 0 !important;
+                padding: 0 !important;
+                min-width: 0;
+            }
+
+        .vcc-footer .vcc-footer-logo-link {
+            display: inline-flex !important;
+            margin: 0 0 6px !important;
+            padding: 0 !important;
+        }
+
+        .vcc-footer .vcc-footer-logo {
+            display: block !important;
+            width: auto !important;
+            height: 30px !important;
+            max-width: 180px !important;
+            object-fit: contain !important;
+        }
+
+        .vcc-footer .vcc-footer-grid p,
+        .vcc-footer .vcc-footer-grid a:not(.vcc-footer-logo-link) {
+            display: block;
+            font-size: 11.5px !important;
+            line-height: 1.38 !important;
+            margin: 0 0 3px !important;
+            padding: 0 !important;
+            white-space: normal !important;
+            word-break: break-word;
+        }
+
+        .vcc-footer .vcc-footer-grid h4 {
+            font-size: 11.5px !important;
+            margin: 0 0 5px !important;
+            padding: 0 !important;
+        }
+
+        .vcc-footer .vcc-cert-badges {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 8px !important;
+            margin-top: 6px !important;
+            font-size: 10.5px !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+
+            .vcc-footer .vcc-cert-badges span {
+                border: none !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+            }
+
+        .vcc-footer .vcc-copyright {
+            padding: 6px 16px !important;
+            font-size: 11px !important;
+            margin: 0 !important;
+        }
+
+    @@media (max-width: 900px) {
+        .vcc-footer .vcc-footer-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .vcc-footer .vcc-footer-strip {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .vcc-footer .vcc-footer-grid > div:first-child,
+        .vcc-footer .vcc-footer-grid > div:last-child {
+            grid-column: 1 / -1;
+        }
+    }
+</style>
+
+@code {
+    // Mã các nhóm còn sản phẩm đang hiển thị (null = chưa tải được)
+    private HashSet<string>? _activeCats;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Ui.Changed += Refresh;
+        Site.Changed += Refresh;
+        SyncBus.CatalogChanged += OnCatalogChanged;
+        await Site.EnsureAsync();
+        await LoadCatsAsync();
+    }
+
+    private bool ShowCat(string code) => _activeCats is null || _activeCats.Contains(code);
+
+    private async Task LoadCatsAsync()
+    {
+        try
+        {
+            var cats = new HashSet<string>();
+            var q = new ProductQuery { PageSize = 100 };
+            q.Page = 1;
+
+            while (true)
+            {
+                var r = await Api.ListAsync(q);
+                if (!r.Ok || r.Data is not { } d) return;
+                foreach (var p in d.Items ?? new())
+                    if (p.IsActive) cats.Add(p.Category);
+                if (q.Page >= d.TotalPages) break;
+                q.Page++;
+            }
+
+            _activeCats = cats;
+        }
+        catch
+        {
+            // Lỗi thì giữ dữ liệu cũ
+        }
+    }
+
+    private void OnCatalogChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadCatsAsync();
+        StateHasChanged();
+    });
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Ui.Changed -= Refresh;
+        Site.Changed -= Refresh;
+        SyncBus.CatalogChanged -= OnCatalogChanged;
+    }
+}

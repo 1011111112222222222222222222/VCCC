@@ -1,0 +1,75 @@
+@inject UiState Ui
+@inject IJSRuntime JS
+
+<PageTitle>@Ui.T("Đặt hàng thành công", "Order placed successfully") | Vietcold Chain</PageTitle>
+
+<section class="vcc-section" style="padding: 40px 16px; min-height: 60vh; display: flex; align-items: center; justify-content: center;">
+    <div style="width: 100%; max-width: 540px;">
+        <div class="vcc-order-success-box" role="status" aria-live="polite">
+            <h1 class="vcc-order-success-title">
+                ✅ @Ui.T("Đặt hàng thành công", "Order placed successfully")
+            </h1>
+
+            <div class="vcc-order-code-bar">
+                <span>@Ui.T("Mã đơn hàng của bạn:", "Your order code:")</span>
+                <strong class="vcc-order-code-value tabular-nums">@OrderNumber</strong>
+                <button type="button" class="vcc-copy-btn" @onclick="CopyOrderCodeAsync">
+                    @(_copied ? Ui.T("Đã sao chép", "Copied") : Ui.T("Sao chép", "Copy"))
+                </button>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Name))
+            {
+                <p style="margin: 8px 0 0; font-size: 14px; color: #475569;">
+                    @Ui.T("Người nhận:", "Recipient:") <strong style="color:#0f172a;">@Name</strong>
+                    @if (!string.IsNullOrWhiteSpace(Phone))
+                    {
+                        <span class="tabular-nums"> - @Phone</span>
+                    }
+                </p>
+            }
+
+            @if (Total is > 0)
+            {
+                <p style="margin: 8px 0 0; font-size: 14px; color: #475569;">
+                    @Ui.T("Tổng thanh toán:", "Total payment:")
+                    <strong class="tabular-nums" style="color:#dc2626; font-size:17px;">@UiState.Money(Total.Value)</strong>
+                </p>
+            }
+
+            <div class="vcc-order-success-actions">
+                <a class="checkout-confirm" href="/products" style="text-decoration:none; display:inline-flex; align-items:center;">
+                    @Ui.T("Tiếp tục mua sắm", "Continue shopping")
+                </a>
+                <a class="checkout-cancel" href="/" style="text-decoration:none; display:inline-flex; align-items:center;">
+                    @Ui.T("Về trang chủ", "Back to home")
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public string OrderNumber { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "name")]
+    public string? Name { get; set; }
+
+    [SupplyParameterFromQuery(Name = "phone")]
+    public string? Phone { get; set; }
+
+    [SupplyParameterFromQuery(Name = "total")]
+    public double? Total { get; set; }
+
+    private bool _copied;
+
+    private async Task CopyOrderCodeAsync()
+    {
+        if (string.IsNullOrWhiteSpace(OrderNumber)) return;
+        _copied = await JS.InvokeAsync<bool>("vccCopyText", OrderNumber);
+        StateHasChanged();
+        await Task.Delay(1800);
+        _copied = false;
+        StateHasChanged();
+    }
+}

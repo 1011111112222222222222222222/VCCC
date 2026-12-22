@@ -1,0 +1,472 @@
+@page "/admin/categories"
+@layout AdminLayout
+@using System.Text.RegularExpressions
+@implements IDisposable
+@inject CatalogApi Api
+@inject AuthSession Session
+@inject SiteContentState Site
+@inject UiState Ui
+@inject CatalogSyncBus SyncBus
+@inject IJSRuntime Js
+
+<PageTitle>@Ui.T("Quản lý nhóm danh mục", "Category Management") | Admin</PageTitle>
+
+<section class="vcc-admin-page">
+    <Alert Error="@_error" Success="@_ok" />
+
+    <header class="vcc-admin-page-heading">
+        <div class="vcc-admin-page-heading-text">
+            <div>
+                <h1>@Ui.T("Nhóm Danh Mục Sản Phẩm", "Product Categories")</h1>
+                <p>@Ui.T("Thêm nhóm, đổi mã hoặc gộp nhóm bằng cách chuyển sản phẩm.", "Add, rename or merge categories by moving products.")</p>
+            </div>
+        </div>
+        <div class="vcc-admin-page-actions">
+            <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin/products">@Ui.T("Quay lại sản phẩm", "Back to products")</a>
+        </div>
+    </header>
+
+    <div class="vcc-admin-page-body">
+        @if (_loading)
+        {
+            <div class="vcc-admin-loading">@Ui.T("Đang tải...", "Loading...")</div>
+        }
+        else if (_loaded)
+        {
+            @if (Session.IsAdmin)
+            {
+                <div class="vcc-admin-card vcc-cat-form">
+                    <h2>@Ui.T("Thêm nhóm mới", "Add a category")</h2>
+                    <p>@Ui.T("Một nhóm chỉ được lưu khi có ít nhất 1 sản phẩm, hãy chọn sản phẩm đầu tiên cho nhóm.", "A category is saved only when it has a product, so pick its first one.")</p>
+                    <div class="vcc-cat-row">
+                        <input @bind="_newCode" placeholder="@Ui.T("Tên mã nhóm, VD: Trà trái cây", "Category code, e.g. fruit_tea")" />
+                        <select @bind="_newProductId">
+                            <option value="">@Ui.T("Chọn sản phẩm...", "Pick a product...")</option>
+                            @foreach (var p in _all)
+                            {
+                                <option value="@($"{p.Id}")">@p.TitleVi (@p.Category)</option>
+                            }
+                        </select>
+                        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@_busy" @onclick="AddAsync">
+                            @Ui.T("Thêm nhóm", "Add")
+                        </button>
+                    </div>
+                </div>
+            }
+
+            <div class="vcc-admin-card vcc-cat-scroll">
+                <table class="vcc-cat-table">
+                    <thead>
+                        <tr>
+                            <th>@Ui.T("Tên hiển thị", "Name")</th>
+                            <th>@Ui.T("Mã nhóm", "Code")</th>
+                            <th>@Ui.T("Sản phẩm", "Products")</th>
+                            <th>@Ui.T("Đang ẩn", "Hidden")</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in Codes)
+                        {
+                            var items = ProductsIn(cat);
+                            var hidden = items.Count(x => !x.IsActive);
+                            <tr @key="cat">
+                                <td><b>@Label(cat)</b></td>
+                                <td><code>@cat</code></td>
+                                <td>@items.Count</td>
+                                <td>@hidden</td>
+                                <td>
+                                    @if (Session.IsAdmin && items.Count > 0)
+                                    {
+                                        <button type="button" class="vcc-cat-btn" disabled="@_busy" @onclick="() => StartMove(cat)">
+                                            @Ui.T("Đổi mã / Gộp", "Rename / Merge")
+                                        </button>
+                                        @if (hidden < items.Count)
+                                        {
+                                            <button type="button" class="vcc-cat-btn vcc-cat-hide" disabled="@_busy" @onclick="() => SetVisibleAsync(cat, false)">
+                                                @Ui.T("Ẩn", "Hide")
+                                            </button>
+                                        }
+                                        @if (hidden > 0)
+                                        {
+                                            <button type="button" class="vcc-cat-btn vcc-cat-show" disabled="@_busy" @onclick="() => SetVisibleAsync(cat, true)">
+                                                @Ui.T("Hiển thị", "Show")
+                                            </button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                            @if (_moving == cat)
+                            {
+                                <tr>
+                                    <td colspan="5">
+                                        <div class="vcc-cat-row">
+                                            <input list="vcc-cat-codes" @bind="_target" placeholder="@Ui.T("Mã mới hoặc mã nhóm cần gộp vào", "New or existing code")" />
+                                            <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@_busy" @onclick="RenameAsync">
+                                                @(_busy? Ui.T("Đang chuyển...", "Moving...") : Ui.T($"Chuyển {items.Count} sản phẩm", $"Move {items.Count} products"))
+                                            </button>
+                                            <button type="button" class="vcc-cat-btn" disabled="@_busy" @onclick="() => _moving = null">@Ui.T("Hủy", "Cancel")</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+                <datalist id="vcc-cat-codes">
+                    @foreach (var cat in Codes)
+                    {
+                        <option value="@cat">@Label(cat)</option>
+                    }
+                </datalist>
+            </div>
+        }
+    </div>
+</section>
+
+<style>
+    .vcc-cat-form, .vcc-cat-scroll {
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+
+        .vcc-cat-form h2 {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .vcc-cat-form p {
+            margin: 4px 0 12px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+    .vcc-cat-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+        .vcc-cat-row input, .vcc-cat-row select {
+            flex: 1 1 220px;
+            min-width: 0;
+            height: 38px;
+            padding: 0 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+            font-size: 12.5px;
+        }
+
+    .vcc-cat-scroll {
+        overflow-x: auto;
+    }
+
+    .vcc-cat-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+    }
+
+        .vcc-cat-table th, .vcc-cat-table td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+    .vcc-cat-btn {
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        background: #fff;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .vcc-cat-hide {
+        margin-left: 6px;
+        color: #dc2626;
+    }
+
+    .vcc-cat-show {
+        margin-left: 6px;
+        color: #047857;
+    }
+</style>
+
+@code {
+    private static readonly Dictionary<string, string> BuiltIn = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["frozen"] = "Nông sản cấp đông (IQF)",
+        ["freeze_dried"] = "Sản phẩm sấy thăng hoa",
+        ["cold_chain"] = "Kho lạnh công nghiệp",
+        ["retail_fruit"] = "Trái cây bán lẻ",
+        ["retail_combo"] = "Combo bán lẻ"
+    };
+
+    // Chu kỳ tự đồng bộ (giây)
+    private const int RefreshSeconds = 10;
+
+    private readonly List<ProductDto> _all = new();
+    private readonly CancellationTokenSource _cts = new();
+    private bool _loading = true, _loaded, _busy;
+    private int _loadVersion;
+    private string? _error, _ok, _moving;
+    private string _target = "", _newCode = "", _newProductId = "";
+
+    private IEnumerable<string> Codes => BuiltIn.Keys
+        .Concat(_all.Select(p => p.Category).Where(c => !string.IsNullOrWhiteSpace(c)))
+        .Distinct(StringComparer.Ordinal);
+
+    private List<ProductDto> ProductsIn(string code) => _all.Where(p => p.Category == code).ToList();
+
+    private string Label(string code)
+    {
+        var name = Site.CategoryName(code, Ui.Lang);
+        // Bỏ qua tên chỉ là mã đổi "_" thành khoảng trắng (VD: "retail fruit")
+        if (!string.IsNullOrWhiteSpace(name) && name != code && name != code.Replace('_', ' ')) return name;
+        if (BuiltIn.TryGetValue(code, out var label)) return label;
+        return string.IsNullOrWhiteSpace(name) ? code : name;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { await Site.EnsureAsync(); } catch { }
+        await LoadAsync();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Chỉ chạy trên trình duyệt / kết nối tương tác, không chạy khi prerender
+        if (firstRender) _ = AutoRefreshAsync();
+    }
+
+    private async Task AutoRefreshAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(RefreshSeconds));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (_busy || _loading) return;
+                    await LoadAsync(silent: true);
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Rời trang thì dừng
+        }
+    }
+
+    // silent = true: tải ngầm, giữ nguyên bảng đang hiển thị
+    private async Task LoadAsync(bool silent = false)
+    {
+        var version = ++_loadVersion;
+        if (!silent)
+        {
+            _loading = true;
+            _loaded = false;
+        }
+
+        try
+        {
+            var items = new List<ProductDto>();
+            var q = new ProductQuery { IncludeInactive = true, PageSize = 100 };
+            q.Page = 1;
+
+            while (true)
+            {
+                var r = await Api.ListAsync(q);
+                if (!r.Ok || r.Data is not { } d)
+                {
+                    if (!silent) _error = r.Error ?? "Không thể tải danh sách sản phẩm.";
+                    return;
+                }
+
+                items.AddRange(d.Items ?? new());
+                if (q.Page >= d.TotalPages) break;
+                q.Page++;
+            }
+
+            // Bỏ kết quả cũ nếu đã có lần tải mới hơn
+            if (version != _loadVersion) return;
+
+            _all.Clear();
+            _all.AddRange(items);
+            _loaded = true;
+        }
+        catch (Exception ex)
+        {
+            if (!silent) _error = ex.Message;
+        }
+        finally
+        {
+            if (!silent) _loading = false;
+        }
+    }
+
+    private void StartMove(string code)
+    {
+        _moving = code;
+        _target = "";
+        _error = _ok = null;
+    }
+
+    private async Task SetVisibleAsync(string category, bool visible)
+    {
+        _error = _ok = _moving = null;
+        var items = ProductsIn(category).Where(p => p.IsActive != visible).ToList();
+        var action = visible ? "Hiển thị" : "Ẩn";
+        var note = visible ? " Kể cả sản phẩm đã được ẩn riêng lẻ trước đó." : "";
+
+        if (!await Js.InvokeAsync<bool>("confirm", $"{action} {items.Count} sản phẩm của nhóm '{Label(category)}'?{note}"))
+            return;
+
+        _busy = true;
+        var done = 0;
+        var failed = new List<string>();
+
+        foreach (var item in items)
+        {
+            try
+            {
+                var r = await Api.SetActiveAsync(item.Id, visible);
+                if (r.Ok) done++;
+                else failed.Add(item.TitleVi);
+            }
+            catch
+            {
+                failed.Add(item.TitleVi);
+            }
+        }
+
+        await LoadAsync(silent: true);
+        _busy = false;
+
+        if (done > 0)
+        {
+            _ok = $"Đã {action.ToLowerInvariant()} {done} sản phẩm.";
+            await NotifyCatalogChangedAsync();
+        }
+        if (failed.Count > 0) _error = "Không cập nhật được: " + string.Join(", ", failed);
+    }
+
+    private async Task AddAsync()
+    {
+        _error = _ok = null;
+        var code = ToCode(_newCode);
+        var product = _all.FirstOrDefault(p => $"{p.Id}" == _newProductId);
+
+        if (code.Length == 0 || product is null)
+        {
+            _error = "Vui lòng nhập mã nhóm và chọn sản phẩm.";
+            return;
+        }
+        if (Codes.Contains(code, StringComparer.OrdinalIgnoreCase))
+        {
+            _error = $"Nhóm '{code}' đã tồn tại.";
+            return;
+        }
+        if (!await Js.InvokeAsync<bool>("confirm", $"Tạo nhóm '{code}' và chuyển '{product.TitleVi}' vào nhóm này?"))
+            return;
+
+        await MoveAsync(new List<ProductDto> { product }, code);
+    }
+
+    private async Task RenameAsync()
+    {
+        _error = _ok = null;
+        var code = ToCode(_target);
+        var source = _moving;
+
+        if (source is null || code.Length == 0 || code == source)
+        {
+            _error = "Vui lòng nhập mã nhóm khác với mã hiện tại.";
+            return;
+        }
+
+        var items = ProductsIn(source);
+        if (!await Js.InvokeAsync<bool>("confirm", $"Chuyển {items.Count} sản phẩm từ '{source}' sang '{code}'?"))
+            return;
+
+        await MoveAsync(items, code);
+    }
+
+    private async Task MoveAsync(List<ProductDto> products, string code)
+    {
+        _busy = true;
+        var done = 0;
+        var failed = new List<string>();
+
+        foreach (var item in products)
+        {
+            try
+            {
+                // Tải bản đầy đủ trước khi lưu để không mất dữ liệu
+                var id = $"{item.Id}";
+                var full = await Api.ByIdAsync(id);
+                if (full.Ok && full.Data is { } p)
+                {
+                    p.Category = code;
+                    var saved = await Api.UpdateAsync(id, p);
+                    if (saved.Ok) { done++; continue; }
+                }
+                failed.Add(item.TitleVi);
+            }
+            catch
+            {
+                failed.Add(item.TitleVi);
+            }
+        }
+
+        _moving = null;
+        _newCode = _newProductId = "";
+        await LoadAsync(silent: true);
+        _busy = false;
+
+        if (done > 0)
+        {
+            _ok = $"Đã chuyển {done} sản phẩm sang nhóm '{code}'.";
+            await NotifyCatalogChangedAsync();
+        }
+        if (failed.Count > 0) _error = "Không chuyển được: " + string.Join(", ", failed);
+    }
+
+    private static string ToCode(string text)
+    {
+        var normalized = text.Trim().ToLowerInvariant()
+            .Replace('đ', 'd')
+            .Normalize(System.Text.NormalizationForm.FormD);
+        var plain = new string(normalized
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray());
+        return Regex.Replace(plain, @"[^a-z0-9]+", "_").Trim('_');
+    }
+
+    private async Task NotifyCatalogChangedAsync()
+    {
+        try
+        {
+            await Site.EnsureAsync(force: true);
+        }
+        catch
+        {
+            // Bỏ qua lỗi làm mới tạm thời
+        }
+
+        SyncBus.NotifyCatalogChanged();
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

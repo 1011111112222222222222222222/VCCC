@@ -1,0 +1,41 @@
+@page "/account/orders"
+@implements IDisposable
+@inject SalesApi Api
+@inject AuthSession Session
+@inject UiState Ui
+
+<div class="container">
+    <h1>@Ui.T("Đơn hàng của tôi", "My orders")</h1>
+    @if (!Session.Initialized) { <p>...</p> }
+    else if (!Session.IsCustomer) { <p>@Ui.T("Vui lòng", "Please") <a href="/account">@Ui.T("đăng nhập", "sign in")</a>.</p> }
+    else
+    {
+        <Alert Error="@_error" />
+        <table class="table">
+            <thead><tr><th>@Ui.T("Mã đơn", "Order")</th><th>@Ui.T("Ngày", "Date")</th><th>@Ui.T("Trạng thái", "Status")</th><th>@Ui.T("Tổng", "Total")</th></tr></thead>
+            <tbody>
+            @foreach (var o in _orders)
+            {
+                <tr><td>@o.OrderNumber</td><td>@UiState.Date(o.CreatedAt)</td><td>@o.Status / @o.PaymentStatus</td><td>@UiState.Money(o.Total)</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<OrderDto> _orders = new(); private string? _error; private bool _loaded;
+
+    protected override void OnInitialized() => Session.Changed += OnSession;
+    private void OnSession() => InvokeAsync(async () => { await Load(); StateHasChanged(); });
+    protected override async Task OnAfterRenderAsync(bool firstRender) { if (firstRender) await Session.InitAsync(); }
+
+    private async Task Load()
+    {
+        if (_loaded || !Session.IsCustomer) return;
+        _loaded = true;
+        var r = await Api.MineAsync();
+        if (r.Ok) _orders = r.Data ?? new(); else _error = r.Error;
+    }
+    public void Dispose() => Session.Changed -= OnSession;
+}

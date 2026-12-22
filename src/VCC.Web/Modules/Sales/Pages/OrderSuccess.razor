@@ -1,0 +1,13 @@
+@page "/order/success/{OrderNumber}"
+@inject UiState Ui
+
+<div class="container narrow">
+    <div class="card center-text">
+        <h1>✅ @Ui.T("Đặt hàng thành công", "Order placed")</h1>
+        <p>@Ui.T("Mã đơn hàng của bạn:", "Your order number:") <b>@OrderNumber</b></p>
+        <p>@Ui.T("Chúng tôi sẽ liên hệ xác nhận trong thời gian sớm nhất.", "We will contact you shortly to confirm.")</p>
+        <a class="btn primary" href="/">@Ui.T("Tiếp tục mua sắm", "Continue shopping")</a>
+    </div>
+</div>
+
+@code { [Parameter] public string OrderNumber { get; set; } = ""; }
