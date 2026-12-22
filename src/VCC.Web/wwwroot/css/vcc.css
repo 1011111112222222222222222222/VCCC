@@ -4610,3 +4610,36 @@ div:has(> img) > img, a:has(> img) > img { display: block !important; width: 100
 a:has(> div > img), a:has(> div > div > img), div:has(> a > div > div > img) { padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow: hidden !important; }
 a:has(> div > img) > div:first-child, a:has(> div > div > img) > div:first-child { margin: 0 !important; padding: 0 !important; width: 100% !important; border-radius: 0 !important; }
 
+
+/* === ĐỒNG BỘ ẢNH THẺ SẢN PHẨM TRANG CHỦ TRÀN VIỀN 100% NHƯ TRANG SẢN PHẨM === */
+.kfm-sec .pcard,
+.kfm-sec [class*="card"],
+.home-sec [class*="card"] {
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: hidden !important;
+}
+
+.kfm-sec [class*="media"],
+.kfm-sec [class*="thumb"],
+.kfm-sec [class*="img-wrap"],
+.kfm-sec a:has(img),
+.kfm-sec div:has(> img) {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+}
+
+.kfm-sec img.pcard-img,
+.kfm-sec [class*="card"] img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    border-radius: 0 !important;
+}
