@@ -4687,3 +4687,76 @@ main section:not(.vh) [class*="prod"]:not(.vpm-panel *):hover img,
     padding: 0 !important;
     line-height: 1.5 !important;
 }
+
+/* === FIX CONTACT PAGE CSS === */
+.contact-page, .contact-section, .vcc-contact-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+.contact-grid, .contact-layout, .vcc-contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 32px;
+    align-items: start;
+}
+
+.contact-card, .contact-info-card, .contact-form-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.contact-form-card input,
+.contact-form-card textarea,
+.contact-form-card select,
+.contact-page input[type="text"],
+.contact-page input[type="email"],
+.contact-page input[type="tel"],
+.contact-page textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    font-size: 14px;
+    background: #f9fafb;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+}
+
+.contact-form-card input:focus,
+.contact-form-card textarea:focus,
+.contact-page input:focus,
+.contact-page textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: #f97316;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+}
+
+.contact-page button[type="submit"],
+.contact-form-card button[type="submit"] {
+    background: #f97316;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.contact-page button[type="submit"]:hover,
+.contact-form-card button[type="submit"]:hover {
+    background: #ea580c;
+    transform: translateY(-1px);
+}
+
+@media (max-width: 900px) {
+    .contact-grid, .contact-layout, .vcc-contact-grid {
+        grid-template-columns: 1fr;
+    }
+}
