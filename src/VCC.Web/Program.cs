@@ -73,7 +73,14 @@ app.UseResponseCompression();
 
 app.UseImageOptimization(); // thu nhỏ ảnh khi URL có ?width=
 VCC.Web.ProductImages.UseProductImages(app);
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        const int durationInSeconds = 60 * 60 * 24 * 30; // 30 ngày
+        ctx.Context.Response.Headers["Cache-Control"] = $"public,max-age={durationInSeconds}";
+    }
+});
 app.UseAntiforgery();
 
 var mapMethod = typeof(RazorComponentsEndpointRouteBuilderExtensions)

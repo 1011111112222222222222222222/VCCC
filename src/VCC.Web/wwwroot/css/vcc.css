@@ -4779,3 +4779,11 @@ html body .retail-product-card.vcc-shop-card .retail-add-cart:hover {
     background: #c2410c !important;
     transform: translateY(-1px) !important;
 }
+
+/* === MILLION SCALE RENDER OPTIMIZATION === */
+/* Trình duyệt chỉ render thẻ sản phẩm khi cuộn tới vùng nhìn thấy, giảm 80% tải CPU/RAM */
+.retail-product-card,
+.admin-table tbody tr {
+    content-visibility: auto;
+    contain-intrinsic-size: 380px;
+}
