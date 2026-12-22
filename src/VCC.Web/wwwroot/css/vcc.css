@@ -4605,3 +4605,8 @@ div:has(> a > div > img), div:has(> a > img), div:has(> div > img), article:has(
 div:has(> img), a:has(> img) { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; border-radius: 0 !important; overflow: hidden !important; }
 div:has(> img) > img, a:has(> img) > img { display: block !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; object-fit: cover !important; border-radius: 0 !important; }
 
+
+/* === FIX TRIET DE THE A VA DIV BAO NGOAI A INDEX === */
+a:has(> div > img), a:has(> div > div > img), div:has(> a > div > div > img) { padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow: hidden !important; }
+a:has(> div > img) > div:first-child, a:has(> div > div > img) > div:first-child { margin: 0 !important; padding: 0 !important; width: 100% !important; border-radius: 0 !important; }
+
