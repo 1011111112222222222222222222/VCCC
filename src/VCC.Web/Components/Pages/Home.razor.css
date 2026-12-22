@@ -1,0 +1,23 @@
+﻿/* === SYNC HOVER EFFECT FOR HOME PRODUCT CARDS === */
+.retail-product-card {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease !important;
+}
+.retail-product-card:hover {
+    transform: translateY(-6px) !important;
+    border-color: #f97316 !important;
+    box-shadow: 0 16px 32px -8px rgba(249, 115, 22, 0.18), 0 4px 12px rgba(0, 0, 0, 0.06) !important;
+}
+.retail-product-card .retail-product-image img {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.retail-product-card:hover .retail-product-image img {
+    transform: scale(1.06) !important;
+}
+.retail-product-card .retail-add-cart {
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease !important;
+}
+.retail-product-card .retail-add-cart:hover {
+    background-color: #ea580c !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3) !important;
+}
