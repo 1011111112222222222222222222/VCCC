@@ -4463,3 +4463,40 @@ section img[src*="about"] {
 .vcc-admin-mode .site-header {
     display: none !important;
 }
+
+/* === HÌNH ẢNH TRÀN VIỀN 100% KHUNG THẺ SẢN PHẨM === */
+.product-card,
+.vcc-product-card,
+.product-item,
+[class*="product-card"] {
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+.product-card .product-img,
+.product-card .card-img-top,
+.product-card .img-wrap,
+.product-card .thumb,
+.product-card > a:first-child,
+.product-card > div:first-child,
+[class*="product-card"] > div:first-child {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    border-radius: 0 !important;
+}
+
+.product-card img,
+.vcc-product-card img,
+.product-item img,
+[class*="product-card"] img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    border-radius: 0 !important;
+}
