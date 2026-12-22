@@ -1,4 +1,12 @@
-﻿@inherits LayoutComponentBase
+﻿@if (IsAdminPage)
+{
+    <style>
+        header, .header, .vcc-header, .topbar, .navbar, [class*="header"] {
+            display: none !important;
+        }
+    </style>
+}
+@inherits LayoutComponentBase
 @implements IDisposable
 @using VCC.Web.Modules.Catalog
 @using VCC.Web.Modules.Content
@@ -235,6 +243,7 @@
         Site.Changed -= Refresh;
     }
 }
+
 
 
 
