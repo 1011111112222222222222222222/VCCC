@@ -5163,3 +5163,47 @@ html body .vcc-contact-page .contact-form-grid {
 grid-template-columns: 1fr !important;
 }
 }
+
+/* === VCC CERT LOGOS FULL CIRCLE === */
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card,
+.vcc-cert-section .vcc-cert-grid .kfm-cert-card {
+    height: auto !important;
+    min-height: 230px !important;
+    padding: 24px 16px 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 14px !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+}
+
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card picture,
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card > div,
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card > span {
+    width: 125px !important;
+    height: 125px !important;
+    min-width: 125px !important;
+    min-height: 125px !important;
+    aspect-ratio: 1 / 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: visible !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+}
+
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card img {
+    width: 125px !important;
+    height: 125px !important;
+    max-width: 125px !important;
+    max-height: 125px !important;
+    aspect-ratio: 1 / 1 !important;
+    object-fit: contain !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+}
+/* === END VCC CERT LOGOS FULL CIRCLE === */

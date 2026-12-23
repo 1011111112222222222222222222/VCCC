@@ -4285,12 +4285,13 @@ main section:has(img):not(.vcc-cert-section):not(:has(.vcc-cert-grid)) img,
 .vcc-cert-section .vcc-cert-grid .vcc-cert-card,
 .vcc-cert-section .vcc-cert-grid .kfm-cert-card {
     height: auto !important;
-    min-height: 225px !important;
-    padding: 20px 16px 16px !important;
+    min-height: 230px !important;
+    padding: 24px 16px 18px !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
-    justify-content: space-between !important;
+    justify-content: center !important;
+    gap: 14px !important;
     overflow: visible !important;
     background: #ffffff !important;
 }
@@ -4298,25 +4299,28 @@ main section:has(img):not(.vcc-cert-section):not(:has(.vcc-cert-grid)) img,
 .vcc-cert-section .vcc-cert-grid .vcc-cert-card picture,
 .vcc-cert-section .vcc-cert-grid .vcc-cert-card > div,
 .vcc-cert-section .vcc-cert-grid .vcc-cert-card > span {
-    width: 155px !important;
-    height: 155px !important;
+    width: 125px !important;
+    height: 125px !important;
+    min-width: 125px !important;
+    min-height: 125px !important;
     aspect-ratio: 1 / 1 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     overflow: visible !important;
-    margin: 0 auto 12px !important;
+    margin: 0 auto !important;
     padding: 0 !important;
 }
 
 .vcc-cert-section .vcc-cert-grid .vcc-cert-card img {
-    width: 155px !important;
-    height: 155px !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
+    width: 125px !important;
+    height: 125px !important;
+    max-width: 125px !important;
+    max-height: 125px !important;
     aspect-ratio: 1 / 1 !important;
     object-fit: contain !important;
     padding: 0 !important;
+    margin: 0 !important;
     transform: none !important;
 }
 /* === END VCC CERT LOGOS FULL CIRCLE === */
