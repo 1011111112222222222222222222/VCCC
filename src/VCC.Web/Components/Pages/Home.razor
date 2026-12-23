@@ -1539,28 +1539,42 @@
     }
 }
 
-
-
-
-
-
-
 <style id="fix-cert-logo-direct">
-    /* Ép tất cả ảnh và khung trong vùng Tiêu chuẩn an toàn quốc tế hiển thị trọn vẹn */
-    .cert-card img, .certification img, [class*="cert"] img,
-    img[alt*="FDA" i], img[alt*="HACCP" i], img[alt*="ISO" i], img[alt*="HALAL" i] {
-        object-fit: contain !important;
-        width: 100% !important;
-        height: 160px !important;
-        max-height: 160px !important;
-        aspect-ratio: auto !important;
-        padding: 16px !important;
-        background: #fff !important;
-    }
-    .cert-card > div, .certification > div, [class*="cert"] > div {
+    .vcc-cert-grid .vcc-cert-card,
+    .vcc-cert-grid .kfm-cert-card {
         height: auto !important;
-        max-height: none !important;
-        aspect-ratio: auto !important;
+        min-height: 220px !important;
+        padding: 20px 16px 16px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: space-between !important;
         overflow: visible !important;
+        background: #ffffff !important;
+    }
+
+    .vcc-cert-grid .vcc-cert-card picture,
+    .vcc-cert-grid .vcc-cert-card > div,
+    .vcc-cert-grid .vcc-cert-card > span {
+        width: 150px !important;
+        height: 150px !important;
+        aspect-ratio: 1 / 1 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        overflow: visible !important;
+        margin: 0 auto 12px !important;
+        padding: 0 !important;
+    }
+
+    .vcc-cert-grid .vcc-cert-card img {
+        width: 150px !important;
+        height: 150px !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+        aspect-ratio: 1 / 1 !important;
+        object-fit: contain !important;
+        padding: 0 !important;
+        transform: none !important;
     }
 </style>
