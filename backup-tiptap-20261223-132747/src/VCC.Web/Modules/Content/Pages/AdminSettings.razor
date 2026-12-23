@@ -1,152 +1,179 @@
-﻿@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
-@page "/admin/settings"
+﻿@page "/admin/settings"
 @layout AdminLayout
 @using System.Globalization
 @using System.Text.Json
 @using System.Text.Json.Nodes
+@using Microsoft.AspNetCore.Components.Forms
 @inject ContentApi Api
 @inject SiteContentState Site
 
-<section class="vcc-admin-page admin-cms-page">
-    <header class="vcc-admin-page-heading admin-page-heading">
-        <div class="vcc-admin-page-heading-text">
-            <span class="vcc-admin-page-icon admin-page-heading-icon" aria-hidden="true">⚙</span>
-            <div>
-                <h1>Chỉnh Sửa Toàn Bộ Nội Dung Website</h1>
-                <p>Chọn mục cần sửa, chỉnh nội dung rồi bấm “Lưu tất cả nội dung”.</p>
-            </div>
-        </div>
-        <div class="vcc-admin-page-actions admin-page-heading-actions">
-            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary admin-reset-button"
-                    disabled="@_busy" @onclick="ReloadSettings">
-                ↶ Hoàn tác thay đổi chưa lưu
-            </button>
-            <button type="button" class="vcc-admin-btn vcc-admin-btn-primary admin-save-button"
-                    disabled="@(_busy || !_loaded)" @onclick="Save">
-                ▣ @(_busy ? "Đang lưu..." : "Lưu tất cả nội dung")
-            </button>
-        </div>
-    </header>
+@((RenderFragment)(b => {
+    int s = 0;
+    b.OpenElement(s++, "section");
+    b.AddAttribute(s++, "class", "vcc-admin-page admin-cms-page");
 
-    <nav class="admin-cms-tabs" aria-label="CMS sections">
-        @foreach (var tab in Tabs)
-        {
-            <button type="button" class="admin-cms-tab @(_tab == tab.Id ? "active" : "")"
-                    style="border:0;cursor:pointer;font:inherit"
-                    @onclick="() => _tab = tab.Id">
-                @tab.Title
-            </button>
-        }
-            <button type="button" class="admin-cms-tab @(_tab == "certs" ? "active" : "")"
-                style="border:0;cursor:pointer;font:inherit"
-                @onclick='() => _tab = "certs"'>
-            🏅 7. Chứng Nhận Quốc Tế
-        </button>
-    </nav>
+    b.OpenElement(s++, "header");
+    b.AddAttribute(s++, "class", "vcc-admin-page-heading admin-page-heading");
+    b.OpenElement(s++, "div");
+    b.AddAttribute(s++, "class", "vcc-admin-page-heading-text");
+    b.OpenElement(s++, "h1"); b.AddContent(s++, "Chỉnh Sửa Toàn Bộ Nội Dung Website"); b.CloseElement();
+    b.OpenElement(s++, "p"); b.AddContent(s++, "Chọn mục cần sửa, chỉnh nội dung rồi bấm Lưu tất cả nội dung."); b.CloseElement();
+    b.CloseElement();
 
-    <Alert Error="@_error" Success="@_ok" />
+    b.OpenElement(s++, "div");
+    b.AddAttribute(s++, "class", "vcc-admin-page-actions admin-page-heading-actions");
+    b.OpenElement(s++, "button");
+    b.AddAttribute(s++, "type", "button");
+    b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-secondary");
+    b.AddAttribute(s++, "disabled", _busy);
+    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, ReloadSettings));
+    b.AddContent(s++, "Hoàn tác");
+    b.CloseElement();
 
-        @if (_tab == "certs")
+    b.OpenElement(s++, "button");
+    b.AddAttribute(s++, "type", "button");
+    b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-primary");
+    b.AddAttribute(s++, "disabled", _busy || !_loaded);
+    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, Save));
+    b.AddContent(s++, _busy ? "Đang lưu..." : "Lưu tất cả nội dung");
+    b.CloseElement();
+    b.CloseElement();
+    b.CloseElement();
+
+    b.OpenElement(s++, "nav");
+    b.AddAttribute(s++, "class", "admin-cms-tabs");
+    foreach (var tab in Tabs)
     {
-        <div class="vcc-admin-card admin-cms-card" style="padding: 8px;">
-            <VCC.Web.Components.Pages.AdminCertifications />
-        </div>
+        var tId = tab.Id;
+        b.OpenElement(s++, "button");
+        b.AddAttribute(s++, "type", "button");
+        b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == tId ? "active" : ""));
+        b.AddAttribute(s++, "style", "border:0;cursor:pointer;font:inherit");
+        b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _tab = tId));
+        b.AddContent(s++, tab.Title);
+        b.CloseElement();
+    }
+    b.OpenElement(s++, "button");
+    b.AddAttribute(s++, "type", "button");
+    b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == "certs" ? "active" : ""));
+    b.AddAttribute(s++, "style", "border:0;cursor:pointer;font:inherit");
+    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _tab = "certs"));
+    b.AddContent(s++, "7. Chứng Nhận Quốc Tế");
+    b.CloseElement();
+    b.CloseElement();
+
+    if (!string.IsNullOrEmpty(_error))
+    {
+        b.OpenElement(s++, "div"); b.AddAttribute(s++, "style", "padding:12px;background:#fee2e2;color:#b91c1c;border-radius:8px;margin-bottom:12px"); b.AddContent(s++, _error); b.CloseElement();
+    }
+    if (!string.IsNullOrEmpty(_ok))
+    {
+        b.OpenElement(s++, "div"); b.AddAttribute(s++, "style", "padding:12px;background:#dcfce7;color:#15803d;border-radius:8px;margin-bottom:12px"); b.AddContent(s++, _ok); b.CloseElement();
+    }
+
+    if (_tab == "certs")
+    {
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
+        b.AddAttribute(s++, "style", "padding:8px");
+        b.OpenComponent(s++, typeof(VCC.Web.Components.Pages.AdminCertifications));
+        b.CloseComponent();
+        b.CloseElement();
     }
     else if (_loaded)
     {
-        var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab).ToList();
+        if (_tab == "about" || _tab == "infra")
+        {
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
+            b.AddAttribute(s++, "style", "margin-bottom:16px;border:1px solid #16a34a");
+            b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header"); b.AddAttribute(s++, "style", "background:#f0fdf4");
+            b.OpenElement(s++, "h2"); b.AddAttribute(s++, "style", "color:#15803d;margin:0"); b.AddContent(s++, "Upload Hình Ảnh Đại Diện 6 Trang Về Chúng Tôi & Trang Con"); b.CloseElement();
+            b.CloseElement();
 
-        <div class="vcc-admin-card admin-cms-card">
-            <div class="vcc-admin-card-header">
-                <h2>@Tabs.First(t => t.Id == _tab).Title</h2>
-            </div>
-            <div class="vcc-admin-form-grid form2">
-                @foreach (var key in keys)
-                {
-                    <div class="vcc-admin-field field" @key="key">
-                        <label>@Label(key)</label>
-                        @Editor(_data[key], v => _data[key] = v, key)
-                    </div>
-                }
-            </div>
-            @if (keys.Count == 0)
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "style", "padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px");
+            foreach (var item in AboutSubPages)
             {
-                <p style="padding:16px">Mục này chưa có nội dung nào được lưu.</p>
-            }
-        </div>
-    }
+                var imgKey = "aboutImg_" + item.Key;
+                var currentImg = _data[imgKey]?.ToString() ?? "";
+                b.OpenElement(s++, "div");
+                b.AddAttribute(s++, "style", "border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fff");
+                b.OpenElement(s++, "label"); b.AddAttribute(s++, "style", "font-weight:700;display:block;margin-bottom:6px"); b.AddContent(s++, item.Label); b.CloseElement();
 
-    <div class="vcc-admin-sticky-bar">
-        <div class="vcc-admin-sticky-message">
-            <span>✓</span>
-            <span>Sửa xong các mục, bấm lưu một lần để áp dụng tất cả.</span>
-        </div>
-        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary"
-                disabled="@(_busy || !_loaded)" @onclick="Save">
-            ▣ @(_busy ? "Đang lưu..." : "Lưu tất cả nội dung")
-        </button>
-    </div>
-</section>
+                b.OpenComponent(s++, typeof(InputFile));
+                b.AddAttribute(s++, "accept", "image/*");
+                b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create(this, (InputFileChangeEventArgs e) => HandleAboutImageUpload(e, imgKey)));
+                b.CloseComponent();
+
+                if (!string.IsNullOrEmpty(currentImg))
+                {
+                    b.OpenElement(s++, "div"); b.AddAttribute(s++, "style", "margin-top:8px;text-align:center");
+                    b.OpenElement(s++, "img"); b.AddAttribute(s++, "src", currentImg); b.AddAttribute(s++, "style", "max-height:110px;max-width:100%;border-radius:8px;object-fit:cover"); b.CloseElement();
+                    b.OpenElement(s++, "button"); b.AddAttribute(s++, "type", "button"); b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-secondary"); b.AddAttribute(s++, "style", "margin-top:6px;padding:2px 8px;font-size:0.8rem");
+                    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _data.Remove(imgKey)));
+                    b.AddContent(s++, "Xóa ảnh"); b.CloseElement();
+                    b.CloseElement();
+                }
+                b.CloseElement();
+            }
+            b.CloseElement();
+            b.CloseElement();
+        }
+
+        var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
+        b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header");
+        b.OpenElement(s++, "h2"); b.AddContent(s++, Tabs.First(t => t.Id == _tab).Title); b.CloseElement();
+        b.CloseElement();
+
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
+        foreach (var key in keys)
+        {
+            var k = key;
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "class", "vcc-admin-field field");
+            b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
+            RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
+            b.CloseElement();
+        }
+        b.CloseElement();
+        b.CloseElement();
+    }
+    b.CloseElement();
+}))
 
 @code {
-
-    private Dictionary<string, string> uploadedAboutImages = new();
-
-    private async Task HandleAboutImageUpload(InputFileChangeEventArgs e, string pageKey)
-    {
-        var file = e.File;
-        if (file == null) return;
-
-        var uploadDir = System.IO.Path.Combine(Env.WebRootPath, "uploads", "about");
-        if (!System.IO.Directory.Exists(uploadDir))
-            System.IO.Directory.CreateDirectory(uploadDir);
-
-        var ext = System.IO.Path.GetExtension(file.Name);
-        var fileName = $"{pageKey}_{DateTime.Now:yyyyMMddHHmmss}{ext}";
-        var filePath = System.IO.Path.Combine(uploadDir, fileName);
-
-        using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-        using var fs = new System.IO.FileStream(filePath, System.IO.FileMode.Create);
-        await stream.CopyToAsync(fs);
-
-        var publicUrl = $"/uploads/about/{fileName}";
-        uploadedAboutImages[pageKey] = publicUrl;
-        StateHasChanged();
-    }
-    private static readonly (string Id, string Title)[] Tabs =
-    {
-        ("contact", "⚙ 1. Liên Hệ & Hotline"),
-        ("banner", "☆ 2. Banner Trang Chủ"),
-        ("kpi", "☆ 3. Chỉ Số KPI (Metrics)"),
-        ("about", "▣ 4. Trang Giới Thiệu"),
-        ("infra", "☀ 5. Hạ Tầng Chuỗi Lạnh"),
-        ("footer", "◎ 6. Chân Trang (Footer)"),
-        ("other", "… Khác")
+    private static readonly (string Key, string Label)[] AboutSubPages = {
+        ("about", "1. Giới Thiệu Chung (/about)"),
+        ("infrastructure", "2. Hạ Tầng Chuỗi Lạnh (/infrastructure)"),
+        ("say-thang-hoa", "3. Sấy Thăng Hoa (/say-thang-hoa)"),
+        ("say-gion", "4. Sấy Giòn (/say-gion)"),
+        ("say-deo", "5. Sấy Dẻo (/say-deo)"),
+        ("cap-dong", "6. Cấp Đông IQF (/cap-dong)")
     };
 
-    // Luôn có ô nhập ở tab Liên Hệ, kể cả khi chưa từng lưu
-    private static readonly string[] ContactKeys =
-        { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" };
+    private static readonly (string Id, string Title)[] Tabs = {
+        ("contact", "1. Liên Hệ & Hotline"),
+        ("banner", "2. Banner Trang Chủ"),
+        ("kpi", "3. Chỉ Số KPI (Metrics)"),
+        ("about", "4. Trang Giới Thiệu"),
+        ("infra", "5. Hạ Tầng Chuỗi Lạnh"),
+        ("footer", "6. Chân Trang (Footer)"),
+        ("other", "Khác")
+    };
 
-    private static readonly Dictionary<string, string> Labels = new()
-    {
-        ["hotline"] = "Hotline (hiển thị)",
-        ["hotlineCall"] = "Hotline (số gọi)",
-        ["emailContact"] = "Email liên hệ",
-        ["emailExport"] = "Email xuất khẩu",
-        ["zaloPhone"] = "Số Zalo",
-        ["facebookUrl"] = "Link Facebook (https://...)",
-        ["messengerUrl"] = "Link Messenger (https://...)",
-        ["tiktokUrl"] = "Link TikTok (https://...)",
-        ["shippingFee"] = "Phí vận chuyển (₫)",
-        ["freeShippingThreshold"] = "Miễn phí vận chuyển từ (₫)",
-        ["footerAboutVi"] = "Giới thiệu ở chân trang (Tiếng Việt)",
-        ["footerAboutEn"] = "Giới thiệu ở chân trang (English)",
-        ["companyAddressVi"] = "Địa chỉ (Tiếng Việt)",
-        ["companyAddressEn"] = "Địa chỉ (English)",
-        ["workingHoursVi"] = "Giờ làm việc (Tiếng Việt)",
-        ["workingHoursEn"] = "Giờ làm việc (English)",
-        ["googleMapQuery"] = "Địa điểm chỉ đường trên Google Maps"
+    private static readonly string[] ContactKeys = { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" };
+    private static readonly Dictionary<string, string> Labels = new() {
+        ["hotline"] = "Hotline (hiển thị)", ["hotlineCall"] = "Hotline (số gọi)", ["emailContact"] = "Email liên hệ",
+        ["emailExport"] = "Email xuất khẩu", ["zaloPhone"] = "Số Zalo", ["facebookUrl"] = "Link Facebook",
+        ["messengerUrl"] = "Link Messenger", ["tiktokUrl"] = "Link TikTok", ["shippingFee"] = "Phí vận chuyển",
+        ["freeShippingThreshold"] = "Miễn phí vận chuyển từ", ["footerAboutVi"] = "Giới thiệu chân trang (VI)",
+        ["footerAboutEn"] = "Giới thiệu chân trang (EN)", ["companyAddressVi"] = "Địa chỉ (VI)",
+        ["companyAddressEn"] = "Địa chỉ (EN)", ["workingHoursVi"] = "Giờ làm việc (VI)",
+        ["workingHoursEn"] = "Giờ làm việc (EN)", ["googleMapQuery"] = "Google Maps"
     };
 
     private JsonObject _data = new();
@@ -156,145 +183,97 @@
 
     protected override Task OnInitializedAsync() => LoadSettingsAsync();
 
-    private static string TabOf(string key)
-    {
-        bool Has(params string[] words) => words.Any(w => key.Contains(w, StringComparison.OrdinalIgnoreCase));
-
-        if (Has("footer", "companyAddress", "workingHours", "googleMap")) return "footer";
-        if (ContactKeys.Contains(key) || Has("shipping")) return "contact";
-        if (Has("kpi", "metric", "stat")) return "kpi";
-        if (Has("banner", "hero")) return "banner";
-        if (Has("about")) return "about";
-        if (Has("lifestyle", "infra", "coldChain")) return "infra";
-        return "other";
-    }
-
-    private static string Label(string key)
-    {
-        if (Labels.TryGetValue(key, out var label)) return label;
-        if (key.EndsWith("Vi")) return $"{key[..^2]} (Tiếng Việt)";
-        if (key.EndsWith("En")) return $"{key[..^2]} (English)";
-        return key;
-    }
-
-    // Tự tạo ô nhập theo kiểu dữ liệu: chữ, số, bật/tắt, danh sách, nhóm
-    private RenderFragment Editor(JsonNode? node, Action<JsonNode?> set, string name) => __builder =>
-    {
-        if (node is JsonObject obj)
-        {
-            <div style="display:grid;gap:8px;border-left:3px solid #e2e8f0;padding-left:12px">
-                @foreach (var p in obj.ToList())
-                {
-                    <label>@Label(p.Key)</label>
-                    @Editor(p.Value, v => obj[p.Key] = v, p.Key)
-                }
-            </div>
-        }
-        else if (node is JsonArray arr)
-        {
-            <div style="display:grid;gap:12px">
-                @for (var i = 0; i < arr.Count; i++)
-                {
-                    var index = i;
-                    <b>Mục @(index + 1)</b>
-                    @Editor(arr[index], v => arr[index] = v, name)
-                }
-            </div>
-        }
-        else if (node?.GetValueKind() == JsonValueKind.Number)
-        {
-            <input class="input" type="number" step="any" value="@node.ToJsonString()"
-                   @onchange="e => SetNumber(e, set)" />
-        }
-        else if (node?.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
-        {
-            <input type="checkbox" checked="@(node.GetValue<bool>())"
-                   @onchange="e => set(JsonValue.Create(e.Value is true))" />
-        }
-        else
-        {
-            var text = node?.GetValue<string>() ?? "";
-
-            if (text.Length > 60 || name.Contains("Desc") || name.Contains("About"))
-            {
-                <textarea class="input" rows="4" value="@text"
-                          @onchange="e => set(JsonValue.Create(e.Value?.ToString()))"></textarea>
-            }
-            else
-            {
-                <input class="input" value="@text" readonly="@(name == "id")"
-                       @onchange="e => set(JsonValue.Create(e.Value?.ToString()))" />
-            }
-        }
-    };
-
-    private static void SetNumber(ChangeEventArgs e, Action<JsonNode?> set)
-    {
-        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
-            set(JsonValue.Create(number));
-    }
-
-    private async Task LoadSettingsAsync()
+    private async Task HandleAboutImageUpload(InputFileChangeEventArgs e, string imgKey)
     {
         _error = null;
-        _loaded = false;
-
-        var r = await Api.GetAsync();
-        if (!r.Ok || r.Data is null)
-        {
-            _error = r.Error;
-            return;
-        }
-
-        try
-        {
-            _data = JsonNode.Parse(r.Data.Content) as JsonObject ?? new();
-        }
-        catch (JsonException)
-        {
-            _error = "Nội dung đang lưu không phải JSON hợp lệ.";
-            return;
-        }
-
-        foreach (var key in ContactKeys)
-            if (!_data.ContainsKey(key)) _data[key] = "";
-
-        if (!_data.ContainsKey("shippingFee")) _data["shippingFee"] = 25000;
-        if (!_data.ContainsKey("freeShippingThreshold")) _data["freeShippingThreshold"] = 200000;
-        _loaded = true;
-    }
-
-    private async Task Save()
-    {
-        _busy = true;
-        _error = _ok = null;
-        try
-        {
-            // Ô liên hệ để trống thì không lưu, để web dùng giá trị mặc định
-            var node = (JsonObject)_data.DeepClone();
-            foreach (var key in ContactKeys)
-                if (string.IsNullOrWhiteSpace(node[key]?.ToString())) node.Remove(key);
-
-            var r = await Api.UpdateAsync(node.ToJsonString());
-            if (r.Ok)
-            {
-                await Site.EnsureAsync(force: true);
-                _ok = "Đã lưu nội dung.";
-            }
-            else
-            {
-                _error = r.Error;
-            }
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    private async Task ReloadSettings()
-    {
-        _ok = null;
-        await LoadSettingsAsync();
-    }
+        var file = e.File;
+        if (file == null) return;
+        try {
+            var resized = await file.RequestImageFileAsync("image/webp", 1200, 900);
+            using var stream = resized.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            using var ms = new System.IO.MemoryStream();
+            await stream.CopyToAsync(ms);_data[imgKey] = "data:image/webp;base64," + Convert.ToBase64String(ms.ToArray());
+_ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nội dung.";
+} catch (Exception ex) { _error = "Lỗi tải ảnh: " + ex.Message; }
+}
+private static string TabOf(string key) {
+bool Has(params string[] words) => words.Any(w => key.Contains(w, StringComparison.OrdinalIgnoreCase));
+if (Has("footer", "companyAddress", "workingHours", "googleMap")) return "footer";
+if (ContactKeys.Contains(key) || Has("shipping")) return "contact";
+if (Has("kpi", "metric", "stat")) return "kpi";
+if (Has("banner", "hero")) return "banner";
+if (Has("about")) return "about";
+if (Has("lifestyle", "infra", "coldChain")) return "infra";
+return "other";
+}
+private static string Label(string key) {
+if (Labels.TryGetValue(key, out var label)) return label;
+if (key.EndsWith("Vi")) return key[..^2] + " (Tiếng Việt)";
+if (key.EndsWith("En")) return key[..^2] + " (English)";
+return key;
+}
+private void RenderNode(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s, JsonNode? node, Action<JsonNode?> set, string name) {
+if (node is JsonObject obj) {
+b.OpenElement(s++, "div"); b.AddAttribute(s++, "style", "display:grid;gap:8px;border-left:3px solid #e2e8f0;padding-left:12px");
+foreach (var p in obj.ToList()) {
+var pk = p.Key;
+b.OpenElement(s++, "label"); b.AddContent(s++, Label(pk)); b.CloseElement();
+RenderNode(b, ref s, p.Value, v => obj[pk] = v, pk);
+}
+b.CloseElement();
+} else if (node is JsonArray arr) {
+b.OpenElement(s++, "div"); b.AddAttribute(s++, "style", "display:grid;gap:12px");
+for (int i = 0; i < arr.Count; i++) {
+int idx = i;
+b.OpenElement(s++, "b"); b.AddContent(s++, "Mục " + (idx + 1)); b.CloseElement();
+RenderNode(b, ref s, arr[idx], v => arr[idx] = v, name);
+}
+b.CloseElement();
+} else if (node?.GetValueKind() == JsonValueKind.Number) {
+b.OpenElement(s++, "input"); b.AddAttribute(s++, "class", "input"); b.AddAttribute(s++, "type", "number"); b.AddAttribute(s++, "step", "any");
+b.AddAttribute(s++, "value", node.ToJsonString());
+b.AddAttribute(s++, "onchange", EventCallback.Factory.Create(this, (ChangeEventArgs e) => {
+if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var num)) set(JsonValue.Create(num));
+}));
+b.CloseElement();
+} else if (node?.GetValueKind() is JsonValueKind.True or JsonValueKind.False) {
+b.OpenElement(s++, "input"); b.AddAttribute(s++, "type", "checkbox"); b.AddAttribute(s++, "checked", node.ToJsonString() == "true");
+b.AddAttribute(s++, "onchange", EventCallback.Factory.Create(this, (ChangeEventArgs e) => set(JsonValue.Create(e.Value is true))));
+b.CloseElement();
+} else {
+var text = node?.ToString() ?? "";
+if (text.Length > 60 || name.Contains("Desc") || name.Contains("About")) {
+b.OpenElement(s++, "textarea"); b.AddAttribute(s++, "class", "input"); b.AddAttribute(s++, "rows", "4"); b.AddAttribute(s++, "value", text);
+b.AddAttribute(s++, "onchange", EventCallback.Factory.Create(this, (ChangeEventArgs e) => set(JsonValue.Create(e.Value?.ToString()))));
+b.CloseElement();
+} else {
+b.OpenElement(s++, "input"); b.AddAttribute(s++, "class", "input"); b.AddAttribute(s++, "value", text);
+if (name == "id") b.AddAttribute(s++, "readonly", true);
+b.AddAttribute(s++, "onchange", EventCallback.Factory.Create(this, (ChangeEventArgs e) => set(JsonValue.Create(e.Value?.ToString()))));
+b.CloseElement();
+}
+}
+}
+private async Task LoadSettingsAsync() {
+_error = null; _loaded = false;
+var r = await Api.GetAsync();
+if (!r.Ok || r.Data is null) { _error = r.Error; return; }
+try { _data = JsonNode.Parse(r.Data.Content) as JsonObject ?? new(); }
+catch (JsonException) { _error = "JSON không hợp lệ."; return; }
+foreach (var key in ContactKeys) if (!_data.ContainsKey(key)) _data[key] = "";
+if (!_data.ContainsKey("shippingFee")) _data["shippingFee"] = 25000;
+if (!_data.ContainsKey("freeShippingThreshold")) _data["freeShippingThreshold"] = 200000;
+_loaded = true;
+}
+private async Task Save() {
+_busy = true; _error = _ok = null;
+try {
+var node = (JsonObject)_data.DeepClone();
+foreach (var key in ContactKeys) if (string.IsNullOrWhiteSpace(node[key]?.ToString())) node.Remove(key);
+var r = await Api.UpdateAsync(node.ToJsonString());
+if (r.Ok) { await Site.EnsureAsync(force: true); _ok = "Đã lưu nội dung và hình ảnh thành công."; }
+else _error = r.Error;
+} finally { _busy = false; }
+}
+private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 }
