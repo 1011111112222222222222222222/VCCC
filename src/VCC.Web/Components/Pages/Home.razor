@@ -445,10 +445,8 @@
         <div class="vcc-cert-grid">
             @foreach (var cert in new[] { ("FDA", "cert_fda.webp"), ("HACCP", "cert_haccp.webp"), ("ISO 22000", "cert_iso_22000.webp"), ("HALAL", "cert_halal.webp") })
             {
-                <div class="vcc-cert-card kfm-cert-card">
-                    <ProductImage Src="@($"/assets/images/certifications/{cert.Item2}")"
-                                  Alt="@Ui.T($"Chứng nhận {cert.Item1}", $"{cert.Item1} certification")"
-                                  Widths="new[] { 200, 400 }" Sizes="200px" Width="200" Height="200" />
+                <div class="vcc-cert-card kfm-cert-card" style="height: auto !important; min-height: 190px !important; padding: 16px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; overflow: visible !important; background: #ffffff !important;">
+                    <img src="@($"/assets/images/certifications/{cert.Item2}")" alt="@Ui.T($"Chứng nhận {cert.Item1}", $"{cert.Item1} certification")" style="width: 115px !important; height: 115px !important; object-fit: contain !important; border-radius: 50% !important; margin: 16px auto 10px auto !important; display: block !important; box-shadow: none !important;" />
                     <strong>@cert.Item1</strong>
                 </div>
             }
@@ -1538,5 +1536,6 @@
         await ShowCartToast(ProductText.WithWeight(p.Title(Ui.Lang), label));
     }
 }
+
 
 
