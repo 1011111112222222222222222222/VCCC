@@ -1374,6 +1374,33 @@
     }
 </style>
 
+
+<style>
+    /* Mở khóa chiều cao cho toàn bộ Section bao ngoài và Grid bên trong */
+    section.vcc-certifications,
+    section.kfm-certs,
+    .vcc-cert-section,
+    .vcc-cert-grid {
+        height: auto !important;
+        min-height: unset !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    section.vcc-certifications,
+    section.kfm-certs {
+        padding-bottom: 56px !important;
+    }
+    .vcc-cert-section .vcc-cert-grid .vcc-cert-card,
+    .vcc-cert-section .vcc-cert-grid .kfm-cert-card {
+        height: auto !important;
+        min-height: 230px !important;
+        max-height: none !important;
+        padding: 24px 16px 24px 16px !important;
+        margin-bottom: 0 !important;
+        overflow: visible !important;
+    }
+</style>
+
 @code {
     // Tải đủ dữ liệu để mỗi danh mục có thể hiển thị tối đa 2 hàng (4 sản phẩm/hàng).
     private const int HomeProductPageSize = 100;
