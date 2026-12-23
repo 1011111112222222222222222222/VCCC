@@ -30,7 +30,7 @@ Dự án nền tảng giới thiệu công nghệ chế biến nông sản (**S�
 
 ### Bước 2: Clone mã nguồn về máy
 ```bash
-git clone https://github.com
+git clone https://github.com/1011111112222222222222222222/VCC_Full.git
 cd VCC_Full
 ```
 
