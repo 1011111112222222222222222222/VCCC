@@ -1,4 +1,4 @@
-﻿# vcc_full - Hệ thống Web & Chatbot Tư vấn VCC (Vietcold Chain)
+﻿# VCC_Full - Hệ thống Web & Chatbot Tư vấn VCC (Vietcold Chain)
 
 Dự án nền tảng thương mại điện tử, giới thiệu công nghệ chế biến nông sản (Sấy thăng hoa, Sấy giòn, Sấy dẻo, Cấp đông IQF) và trợ lý ảo **Linh - Tư vấn viên VCC**, xây dựng trên kiến trúc **Blazor / .NET Core (CQRS)**.
 
@@ -15,7 +15,7 @@ Dự án nền tảng thương mại điện tử, giới thiệu công nghệ c
 1. **Clone mã nguồn về máy:**
    ```bash
    git clone https://github.com
-   cd vcc_full
+   cd VCC_Full
    ```
 
 2. **Cấu hình biến môi trường (Không commit file này lên Git):**
@@ -75,3 +75,4 @@ Dự án được chia tầng rõ ràng để dễ mở rộng và bảo trì:
    git push origin <ten-nhanh>
    ```
 3. Render sẽ tự động nhận diện commit mới, build và cập nhật trang web sau vài phút.
+
