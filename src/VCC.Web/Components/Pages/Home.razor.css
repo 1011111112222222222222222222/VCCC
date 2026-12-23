@@ -127,14 +127,15 @@
     color: #0f172a !important;
 }
 
-/* === SYNC HOME PRODUCT CARD SPACING LIKE PRODUCT LIST === */
+
+/* === SYNC HOME PRODUCT CARD CRISP OUTER BORDER & SPACING === */
 ::deep .vcc-shop-grid,
 ::deep .home-product-grid,
 ::deep .catalog-product-grid {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 24px !important;
-    padding: 0 20px !important;
+    padding: 8px 20px 16px 20px !important;
     align-items: stretch !important;
     box-sizing: border-box !important;
 }
@@ -153,11 +154,11 @@
     ::deep .home-product-grid,
     ::deep .catalog-product-grid {
         grid-template-columns: 1fr !important;
-        padding: 0 14px !important;
+        padding: 8px 14px 16px 14px !important;
     }
 }
 
-/* Khung card ngoài bao trọn tất cả nội dung, tạo khoảng lề trắng 14px đều các bên */
+/* Form bo ngoài nét rõ (viền 1.5px #cbd5e1 + đổ bóng nổi khối), bao trọn toàn bộ nội dung */
 ::deep .vcc-shop-card,
 ::deep .home-product-card {
     display: flex !important;
@@ -167,31 +168,33 @@
     min-height: 100% !important;
     max-height: none !important;
     background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 18px !important;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
-    padding: 14px 14px 18px 14px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    padding: 15px 15px 20px 15px !important;
     margin: 0 !important;
     gap: 14px !important;
     overflow: visible !important;
     box-sizing: border-box !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
 }
 
 ::deep .vcc-shop-card:hover,
 ::deep .home-product-card:hover {
     transform: translateY(-4px) !important;
-    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08) !important;
+    border-color: #94a3b8 !important;
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05) !important;
 }
 
-/* Khung ảnh lọt bên trong card, bo góc 12px giống trang Sản phẩm */
+/* Khung ảnh lọt bên trong card, bo góc 14px cân đối */
 ::deep .vcc-shop-card .retail-product-image,
 ::deep .home-product-card .retail-product-image {
     position: relative !important;
     width: 100% !important;
     height: auto !important;
     aspect-ratio: 1 / 1 !important;
-    border-radius: 12px !important;
+    border-radius: 14px !important;
+    border: 1px solid #f1f5f9 !important;
     background: #f8fafc !important;
     overflow: hidden !important;
     margin: 0 !important;
@@ -244,7 +247,7 @@
     margin-top: auto !important;
     padding: 8px 10px !important;
     background: #fff7ed !important;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
