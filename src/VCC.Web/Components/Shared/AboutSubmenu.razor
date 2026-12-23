@@ -1,0 +1,15 @@
+@using VCC.Web.Services
+@implements IDisposable
+@inject UiState Ui
+@inject SiteContentState Site
+
+@foreach (var item in AboutMenu.Parse(Site.Text(AboutMenu.Key, "")).Where(x => x.Visible))
+{
+    <a href="@item.Url" @key="item.Id">@Ui.T(item.NameVi, string.IsNullOrWhiteSpace(item.NameEn) ? item.NameVi : item.NameEn)</a>
+}
+
+@code {
+    protected override void OnInitialized() { Ui.Changed += Refresh; Site.Changed += Refresh; }
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() { Ui.Changed -= Refresh; Site.Changed -= Refresh; }
+}

@@ -1,0 +1,131 @@
+@page "/admin/about-menu"
+@layout AdminLayout
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using VCC.Web.Services
+@using VCC.Web.Modules.Content
+@inject ContentApi Api
+@inject SiteContentState Site
+@inject IJSRuntime JS
+
+<section class="vcc-admin-page">
+    <h1>Mục con của “Về chúng tôi”</h1>
+    <p>Thêm, sửa, xóa, sắp xếp rồi bấm <b>Lưu</b>. Mục cha được giữ cố định.</p>
+
+    @if (_message is not null)
+    {
+        <p role="status"><b>@_message</b></p>
+    }
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+        <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin/settings">← Nội dung website</a>
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" disabled="@(!_loaded)" @onclick="Add">＋ Thêm mục</button>
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@(!_loaded || _busy)" @onclick="Save">@(_busy ? "Đang lưu..." : "Lưu")</button>
+    </div>
+
+    @foreach (var item in _items)
+    {
+        <div class="vcc-admin-card" @key="item.Id" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 14px; margin-bottom:8px;">
+            <b style="flex:1; min-width:160px;">@(string.IsNullOrWhiteSpace(item.NameVi) ? "(chưa đặt tên)" : item.NameVi) @(item.Visible ? "" : "(đang ẩn)")</b>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" title="Lên" @onclick="() => Move(item, -1)">↑</button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" title="Xuống" @onclick="() => Move(item, 1)">↓</button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" @onclick="() => _current = item">Sửa</button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" @onclick="() => Delete(item)">Xóa</button>
+        </div>
+    }
+
+    @if (_current is { } c)
+    {
+        <div class="vcc-admin-card" @key='"edit-" + c.Id' style="padding:18px; margin-top:16px; display:grid; gap:12px;">
+            <label>Tên menu (Tiếng Việt)<input style="width:100%" @bind="c.NameVi" /></label>
+            <label>Tên menu (Tiếng Anh)<input style="width:100%" @bind="c.NameEn" /></label>
+            <label>Đường dẫn: /ve-chung-toi/...<input style="width:100%" @bind="c.Slug" placeholder="Để trống sẽ tự tạo từ tên" /></label>
+            <label><input type="checkbox" @bind="c.Visible" /> Hiện trên menu</label>
+            @if (!string.IsNullOrWhiteSpace(c.Link))
+            {
+                <p>Khi bài tiếng Việt còn trống, menu vẫn mở trang cũ <a href="@c.Link" target="_blank">@c.Link</a>.</p>
+            }
+            <div>
+                <b>Nội dung tiếng Việt</b>
+                <VCC.Web.Components.Shared.TiptapEditor @key='c.Id + "-vi"' Value="@c.HtmlVi" ValueChanged="@(v => c.HtmlVi = v ?? "")" />
+            </div>
+            <div>
+                <b>Nội dung tiếng Anh</b>
+                <VCC.Web.Components.Shared.TiptapEditor @key='c.Id + "-en"' Value="@c.HtmlEn" ValueChanged="@(v => c.HtmlEn = v ?? "")" />
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private List<AboutItem> _items = new();
+    private AboutItem? _current;
+    private string? _message;
+    private bool _loaded, _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var content = await ReadAsync();
+        if (content is null) return;
+        _items = AboutMenu.Parse(content[AboutMenu.Key]?.ToString());
+        _loaded = true;
+    }
+
+    private async Task<JsonObject?> ReadAsync()
+    {
+        var r = await Api.GetAsync();
+        if (!r.Ok || r.Data is null) { _message = r.Error; return null; }
+        try { return JsonNode.Parse(r.Data.Content) as JsonObject ?? new(); }
+        catch (JsonException) { _message = "Nội dung đang lưu không phải JSON hợp lệ."; return null; }
+    }
+
+    private void Add()
+    {
+        _current = new AboutItem();
+        _items.Add(_current);
+    }
+
+    private void Move(AboutItem item, int step)
+    {
+        var from = _items.IndexOf(item);
+        var to = from + step;
+        if (from < 0 || to < 0 || to >= _items.Count) return;
+        (_items[from], _items[to]) = (_items[to], _items[from]);
+    }
+
+    private async Task Delete(AboutItem item)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Xóa mục “{item.NameVi}”?")) return;
+        _items.Remove(item);
+        if (_current == item) _current = null;
+        _message = "Đã xóa khỏi danh sách, bấm Lưu để áp dụng.";
+    }
+
+    private async Task Save()
+    {
+        if (_items.Any(x => string.IsNullOrWhiteSpace(x.NameVi))) { _message = "Mục nào cũng cần tên tiếng Việt."; return; }
+
+        var used = new HashSet<string>();
+        foreach (var item in _items)
+        {
+            var slug = AboutMenu.Slugify(string.IsNullOrWhiteSpace(item.Slug) ? item.NameVi : item.Slug);
+            if (slug.Length == 0) slug = "muc";
+            var unique = slug;
+            for (var i = 2; !used.Add(unique); i++) unique = $"{slug}-{i}";
+            item.Slug = unique;
+        }
+
+        _busy = true;
+        try
+        {
+            // Doc lai ban moi nhat, chi thay phan menu
+            var content = await ReadAsync();
+            if (content is null) return;
+            content[AboutMenu.Key] = JsonSerializer.Serialize(_items);
+            var r = await Api.UpdateAsync(content.ToJsonString());
+            if (r.Ok) { await Site.EnsureAsync(force: true); _message = "Đã lưu."; }
+            else _message = r.Error;
+        }
+        finally { _busy = false; }
+    }
+}

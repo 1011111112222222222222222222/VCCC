@@ -1,4 +1,4 @@
-﻿@implements IDisposable
+@implements IDisposable
 @using VCC.Web.Modules.Catalog
 @using VCC.Web.Modules.Content
 @inject UiState Ui
@@ -53,10 +53,7 @@
             <div class="vcc-dropdown">
                 <NavLink href="/about">@Ui.T("Về chúng tôi", "About us") <span aria-hidden="true">▾</span></NavLink>
                 <div class="vcc-submenu">
-<a href="/about/say-thang-hoa">@Ui.T("Sấy Thăng Hoa", "Freeze Drying")</a>
-<a href="/about/say-gion">@Ui.T("Sấy Giòn", "Crispy Drying")</a>
-<a href="/about/say-deo">@Ui.T("Sấy Dẻo", "Soft Drying")</a>
-<a href="/about/cap-dong">@Ui.T("Cấp Đông", "Quick Freezing")</a>
+<VCC.Web.Components.Shared.AboutSubmenu />
 </div>
             </div>
 

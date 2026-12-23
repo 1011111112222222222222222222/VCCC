@@ -1,0 +1,45 @@
+@page "/ve-chung-toi/{Slug}"
+@using VCC.Web.Services
+@implements IDisposable
+@inject UiState Ui
+@inject SiteContentState Site
+
+@if (Item is { } item)
+{
+    var name = Ui.T(item.NameVi, string.IsNullOrWhiteSpace(item.NameEn) ? item.NameVi : item.NameEn);
+    <PageTitle>@name | Vietcold Chain</PageTitle>
+    <article class="vcc-about-item">
+        <h1>@name</h1>
+        @((MarkupString)Ui.T(item.HtmlVi, AboutItem.Has(item.HtmlEn) ? item.HtmlEn : item.HtmlVi))
+    </article>
+}
+else if (_ready)
+{
+    <article class="vcc-about-item"><h1>@Ui.T("Không tìm thấy trang", "Page not found")</h1></article>
+}
+
+<style>
+    .vcc-about-item { max-width: 960px; margin: 32px auto; padding: 0 16px; line-height: 1.7; overflow-x: auto; }
+    .vcc-about-item img { max-width: 100%; height: auto; border-radius: 10px; }
+    .vcc-about-item table { border-collapse: collapse; width: 100%; }
+    .vcc-about-item td, .vcc-about-item th { border: 1px solid #cbd5e1; padding: 8px 10px; vertical-align: top; }
+    .vcc-about-item blockquote { border-left: 4px solid #ea580c; padding-left: 14px; font-style: italic; }
+</style>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    private bool _ready;
+
+    private AboutItem? Item => AboutMenu.Parse(Site.Text(AboutMenu.Key, ""))
+        .FirstOrDefault(x => x.Visible && x.Slug == Slug);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Ui.Changed += Refresh; Site.Changed += Refresh;
+        await Site.EnsureAsync();
+        _ready = true;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() { Ui.Changed -= Refresh; Site.Changed -= Refresh; }
+}
