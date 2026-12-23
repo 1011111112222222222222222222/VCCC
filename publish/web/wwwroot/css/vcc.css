@@ -4324,3 +4324,117 @@ main section:has(img):not(.vcc-cert-section):not(:has(.vcc-cert-grid)) img,
     transform: none !important;
 }
 /* === END VCC CERT LOGOS FULL CIRCLE === */
+
+/* === VCC TECH EDITORIAL SEO LAYOUT === */
+/* Áp dụng cho khu vực nội dung động / bài viết công nghệ khi Admin upload hình */
+.vcc-tech-page,
+.tech-detail-section,
+main article:has(img),
+main .page-content:has(img) {
+    max-width: 1180px !important;
+    margin: 36px auto !important;
+    padding: 0 24px !important;
+    color: #1e293b !important;
+    line-height: 1.75 !important;
+}
+
+/* Khối chia đôi 1 bên hình - 1 bên nội dung cân đối */
+.vcc-tech-split-box,
+.vcc-tech-page > section:has(img),
+.vcc-tech-page > div:has(> img):has(> div, > p, > h1, > h2) {
+    display: grid !important;
+    grid-template-columns: 1.05fr 0.95fr !important;
+    gap: 44px !important;
+    align-items: center !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    padding: 36px !important;
+    margin-bottom: 36px !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Đảo chiều xen kẽ hình trái - chữ phải ở section chẵn cho bắt mắt */
+.vcc-tech-page > section:nth-of-type(even):has(img) img,
+.vcc-tech-split-box.reverse img {
+    order: 2 !important;
+}
+
+/* Khung hình ảnh upload từ Admin: giữ trọn tỷ lệ, không méo, không tràn màn hình */
+.vcc-tech-page img,
+.tech-detail-section img,
+main article:has(img) img {
+    width: 100% !important;
+    max-width: 560px !important;
+    height: auto !important;
+    max-height: 420px !important;
+    object-fit: cover !important;
+    border-radius: 16px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 24px rgba(15, 118, 110, 0.12) !important;
+    margin: 12px auto !important;
+    display: block !important;
+    transition: transform 0.3s ease !important;
+}
+
+.vcc-tech-page img:hover {
+    transform: translateY(-3px) !important;
+}
+
+/* Phân cấp Typography chuẩn SEO (H1, H2, H3, đoạn văn, bullet) */
+.vcc-tech-page h1 {
+    font-size: clamp(1.75rem, 2.5vw, 2.35rem) !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    line-height: 1.25 !important;
+    margin-bottom: 16px !important;
+}
+
+.vcc-tech-page h2 {
+    font-size: clamp(1.35rem, 2vw, 1.75rem) !important;
+    font-weight: 700 !important;
+    color: #0f766e !important;
+    margin: 24px 0 12px !important;
+    padding-left: 14px !important;
+    border-left: 4px solid #0f766e !important;
+}
+
+.vcc-tech-page h3 {
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin: 18px 0 8px !important;
+}
+
+.vcc-tech-page p {
+    font-size: 1.02rem !important;
+    color: #334155 !important;
+    margin-bottom: 14px !important;
+}
+
+.vcc-tech-page ul,
+.vcc-tech-page ol {
+    padding-left: 22px !important;
+    margin-bottom: 16px !important;
+}
+
+.vcc-tech-page li {
+    margin-bottom: 8px !important;
+    color: #334155 !important;
+}
+
+@media (max-width: 900px) {
+    .vcc-tech-split-box,
+    .vcc-tech-page > section:has(img),
+    .vcc-tech-page > div:has(> img):has(> div, > p, > h1, > h2) {
+        grid-template-columns: 1fr !important;
+        padding: 22px !important;
+        gap: 24px !important;
+    }
+
+    .vcc-tech-page > section:nth-of-type(even):has(img) img,
+    .vcc-tech-split-box.reverse img {
+        order: 0 !important;
+    }
+}
+/* === END VCC TECH EDITORIAL SEO LAYOUT === */
