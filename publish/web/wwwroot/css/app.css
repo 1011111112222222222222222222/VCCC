@@ -1694,18 +1694,15 @@ a.vcc-btn {
         }
 }
 
-/* --- FIX HIỂN THỊ TRỌN VẸN LOGO CHỨNG NHẬN (FDA, HACCP, ISO, HALAL) --- */
-img[src*="fda" i],
-img[src*="haccp" i],
-img[src*="iso" i],
-img[src*="halal" i],
-img[alt*="FDA" i],
-img[alt*="HACCP" i],
-img[alt*="ISO" i],
-img[alt*="HALAL" i] {
-    object-fit: contain !important;
+/* --- FIX HIỂN THỊ TRỌN VẸN LOGO CHỨNG NHẬN V3 --- */
+.vcc-footer-grid, .vcc-footer-logo-link, .vcc-footer-logo, .vcc-cert-badges { height: auto !important; min-height: unset !important; overflow: visible !important; }
+img[src*="fda" i], img[src*="haccp" i], img[src*="iso" i], img[src*="halal" i], img[alt*="FDA" i], img[alt*="HACCP" i], img[alt*="ISO" i], img[alt*="HALAL" i], .vcc-footer-grid img, .vcc-footer-logo-link img, .vcc-footer-logo img, .vcc-cert-badges img {
     width: 100% !important;
-    height: 150px !important;
-    padding: 12px !important;
+    height: 210px !important;
+    max-height: 210px !important;
+    padding: 18px !important;
+    object-fit: contain !important;
+    object-position: center !important;
     background-color: #ffffff !important;
+    box-sizing: border-box !important;
 }
