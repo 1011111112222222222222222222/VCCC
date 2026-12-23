@@ -1,4 +1,4 @@
-﻿@page "/infrastructure"
+@page "/infrastructure"
 @implements IDisposable
 @inject UiState Ui
 @inject SiteContentState Site
@@ -23,6 +23,21 @@
     <article class="reverse"><div><span class="vcc-eyebrow">@Ui.T("Kiểm soát vi sinh", "Microbial control")</span><h2>@Ui.T("Phòng sạch sơ chế HACCP", "HACCP prep cleanrooms")</h2><p>@Ui.T("Nông sản được sơ chế trong phòng sạch Class 100.000 với áp suất dương, lọc HEPA và UV khử khuẩn. Quy trình cắt lát kiểm soát độ dày đồng nhất.", "Produce is prepared inside positive-pressure Class 100,000 cleanrooms with HEPA filtration and UV disinfection. Automated slicing maintains consistent thickness.")</p><ul><li>✓ HEPA + UV</li><li>✓ @Ui.T("Cắt lát đồng nhất 6–8mm", "Consistent 6–8mm slices")</li></ul></div><img loading="lazy" decoding="async" src="/assets/images/facilities/facility_cleanroom_01.webp" alt="Phòng sạch chế biến" /></article>
     <article><img loading="lazy" decoding="async" src="/assets/images/facilities/facility_loading_dock_01.webp" alt="Cửa container lạnh" /><div><span class="vcc-eyebrow">@Ui.T("Chuỗi lạnh không gián đoạn", "Unbroken cold chain")</span><h2>@Ui.T("Cửa xuất container kín khí", "Airtight reefer loading docks")</h2><p>@Ui.T("12 cửa dock trang bị bạt bơm hơi tự động, giúp container bám kín nhà kho và ngăn sốc nhiệt trong khi bốc dỡ hàng xuất khẩu.", "12 loading bays with inflatable dock shelters seal the container to the warehouse and prevent thermal shock during export loading.")</p><a class="vcc-btn orange" href="/contact">@Ui.T("Liên hệ tư vấn", "Contact us") →</a></div></article>
 </div></section>
+
+
+@{
+    var customHtml = Ui.Lang == "en"
+        ? Site.Text("infraHtmlEn", "")
+        : Site.Text("infraHtmlVi", "");
+}
+@if (!string.IsNullOrWhiteSpace(customHtml))
+{
+    <section class="vcc-section" style="padding-top:24px; padding-bottom:48px;">
+        <div class="vcc-container" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:28px 32px; line-height:1.75; font-size:16px; color:#1e293b;">
+            @((MarkupString)customHtml)
+        </div>
+    </section>
+}
 
 @code { protected override async Task OnInitializedAsync() { Ui.Changed += Refresh; Site.Changed += Refresh; await Site.EnsureAsync(); } private void Refresh() => InvokeAsync(StateHasChanged); public void Dispose() { Ui.Changed -= Refresh; Site.Changed -= Refresh; } }
 

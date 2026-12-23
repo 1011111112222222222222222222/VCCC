@@ -93,6 +93,7 @@
     <nav class="admin-cms-tabs" aria-label="CMS sections">
         @foreach (var tab in Tabs)
         {
+        @if (tab.Id is "about" or "infra") { continue; }
             <button type="button" class="admin-cms-tab @(_tab == tab.Id ? "active" : "")"
                     style="border:0;cursor:pointer;font:inherit"
                     @onclick="() => _tab = tab.Id">
@@ -109,7 +110,7 @@
                 style="border:0;cursor:pointer;font:inherit"
                 @onclick='() => _tab = "tech_pages"'>
 
-            📝 8. Nội Dung 4 Công Nghệ (Tiptap)
+            📝 Về Chúng Tôi & Trang Con (Tiptap)
 
         </button>
 </nav>
@@ -118,60 +119,76 @@
 
             @if (_tab == "tech_pages" && _loaded)
     {
-        var techList = new[]
+        var aboutPages = new[]
         {
-            ("sayThangHoa", "1. Trang Sấy Thăng Hoa (/say-thang-hoa)"),
-            ("sayGion", "2. Trang Sấy Giòn (/say-gion)"),
-            ("sayDeo", "3. Trang Sấy Dẻo (/say-deo)"),
-            ("capDong", "4. Trang Cấp Đông (/cap-dong)")
+            new { Id = "about",       Label = "1. Giới Thiệu Chung (/about)",           TitleVi = "aboutTitle",       TitleEn = "aboutTitleEn",       DescVi = "aboutDesc",       DescEn = "aboutDescEn" },
+            new { Id = "infra",       Label = "2. Hạ Tầng Chuỗi Lạnh (/infrastructure)", TitleVi = "infraTitle",       TitleEn = "infraTitleEn",       DescVi = "infraDesc",       DescEn = "infraDescEn" },
+            new { Id = "sayThangHoa", Label = "3. Sấy Thăng Hoa (/say-thang-hoa)",       TitleVi = "sayThangHoaTitle", TitleEn = "sayThangHoaTitleEn", DescVi = "sayThangHoaDesc", DescEn = "sayThangHoaDescEn" },
+            new { Id = "sayGion",     Label = "4. Sấy Giòn (/say-gion)",                 TitleVi = "sayGionTitle",     TitleEn = "sayGionTitleEn",     DescVi = "sayGionDesc",     DescEn = "sayGionDescEn" },
+            new { Id = "sayDeo",      Label = "5. Sấy Dẻo (/say-deo)",                   TitleVi = "sayDeoTitle",      TitleEn = "sayDeoTitleEn",      DescVi = "sayDeoDesc",      DescEn = "sayDeoDescEn" },
+            new { Id = "capDong",     Label = "6. Cấp Đông IQF (/cap-dong)",             TitleVi = "capDongTitle",     TitleEn = "capDongTitleEn",     DescVi = "capDongDesc",     DescEn = "capDongDescEn" }
         };
 
-        <div class="vcc-admin-card admin-cms-card" style="padding:20px;">
+        var current = aboutPages.FirstOrDefault(x => x.Id == _activeAboutSubPage) ?? aboutPages[0];
+        var keyHtmlVi = $"{current.Id}HtmlVi";
+        var keyHtmlEn = $"{current.Id}HtmlEn";
 
-            <h2 style="margin-top:0;">
-                Soạn thảo nội dung 4 trang công nghệ
-            </h2>
+        <div class="vcc-admin-card admin-cms-card" style="padding:22px;">
+            <div style="margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #e2e8f0;">
+                <h2 style="margin:0; font-size:19px; color:#0f172a;">Quản Lý Thống Nhất Mục "Về Chúng Tôi" &amp; Các Trang Con</h2>
+                <p style="color:#64748b; margin:4px 0 0; font-size:13.5px;">Chọn từng trang bên dưới để chỉnh tiêu đề, mô tả và bài viết chi tiết bằng Tiptap, sau đó bấm <b>"Lưu tất cả nội dung"</b>.</p>
+            </div>
 
-            <p style="color:#64748b;margin-bottom:20px;">
-                Sử dụng trình soạn thảo Tiptap để định dạng nội dung
-                tiếng Việt và tiếng Anh.
-                Sau khi chỉnh sửa, hãy bấm nút Lưu tất cả nội dung
-                hiện có của trang quản trị.
-            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; background:#f1f5f9; padding:8px; border-radius:12px;">
+                @foreach (var pg in aboutPages)
+                {
+                    var isCurrent = pg.Id == current.Id;
+                    <button type="button"
+                            @onclick="() => _activeAboutSubPage = pg.Id"
+                            style="padding:8px 14px; border-radius:8px; border:1px solid @(isCurrent ? "#0f766e" : "#cbd5e1"); background:@(isCurrent ? "#0f766e" : "#ffffff"); color:@(isCurrent ? "#ffffff" : "#1e293b"); font-weight:600; font-size:13.5px; cursor:pointer; transition:all 0.15s;">
+                        @pg.Label
+                    </button>
+                }
+            </div>
 
-            @foreach (var item in techList)
-            {
-                var keyVi = $"{item.Item1}HtmlVi";
-                var keyEn = $"{item.Item1}HtmlEn";
+            <div style="border:1px solid #e2e8f0; border-radius:14px; padding:20px; background:#fcfcfd;">
+                <h3 style="margin:0 0 16px 0; color:#ea580c; font-size:17px;">Đang chỉnh sửa: @current.Label</h3>
 
-                var valVi = _data[keyVi]?.ToString() ?? "";
-                var valEn = _data[keyEn]?.ToString() ?? "";
-
-                <div style="margin-bottom:35px;padding-bottom:25px;border-bottom:1px solid #e2e8f0;">
-
-                    <h3 style="color:#ea6a1a;margin-bottom:20px;">
-                        @item.Item2
-                    </h3>
-
-                    <div style="margin-bottom:10px;font-weight:700;">
-                        Nội dung tiếng Việt (VI)
+                <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; margin-bottom:18px;">
+                    <div>
+                        <label style="display:block; font-weight:700; margin-bottom:6px; font-size:13.5px;">Tiêu đề trang (Tiếng Việt)</label>
+                        <input style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;"
+                               value="@(_data[current.TitleVi]?.ToString() ?? "")"
+                               @onchange="@(e => _data[current.TitleVi] = e.Value?.ToString() ?? "")" />
                     </div>
-
-                    <VCC.Web.Components.Shared.TiptapEditor
-                        Value="@valVi"
-                        ValueChanged="@(v => _data[keyVi] = v)" />
-
-                    <div style="margin-top:25px;margin-bottom:10px;font-weight:700;">
-                        English Content (EN)
+                    <div>
+                        <label style="display:block; font-weight:700; margin-bottom:6px; font-size:13.5px;">Tiêu đề trang (Tiếng Anh)</label>
+                        <input style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;"
+                               value="@(_data[current.TitleEn]?.ToString() ?? "")"
+                               @onchange="@(e => _data[current.TitleEn] = e.Value?.ToString() ?? "")" />
                     </div>
-
-                    <VCC.Web.Components.Shared.TiptapEditor
-                        Value="@valEn"
-                        ValueChanged="@(v => _data[keyEn] = v)" />
-
+                    <div>
+                        <label style="display:block; font-weight:700; margin-bottom:6px; font-size:13.5px;">Mô tả dẫn nhập (Tiếng Việt)</label>
+                        <textarea rows="2" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;"
+                                  @onchange="@(e => _data[current.DescVi] = e.Value?.ToString() ?? "")">@(_data[current.DescVi]?.ToString() ?? "")</textarea>
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:700; margin-bottom:6px; font-size:13.5px;">Mô tả dẫn nhập (Tiếng Anh)</label>
+                        <textarea rows="2" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;"
+                                  @onchange="@(e => _data[current.DescEn] = e.Value?.ToString() ?? "")">@(_data[current.DescEn]?.ToString() ?? "")</textarea>
+                    </div>
                 </div>
-            }
 
+                <div style="margin-bottom:18px;" @key="@keyHtmlVi">
+                    <label style="display:block; font-weight:700; margin-bottom:6px; font-size:14px; color:#0f172a;">Nội dung chi tiết — Tiếng Việt (Tiptap Editor)</label>
+                    <VCC.Web.Components.Shared.TiptapEditor Value="@(_data[keyHtmlVi]?.ToString() ?? "")" ValueChanged="@(v => _data[keyHtmlVi] = v)" />
+                </div>
+
+                <div @key="@keyHtmlEn">
+                    <label style="display:block; font-weight:700; margin-bottom:6px; font-size:14px; color:#0f172a;">Nội dung chi tiết — Tiếng Anh (Tiptap Editor)</label>
+                    <VCC.Web.Components.Shared.TiptapEditor Value="@(_data[keyHtmlEn]?.ToString() ?? "")" ValueChanged="@(v => _data[keyHtmlEn] = v)" />
+                </div>
+            </div>
         </div>
     }
 
@@ -218,6 +235,7 @@
 </section>
 
 @code {
+    private string _activeAboutSubPage = "about";
     private static readonly (string Id, string Title)[] Tabs =
     {
         ("contact", "⚙ 1. Liên Hệ & Hotline"),
