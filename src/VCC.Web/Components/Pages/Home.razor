@@ -1544,3 +1544,23 @@
 
 
 
+
+<style id="fix-cert-logo-direct">
+    /* Ép tất cả ảnh và khung trong vùng Tiêu chuẩn an toàn quốc tế hiển thị trọn vẹn */
+    .cert-card img, .certification img, [class*="cert"] img,
+    img[alt*="FDA" i], img[alt*="HACCP" i], img[alt*="ISO" i], img[alt*="HALAL" i] {
+        object-fit: contain !important;
+        width: 100% !important;
+        height: 160px !important;
+        max-height: 160px !important;
+        aspect-ratio: auto !important;
+        padding: 16px !important;
+        background: #fff !important;
+    }
+    .cert-card > div, .certification > div, [class*="cert"] > div {
+        height: auto !important;
+        max-height: none !important;
+        aspect-ratio: auto !important;
+        overflow: visible !important;
+    }
+</style>
