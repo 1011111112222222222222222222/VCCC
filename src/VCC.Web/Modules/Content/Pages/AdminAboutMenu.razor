@@ -58,6 +58,7 @@
 </section>
 
 @code {
+    [Parameter] public EventCallback<string> OnSaved { get; set; }
     private List<AboutItem> _items = new();
     private AboutItem? _current;
     private string? _message;
@@ -123,7 +124,7 @@
             if (content is null) return;
             content[AboutMenu.Key] = JsonSerializer.Serialize(_items);
             var r = await Api.UpdateAsync(content.ToJsonString());
-            if (r.Ok) { await Site.EnsureAsync(force: true); _message = "Đã lưu."; }
+            if (r.Ok) { await OnSaved.InvokeAsync(JsonSerializer.Serialize(_items)); await Site.EnsureAsync(force: true); _message = "Đã lưu."; }
             else _message = r.Error;
         }
         finally { _busy = false; }

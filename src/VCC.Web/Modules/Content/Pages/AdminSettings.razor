@@ -132,6 +132,7 @@
 
             @if (_tab == "tech_pages" && _loaded)
     {
+        <VCC.Web.Modules.Content.Pages.AdminAboutMenu OnSaved='json => _data["aboutMenuJson"] = json' />
         var aboutPages = new[]
         {
             new { Id = "about",       Label = "1. Giới Thiệu Chung (/about)",           TitleVi = "aboutTitle",       TitleEn = "aboutTitleEn",       DescVi = "aboutDesc",       DescEn = "aboutDescEn" },
