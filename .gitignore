@@ -7,3 +7,5 @@ publish/
 
 anh-goc/
 .env
+
+_backup_chatbot_*/

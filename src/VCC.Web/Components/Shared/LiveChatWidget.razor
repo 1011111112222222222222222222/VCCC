@@ -283,6 +283,8 @@
         _phone = _phoneInput.Trim();
         await CommApi.SendChatAsync(_sessionId, "Customer", $"Khách để lại SĐT/Zalo: {_phone}", phone: _phone);
         _messages.Add(new ChatMsgDto { Sender = "Bot", Message = "Cảm ơn anh/chị! Nhân viên kinh doanh VCC sẽ liên hệ qua Zalo/SĐT này ngay ạ." });
+        StateHasChanged();
+        await Task.Yield();
     }
 
     private async Task SendText()
@@ -291,6 +293,8 @@
         var text = _input.Trim();
         _input = "";
         _messages.Add(new ChatMsgDto { Sender = "Customer", Message = text });
+        StateHasChanged();
+        await Task.Yield();
         _isTyping = true;
         StateHasChanged();
 
@@ -300,6 +304,8 @@
             if (res.Ok && !string.IsNullOrWhiteSpace(res.Data?.BotReply))
             {
                 _messages.Add(new ChatMsgDto { Sender = "Bot", Message = res.Data.BotReply });
+        StateHasChanged();
+        await Task.Yield();
             }
         }
         finally
@@ -339,8 +345,11 @@
         _isTyping = false;
         _messages.Add(new ChatMsgDto { Sender = "Bot", Message = greeting, CreatedAt = DateTime.UtcNow });
         StateHasChanged();
+        await Task.Yield();
+        StateHasChanged();
 
         if (!IsAdminPage) _ = CommApi.SendChatAsync(_sessionId, "Bot", greeting);
     }
 }
+
 
