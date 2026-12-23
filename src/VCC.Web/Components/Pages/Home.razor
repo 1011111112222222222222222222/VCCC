@@ -1401,6 +1401,84 @@
     }
 </style>
 
+
+<style>
+    /* Áp dụng trực tiếp cho thẻ sản phẩm ở Trang chủ (bao trọn nội dung, form bo ngoài nét rõ, lề thoáng 16px đều 4 bên) */
+    article:has(.retail-product-body),
+    div:has(> .retail-product-image):has(> .retail-product-body) {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        height: auto !important;
+        min-height: 100% !important;
+        max-height: none !important;
+        background: #ffffff !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 20px !important;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+        padding: 16px 16px 20px 16px !important;
+        margin: 0 !important;
+        gap: 14px !important;
+        overflow: visible !important;
+        box-sizing: border-box !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+    }
+
+    article:has(.retail-product-body):hover,
+    div:has(> .retail-product-image):has(> .retail-product-body):hover {
+        transform: translateY(-4px) !important;
+        border-color: #94a3b8 !important;
+        box-shadow: 0 14px 28px rgba(15, 23, 42, 0.11) !important;
+    }
+
+    /* Lưới bọc ngoài các thẻ sản phẩm trên Trang chủ */
+    div:has(> article:has(.retail-product-body)),
+    div:has(> div > .retail-product-body) {
+        gap: 24px !important;
+        padding: 8px 16px 20px 16px !important;
+        align-items: stretch !important;
+    }
+
+    /* Khung ảnh nằm gọn bên trong khoảng lề 16px, bo góc 14px, hiển thị trọn vẹn ảnh không cắt */
+    article:has(.retail-product-body) .retail-product-image,
+    div:has(> .retail-product-image):has(> .retail-product-body) .retail-product-image {
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+        border-radius: 14px !important;
+        border: 1px solid #f1f5f9 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+    }
+
+    article:has(.retail-product-body) .retail-product-image img,
+    div:has(> .retail-product-image):has(> .retail-product-body) .retail-product-image img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        object-position: center !important;
+        display: block !important;
+    }
+
+    /* Phần nội dung chữ, giá và nút bên dưới thẳng mép với ảnh */
+    article:has(.retail-product-body) .retail-product-body,
+    div:has(> .retail-product-image):has(> .retail-product-body) .retail-product-body {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        padding: 0 2px !important;
+        gap: 10px !important;
+        height: auto !important;
+        overflow: visible !important;
+        box-sizing: border-box !important;
+    }
+</style>
+
 @code {
     // Tải đủ dữ liệu để mỗi danh mục có thể hiển thị tối đa 2 hàng (4 sản phẩm/hàng).
     private const int HomeProductPageSize = 100;
