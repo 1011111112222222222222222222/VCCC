@@ -1319,6 +1319,61 @@
 <HeroPanelStyle />
 <ProductEffects Loading="_loading" />
 
+
+<style>
+    /* Ghi đè triệt để khung viền chứng nhận để bao trọn cả vòng tròn và chữ bên dưới */
+    .vcc-cert-section .vcc-cert-grid {
+        align-items: stretch !important;
+    }
+    .vcc-cert-section .vcc-cert-grid .vcc-cert-card,
+    .vcc-cert-section .vcc-cert-grid .kfm-cert-card {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        height: auto !important;
+        min-height: 225px !important;
+        max-height: none !important;
+        aspect-ratio: auto !important;
+        padding: 24px 16px 20px 16px !important;
+        margin: 0 !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+        position: relative !important;
+        box-sizing: border-box !important;
+    }
+    .vcc-cert-section .vcc-cert-grid .vcc-cert-card::before,
+    .vcc-cert-section .vcc-cert-grid .vcc-cert-card::after,
+    .vcc-cert-section .vcc-cert-grid .kfm-cert-card::before,
+    .vcc-cert-section .vcc-cert-grid .kfm-cert-card::after {
+        display: none !important;
+        content: none !important;
+    }
+    .vcc-cert-section .vcc-cert-grid .vcc-cert-card img,
+    .vcc-cert-section .vcc-cert-grid .kfm-cert-card img {
+        width: 115px !important;
+        height: 115px !important;
+        margin: 0 auto 14px auto !important;
+        position: static !important;
+        transform: none !important;
+    }
+    .vcc-cert-section .vcc-cert-grid .vcc-cert-card strong,
+    .vcc-cert-section .vcc-cert-grid .kfm-cert-card strong {
+        position: static !important;
+        bottom: auto !important;
+        top: auto !important;
+        transform: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 1.4 !important;
+        display: block !important;
+        width: 100% !important;
+        text-align: center !important;
+    }
+</style>
+
 @code {
     // Tải đủ dữ liệu để mỗi danh mục có thể hiển thị tối đa 2 hàng (4 sản phẩm/hàng).
     private const int HomeProductPageSize = 100;
