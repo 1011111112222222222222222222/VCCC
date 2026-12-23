@@ -4206,3 +4206,16 @@ img[alt*="HALAL" i] , .vcc-footer-grid img, .vcc-footer-grid, .vcc-footer-logo-l
     margin: 0 auto !important;
     display: block !important;
 }
+
+/* Fix hien thi tron ven 4 logo tieu chuan an toan quoc te */
+img[src*="fda" i],
+img[src*="haccp" i],
+img[src*="iso" i],
+img[src*="halal" i] {
+    object-fit: contain !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: 140px !important;
+    padding: 12px !important;
+    background-color: #ffffff !important;
+}
