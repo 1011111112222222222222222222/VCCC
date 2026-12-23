@@ -1,4 +1,6 @@
-﻿@page "/"
+@page "/"
+@using System.Net.Http.Json
+@inject HttpClient Http
 @using VCC.Web.Modules.Catalog.Pages
 @implements IAsyncDisposable
 @inject CatalogApi Api
@@ -443,11 +445,11 @@
         <span class="vcc-eyebrow">@Ui.T("Chứng nhận", "Certifications")</span>
         <h2>@Ui.T("Tiêu chuẩn an toàn quốc tế", "International quality standards")</h2>
         <div class="vcc-cert-grid">
-            @foreach (var cert in new[] { ("FDA", "cert_fda.webp"), ("HACCP", "cert_haccp.webp"), ("ISO 22000", "cert_iso_22000.webp"), ("HALAL", "cert_halal.webp") })
+            @foreach (var cert in _certifications)
             {
-                <div class="vcc-cert-card kfm-cert-card" style="height: auto !important; min-height: 190px !important; padding: 16px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; overflow: visible !important; background: #ffffff !important;">
-                    <img src="@($"/assets/images/certifications/{cert.Item2}")" alt="@Ui.T($"Chứng nhận {cert.Item1}", $"{cert.Item1} certification")" style="width: 115px !important; height: 115px !important; object-fit: contain !important; border-radius: 50% !important; margin: 16px auto 10px auto !important; display: block !important; box-shadow: none !important;" />
-                    <strong>@cert.Item1</strong>
+                <div class="vcc-cert-card kfm-cert-card" style="position: relative !important; height: auto !important; min-height: 210px !important; max-height: none !important; padding: 22px 16px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; overflow: visible !important; background: #ffffff !important; box-sizing: border-box !important;">
+                    <img src="@cert.ImageUrl" alt="@Ui.T(cert.TitleVi, cert.TitleEn)" style="width: 115px !important; height: 115px !important; object-fit: contain !important; border-radius: 50% !important; margin: 0 auto !important; display: block !important; box-shadow: none !important; flex-shrink: 0 !important;" />
+                    <strong style="position: static !important; display: block !important; text-align: center !important; margin: 0 !important; padding: 0 !important; line-height: 1.35 !important; color: #0f172a !important;">@cert.Code</strong>
                 </div>
             }
         </div>

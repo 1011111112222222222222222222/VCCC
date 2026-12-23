@@ -1,4 +1,4 @@
-﻿/* === SYNC HOVER EFFECT FOR HOME PRODUCT CARDS === */
+/* === SYNC HOVER EFFECT FOR HOME PRODUCT CARDS === */
 .retail-product-card {
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease !important;
 }
@@ -65,3 +65,25 @@
     transform: none !important;
 }
 /* === END VCC CERT LOGOS FULL CIRCLE === */
+
+/* FIX_CERT_INNER_TEXT */
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card,
+.vcc-cert-section .vcc-cert-grid .kfm-cert-card {
+    height: auto !important;
+    min-height: 210px !important;
+    max-height: none !important;
+    padding: 22px 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    overflow: visible !important;
+}
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card strong,
+.vcc-cert-section .vcc-cert-grid .kfm-cert-card strong {
+    position: static !important;
+    transform: none !important;
+    margin: 0 !important;
+    display: block !important;
+}
