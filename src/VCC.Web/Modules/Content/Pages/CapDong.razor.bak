@@ -1,0 +1,17 @@
+@page "/about/cap-dong"
+
+<IntroView Slug="cap-dong" />
+
+
+@{
+    var customHtml = Ui.Lang == "en"
+        ? Site.Text("capDongHtmlEn", "")
+        : Site.Text("capDongHtmlVi", "");
+}
+
+@if (!string.IsNullOrWhiteSpace(customHtml))
+{
+    <div class="vcc-tech-custom-content">
+        @((MarkupString)customHtml)
+    </div>
+}

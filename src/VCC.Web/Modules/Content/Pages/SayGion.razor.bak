@@ -1,0 +1,17 @@
+@page "/about/say-gion"
+
+<IntroView Slug="say-gion" />
+
+
+@{
+    var customHtml = Ui.Lang == "en"
+        ? Site.Text("sayGionHtmlEn", "")
+        : Site.Text("sayGionHtmlVi", "");
+}
+
+@if (!string.IsNullOrWhiteSpace(customHtml))
+{
+    <div class="vcc-tech-custom-content">
+        @((MarkupString)customHtml)
+    </div>
+}

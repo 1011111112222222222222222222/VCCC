@@ -1,3 +1,19 @@
-﻿@page "/about/say-thang-hoa"
+@inject VCC.Web.Services.SiteContentState Site
+@inject VCC.Web.Services.UiState Ui
+@page "/about/say-thang-hoa"
 
 <IntroView Slug="say-thang-hoa" />
+
+
+@{
+    var customHtml = Ui.Lang == "en"
+        ? Site.Text("sayThangHoaHtmlEn", "")
+        : Site.Text("sayThangHoaHtmlVi", "");
+}
+
+@if (!string.IsNullOrWhiteSpace(customHtml))
+{
+    <div class="vcc-tech-custom-content">
+        @((MarkupString)customHtml)
+    </div>
+}

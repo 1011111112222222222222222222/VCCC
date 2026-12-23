@@ -41,11 +41,78 @@
                 @onclick='() => _tab = "certs"'>
             🏅 7. Chứng Nhận Quốc Tế
         </button>
-    </nav>
+            <button type="button"
+                class="admin-cms-tab @(_tab == "tech_pages" ? "active" : "")"
+                style="border:0;cursor:pointer;font:inherit"
+                @onclick='() => _tab = "tech_pages"'>
+
+            📝 8. Nội Dung 4 Công Nghệ (Tiptap)
+
+        </button>
+</nav>
 
     <Alert Error="@_error" Success="@_ok" />
 
-        @if (_tab == "certs")
+            @if (_tab == "tech_pages" && _loaded)
+    {
+        var techList = new[]
+        {
+            ("sayThangHoa", "1. Trang Sấy Thăng Hoa (/say-thang-hoa)"),
+            ("sayGion", "2. Trang Sấy Giòn (/say-gion)"),
+            ("sayDeo", "3. Trang Sấy Dẻo (/say-deo)"),
+            ("capDong", "4. Trang Cấp Đông (/cap-dong)")
+        };
+
+        <div class="vcc-admin-card admin-cms-card" style="padding:20px;">
+
+            <h2 style="margin-top:0;">
+                Soạn thảo nội dung 4 trang công nghệ
+            </h2>
+
+            <p style="color:#64748b;margin-bottom:20px;">
+                Sử dụng trình soạn thảo Tiptap để định dạng nội dung
+                tiếng Việt và tiếng Anh.
+                Sau khi chỉnh sửa, hãy bấm nút Lưu tất cả nội dung
+                hiện có của trang quản trị.
+            </p>
+
+            @foreach (var item in techList)
+            {
+                var keyVi = $"{item.Item1}HtmlVi";
+                var keyEn = $"{item.Item1}HtmlEn";
+
+                var valVi = _data[keyVi]?.ToString() ?? "";
+                var valEn = _data[keyEn]?.ToString() ?? "";
+
+                <div style="margin-bottom:35px;padding-bottom:25px;border-bottom:1px solid #e2e8f0;">
+
+                    <h3 style="color:#ea6a1a;margin-bottom:20px;">
+                        @item.Item2
+                    </h3>
+
+                    <div style="margin-bottom:10px;font-weight:700;">
+                        Nội dung tiếng Việt (VI)
+                    </div>
+
+                    <VCC.Web.Components.Shared.TiptapEditor
+                        Value="@valVi"
+                        ValueChanged="@(v => _data[keyVi] = v)" />
+
+                    <div style="margin-top:25px;margin-bottom:10px;font-weight:700;">
+                        English Content (EN)
+                    </div>
+
+                    <VCC.Web.Components.Shared.TiptapEditor
+                        Value="@valEn"
+                        ValueChanged="@(v => _data[keyEn] = v)" />
+
+                </div>
+            }
+
+        </div>
+    }
+
+    else if (_tab == "certs")
     {
         <div class="vcc-admin-card admin-cms-card" style="padding: 8px;">
             <VCC.Web.Components.Pages.AdminCertifications />
