@@ -1339,6 +1339,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadCertificationsAsync();
         Ui.Changed += Refresh;
         Site.Changed += Refresh;
         Cart.Changed += Refresh;
@@ -1537,7 +1538,29 @@
 
         await ShowCartToast(ProductText.WithWeight(p.Title(Ui.Lang), label));
     }
+
+    private List<HomeCertItem> _certifications = new()
+    {
+        new("FDA", "Chứng nhận FDA", "FDA certification", "/assets/images/certifications/cert_fda.webp"),
+        new("HACCP", "Chứng nhận HACCP", "HACCP certification", "/assets/images/certifications/cert_haccp.webp"),
+        new("ISO 22000", "Chứng nhận ISO 22000", "ISO 22000 certification", "/assets/images/certifications/cert_iso_22000.webp"),
+        new("HALAL", "Chứng nhận HALAL", "HALAL certification", "/assets/images/certifications/cert_halal.webp")
+    };
+
+    private record HomeCertItem(string Code, string TitleVi, string TitleEn, string ImageUrl);
+
+    private async Task LoadCertificationsAsync()
+    {
+        try
+        {
+            var envApi = Environment.GetEnvironmentVariable("API_BASE_URL");
+            var baseUrl = !string.IsNullOrWhiteSpace(envApi) ? envApi.TrimEnd('/') : "http://127.0.0.1:5001";
+            var data = await Http.GetFromJsonAsync<List<HomeCertItem>>($"{baseUrl}/api/content/certifications");
+            if (data is { Count: > 0 })
+            {
+                _certifications = data;
+            }
+        }
+        catch { }
+    }
 }
-
-
-
