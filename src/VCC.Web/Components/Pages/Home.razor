@@ -447,9 +447,9 @@
         <div class="vcc-cert-grid">
             @foreach (var cert in _certifications)
             {
-                <div class="vcc-cert-card kfm-cert-card" style="position: relative !important; height: auto !important; min-height: 210px !important; max-height: none !important; padding: 22px 16px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; overflow: visible !important; background: #ffffff !important; box-sizing: border-box !important;">
-                    <img src="@cert.ImageUrl" alt="@Ui.T(cert.TitleVi, cert.TitleEn)" style="width: 115px !important; height: 115px !important; object-fit: contain !important; border-radius: 50% !important; margin: 0 auto !important; display: block !important; box-shadow: none !important; flex-shrink: 0 !important;" />
-                    <strong style="position: static !important; display: block !important; text-align: center !important; margin: 0 !important; padding: 0 !important; line-height: 1.35 !important; color: #0f172a !important;">@cert.Code</strong>
+                <div class="vcc-cert-box-clean" style="position: relative !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 14px !important; height: auto !important; min-height: 225px !important; max-height: none !important; padding: 24px 16px !important; margin: 0 !important; background: #ffffff !important; border: 1px solid #e2e8f0 !important; border-radius: 16px !important; box-shadow: 0 2px 10px rgba(15,23,42,0.03) !important; overflow: visible !important; box-sizing: border-box !important;">
+                    <img src="@cert.ImageUrl" alt="@Ui.T(cert.TitleVi, cert.TitleEn)" style="position: static !important; width: 118px !important; height: 118px !important; min-width: 118px !important; min-height: 118px !important; object-fit: contain !important; border-radius: 50% !important; margin: 0 auto !important; padding: 0 !important; display: block !important; box-shadow: none !important; transform: none !important;" />
+                    <div style="position: static !important; display: block !important; width: 100% !important; text-align: center !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.4 !important; color: #0f172a !important; margin: 0 !important; padding: 0 !important; transform: none !important;">@cert.Code</div>
                 </div>
             }
         </div>

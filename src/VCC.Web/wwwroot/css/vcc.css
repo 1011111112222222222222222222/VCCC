@@ -1,4 +1,4 @@
-﻿/* =====================================================================
+/* =====================================================================
    VCC — CSS TỐI ƯU ĐA THIẾT BỊ (Desktop / Tablet / Điện thoại)
    - Giữ nguyên toàn bộ class cũ, chỉ gom trùng lặp + bổ sung responsive
    - Breakpoints: 1100px (laptop nhỏ) · 900px (tablet) · 700px (phone) · 400px (phone nhỏ)
@@ -638,7 +638,7 @@ button.vcc-cart {
     margin-top: 28px
 }
 
-.vcc-cert-card {
+.vcc-cert-card-legacy {
     min-height: 200px;
     border: 1px solid var(--vcc-line);
     border-radius: 16px;
@@ -651,7 +651,7 @@ button.vcc-cart {
     padding: 12px;
 }
 
-    .vcc-cert-card img {
+    .vcc-cert-card-legacy img {
         width: 120px;
         height: 120px;
         object-fit: contain
@@ -3662,11 +3662,11 @@ button.vcc-cart {
         padding: 44px 0
     }
 
-    .vcc-cert-card {
+    .vcc-cert-card-legacy {
         min-height: 150px
     }
 
-        .vcc-cert-card img {
+        .vcc-cert-card-legacy img {
             width: 84px;
             height: 84px
         }
@@ -5165,8 +5165,8 @@ grid-template-columns: 1fr !important;
 }
 
 /* === VCC CERT LOGOS FULL CIRCLE === */
-.vcc-cert-section .vcc-cert-grid .vcc-cert-card,
-.vcc-cert-section .vcc-cert-grid .kfm-cert-card {
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card-legacy,
+.vcc-cert-section .vcc-cert-grid .kfm-cert-card-legacy {
     height: auto !important;
     min-height: 230px !important;
     padding: 24px 16px 18px !important;
@@ -5179,9 +5179,9 @@ grid-template-columns: 1fr !important;
     background: #ffffff !important;
 }
 
-.vcc-cert-section .vcc-cert-grid .vcc-cert-card picture,
-.vcc-cert-section .vcc-cert-grid .vcc-cert-card > div,
-.vcc-cert-section .vcc-cert-grid .vcc-cert-card > span {
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card-legacy picture,
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card-legacy > div,
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card-legacy > span {
     width: 125px !important;
     height: 125px !important;
     min-width: 125px !important;
@@ -5195,7 +5195,7 @@ grid-template-columns: 1fr !important;
     padding: 0 !important;
 }
 
-.vcc-cert-section .vcc-cert-grid .vcc-cert-card img {
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card-legacy img {
     width: 125px !important;
     height: 125px !important;
     max-width: 125px !important;
