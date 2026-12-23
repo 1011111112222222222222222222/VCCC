@@ -4244,3 +4244,39 @@ section:has(h2, h3) img[alt*="HALAL" i] {
     justify-content: center !important;
     background: #ffffff !important;
 }
+
+/* === VCC TECH SPLIT LAYOUT === */
+.vcc-tech-split,
+main section:has(img):not(.vcc-cert-section):not(:has(.vcc-cert-grid)),
+.container:has(> img):not(.vcc-cert-section) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 36px !important;
+    align-items: center !important;
+    max-width: 1200px !important;
+    margin: 32px auto !important;
+    padding: 0 20px !important;
+}
+
+.vcc-tech-split img,
+main section:has(img):not(.vcc-cert-section):not(:has(.vcc-cert-grid)) img,
+.container:has(> img):not(.vcc-cert-section) > img {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 440px !important;
+    object-fit: cover !important;
+    border-radius: 16px !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
+    display: block !important;
+}
+
+@media (max-width: 768px) {
+    .vcc-tech-split,
+    main section:has(img):not(.vcc-cert-section):not(:has(.vcc-cert-grid)),
+    .container:has(> img):not(.vcc-cert-section) {
+        grid-template-columns: 1fr !important;
+        gap: 20px !important;
+    }
+}
+/* === END VCC TECH SPLIT LAYOUT === */
