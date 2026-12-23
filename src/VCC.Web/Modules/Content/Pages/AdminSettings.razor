@@ -1,45 +1,3 @@
-<style>
-    /* Fix CSS thanh tab con 1-7 trang Admin Settings */
-    .cms-sub-tabs {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        gap: 8px !important;
-        padding: 12px 16px !important;
-        margin-bottom: 20px !important;
-        background: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 12px !important;
-    }
-    .cms-sub-tabs button, .cms-sub-tabs a {
-        display: inline-flex !important;
-        align-items: center !important;
-        gap: 6px !important;
-        padding: 8px 14px !important;
-        font-size: 13px !important;
-        font-weight: 600 !important;
-        color: #475569 !important;
-        background: #ffffff !important;
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 8px !important;
-        cursor: pointer !important;
-        text-decoration: none !important;
-        transition: all 0.2s ease !important;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.03) !important;
-    }
-    .cms-sub-tabs button, .cms-sub-tabs a:hover {
-        color: #ea580c !important;
-        border-color: #fdba74 !important;
-        background: #fff7ed !important;
-    }
-    .cms-sub-tabs button, .cms-sub-tabs a.active,
-    .cms-sub-tabs button, .cms-sub-tabs a.selected,
-    .cms-sub-tabs button, .cms-sub-tabs a[aria-selected="true"] {
-        color: #ffffff !important;
-        background: linear-gradient(135deg, #f97316, #ea580c) !important;
-        border-color: #ea580c !important;
-        box-shadow: 0 3px 8px rgba(234, 88, 12, 0.28) !important;
-    }
-</style>
 @page "/admin/settings"
 @layout AdminLayout
 @using System.Globalization
@@ -319,3 +277,56 @@ else _error = r.Error;
 }
 private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 }
+<style>
+    /* Fix CSS thanh tab con 1-7 trang Admin Settings */
+    .vcc-subtabs-fixed {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 12px 14px !important;
+        margin: 0 0 20px 0 !important;
+        background: #f1f5f9 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 12px !important;
+        list-style: none !important;
+    }
+    .vcc-subtabs-fixed > button,
+    .vcc-subtabs-fixed > a,
+    .vcc-subtabs-fixed > li > button,
+    .vcc-subtabs-fixed > li > a,
+    .vcc-subtabs-fixed > div,
+    .vcc-subtabs-fixed > span {
+        display: inline-flex !important;
+        align-items: center !important;
+        padding: 8px 14px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #334155 !important;
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        cursor: pointer !important;
+        text-decoration: none !important;
+        transition: all 0.2s ease !important;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
+    }
+    .vcc-subtabs-fixed > button:hover,
+    .vcc-subtabs-fixed > a:hover,
+    .vcc-subtabs-fixed > li > button:hover,
+    .vcc-subtabs-fixed > li > a:hover,
+    .vcc-subtabs-fixed > div:hover,
+    .vcc-subtabs-fixed > span:hover {
+        color: #ea580c !important;
+        border-color: #fb923c !important;
+        background: #fff7ed !important;
+    }
+    .vcc-subtabs-fixed .active,
+    .vcc-subtabs-fixed .selected,
+    .vcc-subtabs-fixed [aria-selected="true"] {
+        color: #ffffff !important;
+        background: linear-gradient(135deg, #f97316, #ea580c) !important;
+        border-color: #ea580c !important;
+        box-shadow: 0 3px 8px rgba(234, 88, 12, 0.3) !important;
+    }
+</style>
