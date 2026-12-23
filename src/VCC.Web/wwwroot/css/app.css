@@ -1825,3 +1825,40 @@ a.vcc-btn {
     }
 
 }
+
+
+/* === TỐI ƯU BỐ CỤC TRANG VỀ CHÚNG TÔI === */
+.about-content-wrapper img,
+.tiptap-content img,
+main img[src*="/uploads/about/"],
+article img {
+    max-width: 100%;
+    max-height: 360px;
+    width: auto;
+    object-fit: cover;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    display: block;
+    margin: 1.5rem auto;
+    transition: transform 0.25s ease;
+}
+
+.about-content-wrapper img:hover,
+main img[src*="/uploads/about/"]:hover {
+    transform: translateY(-3px);
+}
+
+@media (min-width: 992px) {
+    .about-hero-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 2rem;
+        align-items: center;
+    }
+    .about-hero-grid img {
+        margin: 0;
+        width: 100%;
+        max-height: 340px;
+    }
+}
+/* === END BỐ CỤC === */
