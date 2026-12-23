@@ -4186,3 +4186,23 @@ button.vcc-cart {
         background: #fff !important
     }
 }
+
+/* --- FIX HIỂN THỊ TRỌN VẸN LOGO CHỨNG NHẬN V2 --- */
+img[src*="fda" i],
+img[src*="haccp" i],
+img[src*="iso" i],
+img[src*="halal" i],
+img[alt*="FDA" i],
+img[alt*="HACCP" i],
+img[alt*="ISO" i],
+img[alt*="HALAL" i] , .vcc-footer-grid img, .vcc-footer-grid, .vcc-footer-logo-link img, .vcc-footer-logo-link, .vcc-footer-logo img, .vcc-footer-logo, .vcc-cert-badges img, .vcc-cert-badges {
+    object-fit: contain !important;
+    object-position: center !important;
+    max-height: 140px !important;
+    height: 140px !important;
+    width: auto !important;
+    max-width: 100% !important;
+    padding: 10px !important;
+    margin: 0 auto !important;
+    display: block !important;
+}
