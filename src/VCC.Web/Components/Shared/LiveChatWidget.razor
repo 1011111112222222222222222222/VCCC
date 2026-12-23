@@ -336,7 +336,7 @@
             catch { }
         }
 
-        await Task.Delay(800);
+        // [Optimized] Removed artificial delay
 
         var greeting = Ui.T(
             "Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị đang tìm hiểu dòng nông sản sấy thăng hoa, cấp đông IQF hay cần báo giá sỉ/lẻ ạ?",
@@ -351,5 +351,6 @@
         if (!IsAdminPage) _ = CommApi.SendChatAsync(_sessionId, "Bot", greeting);
     }
 }
+
 
 
