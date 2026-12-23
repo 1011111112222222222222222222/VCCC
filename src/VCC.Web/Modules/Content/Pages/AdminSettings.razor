@@ -116,14 +116,14 @@
             <button type="button" class="admin-cms-tab @(_tab == "certs" ? "active" : "")"
                 style="border:0;cursor:pointer;font:inherit"
                 @onclick='() => _tab = "certs"'>
-            🏅 7. Chứng Nhận Quốc Tế
+            🏅 6. Chứng Nhận Quốc Tế
         </button>
             <button type="button"
                 class="admin-cms-tab @(_tab == "tech_pages" ? "active" : "")"
                 style="border:0;cursor:pointer;font:inherit"
                 @onclick='() => _tab = "tech_pages"'>
 
-            📝 Về Chúng Tôi & Trang Con (Tiptap)
+            📝 7. Về Chúng Tôi & Trang Con (Tiptap)
 
         </button>
 </nav>
@@ -212,6 +212,53 @@
             <VCC.Web.Components.Pages.AdminCertifications />
         </div>
     }
+    else if (_tab == "other" && _loaded)
+    {
+        // Bai cua cac trang say / cap dong da sua o tab Trang Con nen khong lap lai o day
+        var hidden = new System.Text.RegularExpressions.Regex("^(sayThangHoa|sayGion|sayDeo|capDong)(Title|TitleEn|Desc|DescEn|HtmlVi|HtmlEn)$");
+        var rows = _data.Select(p => p.Key)
+            .Where(k => TabOf(k) == "other" && !hidden.IsMatch(k))
+            .Select((k, i) => (Key: k, No: i + 1))
+            .ToList();
+        var shown = rows.Where(r => Label(r.Key).Contains(_otherSearch, StringComparison.OrdinalIgnoreCase)
+                                 || r.Key.Contains(_otherSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        <style>
+            .vcc-other-item { border:1px solid #e2e8f0; border-radius:12px; margin-bottom:10px; background:#fff; }
+            .vcc-other-item[open] { border-color:#fdba74; }
+            .vcc-other-item summary { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; }
+            .vcc-other-no { flex:none; min-width:30px; height:30px; border-radius:8px; background:#fff7ed; color:#c2410c; font-weight:800; display:inline-flex; align-items:center; justify-content:center; }
+            .vcc-other-name { flex:none; max-width:45%; font-weight:700; color:#0f172a; }
+            .vcc-other-preview { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#64748b; font-size:13px; }
+            .vcc-other-body { padding:0 14px 14px; display:grid; gap:8px; }
+            .vcc-other-body input:not([type=checkbox]), .vcc-other-body textarea, .vcc-other-search { width:100%; box-sizing:border-box; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; }
+        </style>
+
+        <div class="vcc-admin-card admin-cms-card">
+            <h2 style="margin-top:0">Mục khác (@rows.Count mục)</h2>
+            <input class="vcc-other-search" placeholder="Tìm theo tên mục..." @bind="_otherSearch" @bind:event="oninput" />
+            <p style="color:#64748b">Bấm vào một mục để sửa. Sửa xong bấm “Lưu tất cả nội dung”.</p>
+
+            @foreach (var row in shown)
+            {
+                var key = row.Key;
+                <details class="vcc-other-item" @key="key">
+                    <summary>
+                        <span class="vcc-other-no">@row.No</span>
+                        <span class="vcc-other-name">@Label(key)</span>
+                        <span class="vcc-other-preview">@(_data[key] is JsonValue ? _data[key]!.ToString() : "(nhóm nội dung)")</span>
+                    </summary>
+                    <div class="vcc-other-body">
+                        @Editor(_data[key], v => _data[key] = v, key)
+                    </div>
+                </details>
+            }
+            @if (shown.Count == 0)
+            {
+                <p>Không có mục nào.</p>
+            }
+        </div>
+    }
     else if (_loaded)
     {
         var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab).ToList();
@@ -257,8 +304,8 @@
         ("kpi", "☆ 3. Chỉ Số KPI (Metrics)"),
         ("about", "▣ 4. Trang Giới Thiệu"),
         ("infra", "☀ 5. Hạ Tầng Chuỗi Lạnh"),
-        ("footer", "◎ 6. Chân Trang (Footer)"),
-        ("other", "… Khác")
+        ("footer", "◎ 4. Chân Trang (Footer)"),
+        ("other", "… 5. Khác")
     };
 
     // Luôn có ô nhập ở tab Liên Hệ, kể cả khi chưa từng lưu
@@ -288,6 +335,7 @@
 
     private JsonObject _data = new();
     private string _tab = "contact";
+    private string _otherSearch = "";
     private string? _error, _ok;
     private bool _busy, _loaded;
 
