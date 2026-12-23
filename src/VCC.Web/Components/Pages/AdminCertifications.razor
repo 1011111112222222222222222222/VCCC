@@ -55,7 +55,7 @@
                 @if (!string.IsNullOrEmpty(editingItem.ImageUrl))
                 {
                     <div style="grid-column: span 2; display: flex; align-items: center; gap: 16px; background: #f8fafc; padding: 12px; border-radius: 8px;">
-                        <img src="@editingItem.ImageUrl" alt="Preview" style="width: 96px; height: 96px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; border-radius: 50%; padding: 8px;" />
+                        <img src="@editingItem.ImageUrl" alt="Preview" style="width: 96px; height: 96px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; border-radius: 50%; padding: 8px;" decoding="async" loading="lazy" />
                         <div>
                             <strong>Xem trước khung hiển thị</strong>
                             <div style="font-size: 13px; color: #64748b;">Ảnh được lưu trực tiếp trong bảng SQL Server <code>dbo.certifications</code></div>
@@ -84,7 +84,7 @@
         @foreach (var item in items)
         {
             <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; text-align: center; opacity: @(item.IsActive ? "1" : "0.55");">
-                <img src="@item.ImageUrl" alt="@item.Code" style="width: 110px; height: 110px; object-fit: contain; margin: 0 auto 12px; display: block; border-radius: 50%;" />
+                <img src="@item.ImageUrl" alt="@item.Code" style="width: 110px; height: 110px; object-fit: contain; margin: 0 auto 12px; display: block; border-radius: 50%;" decoding="async" loading="lazy" />
                 <div style="font-weight: 700; font-size: 16px; margin-bottom: 4px;">@item.Code</div>
                 <div style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Thứ tự: @item.SortOrder | @(item.IsActive ? "Đang bật" : "Đang ẩn")</div>
                 <div style="display: flex; justify-content: center; gap: 8px;">

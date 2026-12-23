@@ -1,4 +1,4 @@
-﻿@page "/admin/products"
+@page "/admin/products"
 @layout AdminLayout
 @using System.Text.Json
 @using System.Text.RegularExpressions
@@ -117,7 +117,7 @@
                                     <img class="vcc-admin-product-thumb"
                                          src="@thumb"
                                          alt="@p.TitleVi"
-                                         loading="lazy" />
+                                         loading="lazy" decoding="async" />
                                 }
                                 else
                                 {
@@ -603,7 +603,7 @@
                         <div class="vcc-pm-detail-gallery">
                             @foreach (var img in v.Images)
                             {
-                                <img src="@img" alt="@v.TitleVi" loading="lazy" />
+                                <img src="@img" alt="@v.TitleVi" loading="lazy" decoding="async" />
                             }
                         </div>
                     }
