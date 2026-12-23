@@ -1693,3 +1693,19 @@ a.vcc-btn {
             transform: none;
         }
 }
+
+/* --- FIX HIỂN THỊ TRỌN VẸN LOGO CHỨNG NHẬN (FDA, HACCP, ISO, HALAL) --- */
+img[src*="fda" i],
+img[src*="haccp" i],
+img[src*="iso" i],
+img[src*="halal" i],
+img[alt*="FDA" i],
+img[alt*="HACCP" i],
+img[alt*="ISO" i],
+img[alt*="HALAL" i] {
+    object-fit: contain !important;
+    width: 100% !important;
+    height: 150px !important;
+    padding: 12px !important;
+    background-color: #ffffff !important;
+}
