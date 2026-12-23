@@ -1,64 +1,77 @@
-# VCC – Vietcold Chain · .NET 8 · Clean Architecture + CQRS
+﻿# vcc_full - Hệ thống Web & Chatbot Tư vấn VCC (Vietcold Chain)
 
-## 5 tầng (layer)
+Dự án nền tảng thương mại điện tử, giới thiệu công nghệ chế biến nông sản (Sấy thăng hoa, Sấy giòn, Sấy dẻo, Cấp đông IQF) và trợ lý ảo **Linh - Tư vấn viên VCC**, xây dựng trên kiến trúc **Blazor / .NET Core (CQRS)**.
 
-```
-src
-├─ VCC.Domain          (1) Domain         – Entity + hành vi nghiệp vụ. Không phụ thuộc gì.
-├─ VCC.Application     (2) Application    – CQRS: Command / Query / Handler + các "port" (interface). Chỉ phụ thuộc Domain.
-├─ VCC.Infrastructure  (3) Infrastructure – EF Core + SQL Server, JWT, BCrypt, AES-GCM, SMTP. Cài đặt các port của Application.
-├─ VCC.Api             (4) Presentation   – ASP.NET Core Web API: controller mỏng, chỉ gọi IDispatcher.
-├─ VCC.Web             (5) UI             – Blazor: chỉ gọi API (HTTP), không biết SQL/Domain.
-└─ VCC.Contracts       (gói DTO dùng chung API ⇄ Blazor, không chứa logic)
-```
+---
 
-Chiều phụ thuộc (mũi tên = "tham chiếu tới"):
+## 1. Hướng dẫn Clone & Chạy dự án trên máy cá nhân (Local)
 
-```
-Web ──► Contracts
-Api ──► Application ──► Domain
- │          │
- │          └──► Contracts
- └──► Infrastructure ──► Application
-```
-Domain/Application **không** biết SQL Server, JWT, SMTP; Infrastructure được "cắm" vào qua DI trong `Program.cs`.
+### Yêu cầu môi trường
+* **.NET SDK** (phiên bản tương ứng trong file `.csproj`, thường là .NET 8.0 trở lên)
+* **Visual Studio 2022** hoặc **VS Code** (kèm C# Dev Kit)
+* **Git**
 
-## CQRS
+### Các bước thực hiện
+1. **Clone mã nguồn về máy:**
+   ```bash
+   git clone https://github.com
+   cd vcc_full
+   ```
 
-| | Command (ghi) | Query (đọc) |
-|---|---|---|
-| Interface | `ICommand<TResult>` / `ICommandHandler` | `IQuery<TResult>` / `IQueryHandler` |
-| Truy cập DB | `IWriteDbContext` → `VccDbContext` (tracking, SaveChanges) | `IReadDbContext` → `VccReadDbContext` (**NoTracking**, chỉ `IQueryable`, SaveChanges bị chặn) |
-| Ví dụ | `PlaceOrderCommand`, `UpdateProductCommand`, `AdminLoginCommand` | `ListOrdersQuery`, `GetProductBySlugQuery`, `GetSiteSettingsQuery` |
+2. **Cấu hình biến môi trường (Không commit file này lên Git):**
+   * Tạo hoặc chỉnh sửa `appsettings.Development.json` trong thư mục API (`src/VCC.Api/`) và Web (`src/VCC.Web/`).
+   * Điền đầy đủ các khóa cấu hình:
+     * `ConnectionStrings:VccDb`: Chuỗi kết nối cơ sở dữ liệu.
+     * `Jwt:Key`: Khóa bí mật xác thực JWT.
+     * `Gemini:ApiKey`: Khóa API cho Chatbot Linh.
+     * `Api:BaseUrl`: Đường dẫn API nội bộ (ví dụ `https://localhost:7xxx/`).
 
-* `IDispatcher` (`Application/Common/Cqrs.cs`) là cửa duy nhất: `await bus.Send(new XxxCommand(...))` / `await bus.Query(new XxxQuery(...))`.
-* Handler tự đăng ký bằng quét assembly (`AddApplication()`), không cần MediatR.
-* Handler gọi chéo module qua dispatcher (vd. `PlaceOrderHandler` → `GetSiteSettingsQuery` để lấy phí ship, → `SendEmailCommand` để gửi mail).
-* Hai DbContext cùng trỏ một database – muốn tách read-DB sau này chỉ cần đổi connection string của `VccReadDbContext`.
+3. **Khôi phục gói thư viện & Chạy dự án:**
+   ```bash
+   dotnet restore
+   dotnet build
+   ```
+   * Chạy đồng thời 2 project: **`VCC.Api`** (Backend) và **`VCC.Web`** (Frontend Blazor).
 
-## 5 module nghiệp vụ (có trong từng tầng)
+---
 
-| Module | Domain | Application | Controller (Api) | Blazor (Web) |
-|---|---|---|---|---|
-| Identity | AdminAccount, User | `Identity/IdentityCommands.cs`, `IdentityQueries.cs` | IdentityControllers | `Modules/Identity` |
-| Catalog | Product | `Catalog/…` | CatalogControllers | `Modules/Catalog` |
-| Sales | Order, OrderItem | `Sales/…` | SalesControllers | `Modules/Sales` |
-| Content | SiteSetting | `Content/…` | ContentControllers | `Modules/Content` |
-| Communication | ContactMessage, EmailLog | `Communication/…` | CommunicationControllers | `Modules/Communication` |
+## 2. Bản đồ đọc code (Cấu trúc kiến trúc CQRS)
 
-## Thêm một use case mới (ví dụ)
-1. `Application/<Module>/…Commands.cs` (hoặc `…Queries.cs`): khai báo `record XxxCommand(...) : ICommand<T>` + `class XxxHandler : ICommandHandler<XxxCommand,T>`.
-2. Thêm action trong controller của module: `bus.Send(new XxxCommand(...))`.
-3. Thêm hàm gọi trong `Web/Modules/<Module>/<Module>Api.cs` + trang Razor nếu cần.
+Dự án được chia tầng rõ ràng để dễ mở rộng và bảo trì:
 
-## Chạy thử
-1. Chạy `vcc_db.sql` (script T-SQL của bạn) trên SQL Server – đặt file vào `database/`.
-2. Sửa `src/VCC.Api/appsettings.json`: `ConnectionStrings:VccDb`, `Jwt:Key`, `Security:EncryptionKey`, `Security:EmailIndexKey`, (tùy chọn) `Bootstrap:*`, `Smtp:*`.
-3. `dotnet run --project src/VCC.Api`  → https://localhost:7100/swagger
-4. `dotnet run --project src/VCC.Web`  → https://localhost:7200
-5. Copy ảnh `/assets/images/...` vào `src/VCC.Web/wwwroot/assets/images/`.
+* **`src/VCC.Domain`**: Chứa các thực thể cốt lõi (Entities như `Product`, `Category`, `Order`...) và quy tắc nghiệp vụ cơ bản.
+* **`src/VCC.Application`**: Chứa logic xử lý theo mô hình **CQRS** (Commands & Queries).
+  * Muốn sửa logic thêm/sửa/xóa sản phẩm hoặc danh mục -> Tìm trong các thư mục `Commands/` và `Queries/`.
+* **`src/VCC.Infrastructure`**: Chứa `DbContext`, cấu hình Entity Framework Core, kết nối Database và các dịch vụ bên ngoài.
+* **`src/VCC.Api`**: Cổng giao tiếp REST API.
+  * `Controllers/`: Nơi tiếp nhận request từ Frontend (bao gồm `ChatController` xử lý AI Chatbot và các API quản trị).
+  * `Program.cs`: Nơi đăng ký Dependency Injection, `IMemoryCache`, CORS, và JWT Authentication.
+* **`src/VCC.Web`**: Giao diện người dùng (Blazor).
+  * `Components/Layout/MainLayout.razor`: Bố cục chính, thanh điều hướng, nút liên hệ nổi và khung chat **Linh - Tư vấn viên VCC**.
+  * `Pages/`: Các trang hiển thị sản phẩm, công nghệ chế biến và trang quản trị (`/admin/...`).
+  * `wwwroot/css/`: Chứa file định dạng giao diện (`vcc.css`).
 
-## Ghi chú
-* `admin_accounts.emailEnc/nameEnc` là AES-256-GCM `v1.{iv}.{tag}.{cipher}`, `emailIndex` là hash 64 hex – cần đúng khóa cũ (xem `Infrastructure/Security/SecurityServices.cs`) hoặc dùng `Bootstrap` để tạo ADMIN mới.
-* Không dùng migration: tên cột camelCase map đúng theo script SQL (`Infrastructure/Persistence/VccModel.cs`).
-* Phân quyền: ADMIN · MANAGER · SALE · CUSTOMER.
+---
+
+## 3. Quy trình Bảo trì (Maintain) & Deploy
+
+### A. Bảo trì Chatbot & Cập nhật bảng giá
+* **Cơ chế Cache (`IMemoryCache`):** Danh sách sản phẩm và bảng giá gửi cho AI được lưu trên RAM trong **30 phút** (`vcc_bot_products`) để tối ưu tốc độ phản hồi. Khi cập nhật giá mới trong trang Admin, dữ liệu sẽ tự động làm mới sau tối đa 30 phút (hoặc ngay lập tức khi restart service trên Render).
+* **Tối ưu AI:** Hệ thống sử dụng model `gemini-2.5-flash` với giới hạn token ngắn gọn để đảm bảo tốc độ phản hồi nhanh nhất.
+
+### B. Quy tắc bảo mật trước khi Push Git
+* **Tuyệt đối không** dán trực tiếp API Key (Google Cloud/Gemini) hoặc mật khẩu Database vào file `appsettings.json` rồi push lên Git (GitHub Push Protection sẽ chặn và khóa key).
+* Luôn cấu hình các khóa bí mật này trong mục **Environment Variables** trên **Render Dashboard** (dùng dấu gạch dưới đôi `__` thay cho dấu hai chấm `:`, ví dụ: `Jwt__Key`, `ConnectionStrings__VccDb`).
+
+### C. Quy trình Deploy lên Render
+1. Kiểm tra biên dịch ở máy local:
+   ```bash
+   dotnet build --configuration Release
+   ```
+2. Đẩy code lên nhánh triển khai (ví dụ `TonyTan1997` hoặc `main`):
+   ```bash
+   git add .
+   git commit -m "chore: update code and documentation"
+   git push origin <ten-nhanh>
+   ```
+3. Render sẽ tự động nhận diện commit mới, build và cập nhật trang web sau vài phút.

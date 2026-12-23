@@ -9,3 +9,6 @@ anh-goc/
 .env
 
 _backup_chatbot_*/
+
+_backup_*/
+appsettings.Development.json
