@@ -1,276 +1,127 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="vcc-tiptap-wrap">
-
-    <div class="vcc-tiptap-toolbar">
-
-        <button type="button" @onclick='() => Exec("bold")' style="@BtnStyle">
-            <b>B</b>
-        </button>
-
-        <button type="button" @onclick='() => Exec("italic")' style="@BtnStyle">
-            <i>I</i>
-        </button>
-
-        <button type="button" @onclick='() => Exec("strike")' style="@BtnStyle">
-            <s>S</s>
-        </button>
-
-        <button type="button" @onclick='() => Exec("h2")' style="@BtnStyle">
-            H2
-        </button>
-
-        <button type="button" @onclick='() => Exec("h3")' style="@BtnStyle">
-            H3
-        </button>
-
-        <button type="button" @onclick='() => Exec("bullet")' style="@BtnStyle">
-            • Danh sách
-        </button>
-
-        <button type="button" @onclick='() => Exec("ordered")' style="@BtnStyle">
-            1. Số thứ tự
-        </button>
-
-        <button type="button" @onclick='() => Exec("quote")' style="@BtnStyle">
-            “ Trích dẫn
-        </button>
-
-        <button type="button" @onclick="PromptImage" style="@BtnStyle">
-            🖼 Chèn ảnh URL
-        </button>
-
-        <button type="button" @onclick="PromptLink" style="@BtnStyle">
-            🔗 Link
-        </button>
-
-        <button type="button" @onclick='() => Exec("undo")' style="@BtnStyle">
-            ↶ Undo
-        </button>
-
-        <button type="button" @onclick='() => Exec("redo")' style="@BtnStyle">
-            ↷ Redo
-        </button>
-
+<div class="vcc-tiptap-word" style="border:1.5px solid #cbd5e1; border-radius:12px; background:#fff; overflow:hidden;">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:10px 12px; background:#f1f5f9; border-bottom:1px solid #cbd5e1;">
+        <button type="button" title="Hoàn tác" @onclick='() => Exec("undo")' style="@BtnStyle">↶</button>
+        <button type="button" title="Làm lại" @onclick='() => Exec("redo")' style="@BtnStyle">↷</button>
+        <span style="@SepStyle"></span>
+        <select @onchange="OnHeadingChange" style="@SelectStyle">
+            <option value="paragraph">Văn bản thường</option>
+            <option value="h1">Tiêu đề 1 (H1)</option>
+            <option value="h2">Tiêu đề 2 (H2)</option>
+            <option value="h3">Tiêu đề 3 (H3)</option>
+            <option value="h4">Tiêu đề 4 (H4)</option>
+        </select>
+        <span style="@SepStyle"></span>
+        <button type="button" title="In đậm" @onclick='() => Exec("bold")' style="@BtnStyle"><b>B</b></button>
+        <button type="button" title="In nghiêng" @onclick='() => Exec("italic")' style="@BtnStyle"><i>I</i></button>
+        <button type="button" title="Gạch chân" @onclick='() => Exec("underline")' style="@BtnStyle"><u>U</u></button>
+        <button type="button" title="Gạch ngang" @onclick='() => Exec("strike")' style="@BtnStyle"><s>S</s></button>
+        <label title="Màu chữ" style="@BtnStyle; display:inline-flex; align-items:center; gap:4px; margin:0;">
+            <span style="font-weight:700; color:#dc2626;">A</span>
+            <input type="color" value="#0f172a" @onchange='e => Exec("color", e.Value?.ToString())' style="width:18px; height:18px; border:none; padding:0; background:none; cursor:pointer;" />
+        </label>
+        <button type="button" title="Tô sáng vàng" @onclick='() => Exec("highlight", "#fef08a")' style="@BtnStyle; background:#fef9c3;">🖍 Tô sáng</button>
+        <button type="button" title="Xóa định dạng" @onclick='() => Exec("clearFormat")' style="@BtnStyle">Tₓ</button>
+        <span style="@SepStyle"></span>
+        <button type="button" title="Căn trái" @onclick='() => Exec("alignLeft")' style="@BtnStyle">⫷ Trái</button>
+        <button type="button" title="Căn giữa" @onclick='() => Exec("alignCenter")' style="@BtnStyle">☰ Giữa</button>
+        <button type="button" title="Căn phải" @onclick='() => Exec("alignRight")' style="@BtnStyle">⫸ Phải</button>
+        <button type="button" title="Căn đều" @onclick='() => Exec("alignJustify")' style="@BtnStyle">≣ Đều</button>
+        <span style="@SepStyle"></span>
+        <button type="button" title="Danh sách" @onclick='() => Exec("bullet")' style="@BtnStyle">• List</button>
+        <button type="button" title="Số thứ tự" @onclick='() => Exec("ordered")' style="@BtnStyle">1. Số</button>
+        <button type="button" title="Trích dẫn" @onclick='() => Exec("quote")' style="@BtnStyle">“ Trích dẫn</button>
+        <button type="button" title="Kẻ ngang" @onclick='() => Exec("hr")' style="@BtnStyle">― Kẻ ngang</button>
+        <span style="@SepStyle"></span>
+        <button type="button" title="Chèn bảng 3x3" @onclick='() => Exec("table")' style="@BtnStyle">⊞ Bảng</button>
+        <button type="button" title="Thêm cột" @onclick='() => Exec("addCol")' style="@BtnStyle">+Cột</button>
+        <button type="button" title="Thêm hàng" @onclick='() => Exec("addRow")' style="@BtnStyle">+Hàng</button>
+        <button type="button" title="Xóa bảng" @onclick='() => Exec("delTable")' style="@BtnStyle; color:#b91c1c;">×Bảng</button>
+        <span style="@SepStyle"></span>
+        <label title="Tải ảnh từ máy tính" style="@BtnStyle; display:inline-flex; align-items:center; gap:4px; margin:0; background:#ecfdf5; border-color:#6ee7b7; color:#065f46; font-weight:600;">
+            📁 Tải ảnh lên
+            <InputFile OnChange="HandleUploadImage" accept="image/*" style="display:none;" />
+        </label>
+        <button type="button" title="Chèn ảnh URL" @onclick="PromptImage" style="@BtnStyle">🖼 Ảnh URL</button>
+        <button type="button" title="Chèn liên kết" @onclick="PromptLink" style="@BtnStyle">🔗 Link</button>
     </div>
-
-    <div id="@_editorId"
-         class="vcc-tiptap-content">
-    </div>
-
-</div>
-
-<style>
-
-    .vcc-tiptap-wrap {
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
-        background: #fff;
-        overflow: hidden;
-        width: 100%;
-    }
-
-    .vcc-tiptap-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        padding: 10px;
-        background: #f8fafc;
-        border-bottom: 1px solid #e2e8f0;
-    }
-
-    .vcc-tiptap-content {
-        min-height: 220px;
-        padding: 16px;
-        outline: none;
-        font-size: 15px;
-        line-height: 1.7;
-        color: #1e293b;
-    }
-
-    .vcc-tiptap-content .ProseMirror {
-        min-height: 200px;
-        outline: none;
-    }
-
-    .vcc-tiptap-content .ProseMirror h2 {
-        font-size: 1.35rem;
-        font-weight: 700;
-        margin: 14px 0 8px;
-    }
-
-    .vcc-tiptap-content .ProseMirror h3 {
-        font-size: 1.15rem;
-        font-weight: 700;
-        margin: 12px 0 6px;
-    }
-
-    .vcc-tiptap-content .ProseMirror p {
-        margin: 0 0 10px;
-    }
-
-    .vcc-tiptap-content .ProseMirror ul,
-    .vcc-tiptap-content .ProseMirror ol {
-        padding-left: 22px;
-        margin-bottom: 10px;
-    }
-
-    .vcc-tiptap-content .ProseMirror img {
-        max-width: 100%;
-        height: auto;
-        border-radius: 10px;
-        margin: 10px 0;
-    }
-
-    .vcc-tiptap-content .ProseMirror blockquote {
-        border-left: 3px solid #ea580c;
-        padding-left: 12px;
-        color: #475569;
-    }
-
-</style>
-
+.vcc-tiptap-word .ProseMirror { min-height: 240px; outline: none; }
+.vcc-tiptap-word .ProseMirror h1 { font-size: 1.75rem; font-weight: 800; margin: 16px 0 10px; }
+.vcc-tiptap-word .ProseMirror h2 { font-size: 1.4rem; font-weight: 700; margin: 14px 0 8px; }
+.vcc-tiptap-word .ProseMirror h3 { font-size: 1.18rem; font-weight: 700; margin: 12px 0 6px; }
+.vcc-tiptap-word .ProseMirror h4 { font-size: 1.05rem; font-weight: 700; margin: 10px 0 6px; }
+.vcc-tiptap-word .ProseMirror p { margin: 0 0 10px; }
+.vcc-tiptap-word .ProseMirror ul, .vcc-tiptap-word .ProseMirror ol { padding-left: 24px; margin-bottom: 10px; }
+.vcc-tiptap-word .ProseMirror img { max-width: 100%; height: auto; border-radius: 10px; margin: 12px 0; display: block; }
+.vcc-tiptap-word .ProseMirror blockquote { border-left: 4px solid #ea580c; padding-left: 14px; color: #475569; margin: 12px 0; font-style: italic; }
+.vcc-tiptap-word .ProseMirror hr { border: 0; border-top: 1.5px solid #cbd5e1; margin: 16px 0; }
+.vcc-tiptap-word .ProseMirror table { border-collapse: collapse; width: 100%; margin: 14px 0; table-layout: fixed; }
+.vcc-tiptap-word .ProseMirror td, .vcc-tiptap-word .ProseMirror th { border: 1px solid #cbd5e1; padding: 8px 10px; vertical-align: top; min-width: 60px; }
+.vcc-tiptap-word .ProseMirror th { background: #f1f5f9; font-weight: 700; text-align: left; }
 @code {
-
-    [Parameter]
-    public string? Value { get; set; }
-
-    [Parameter]
-    public EventCallback<string> ValueChanged { get; set; }
-
-    private readonly string _editorId =
-        $"tiptap-{Guid.NewGuid():N}";
-
-    private DotNetObjectReference<TiptapEditor>? _ref;
-
-    private bool _initialized;
-
-    private string? _lastHtml;
-
-    private const string BtnStyle =
-        "padding:5px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;font-size:13px;color:#1e293b;";
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-
-        if (!firstRender)
-            return;
-
-        _ref = DotNetObjectReference.Create(this);
-
-        _lastHtml = Value ?? "";
-
-        await JS.InvokeVoidAsync(
-            "vccTiptap.init",
-            _editorId,
-            _lastHtml,
-            _ref
-        );
-
-        _initialized = true;
-
-    }
-
-    protected override async Task OnParametersSetAsync()
-    {
-
-        if (!_initialized)
-            return;
-
-        var html = Value ?? "";
-
-        if (html != (_lastHtml ?? ""))
-        {
-
-            _lastHtml = html;
-
-            await JS.InvokeVoidAsync(
-                "vccTiptap.setContent",
-                _editorId,
-                html
-            );
-
-        }
-
-    }
-
-    [JSInvokable]
-    public async Task OnEditorUpdated(string html)
-    {
-
-        _lastHtml = html;
-
-        await ValueChanged.InvokeAsync(html);
-
-    }
-
-    private Task Exec(string action, string? payload = null)
-    {
-
-        return JS.InvokeVoidAsync(
-            "vccTiptap.cmd",
-            _editorId,
-            action,
-            payload
-        ).AsTask();
-
-    }
-
-    private async Task PromptImage()
-    {
-
-        var url = await JS.InvokeAsync<string?>(
-            "prompt",
-            "Nhap URL hinh anh:"
-        );
-
-        if (!string.IsNullOrWhiteSpace(url))
-        {
-
-            await Exec("image", url.Trim());
-
-        }
-
-    }
-
-    private async Task PromptLink()
-    {
-
-        var url = await JS.InvokeAsync<string?>(
-            "prompt",
-            "Nhap URL lien ket. De trong de go link:"
-        );
-
-        if (url == null)
-            return;
-
-        await Exec(
-            "link",
-            string.IsNullOrWhiteSpace(url) ? null : url.Trim()
-        );
-
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-
-        try
-        {
-
-            await JS.InvokeVoidAsync(
-                "vccTiptap.dispose",
-                _editorId
-            );
-
-        }
-        catch
-        {
-            // JS runtime may already be disconnected.
-        }
-
-        _ref?.Dispose();
-
-    }
-
+[Parameter] public string? Value { get; set; }
+[Parameter] public EventCallback ValueChanged { get; set; }
+private readonly string _editorId = $"tiptap-{Guid.NewGuid():N}";
+private DotNetObjectReference? _ref;
+private bool _initialized;
+private string? _lastHtml;
+private const string BtnStyle = "padding:5px 9px; border:1px solid #cbd5e1; background:#ffffff; border-radius:6px; cursor:pointer; font-size:12.5px; color:#1e293b; line-height:1.2;";
+private const string SelectStyle = "padding:5px 8px; border:1px solid #cbd5e1; background:#ffffff; border-radius:6px; cursor:pointer; font-size:12.5px; color:#1e293b; font-weight:600;";
+private const string SepStyle = "display:inline-block; width:1px; height:20px; background:#cbd5e1; margin:0 2px;";
+protected override async Task OnAfterRenderAsync(bool firstRender)
+{
+if (firstRender)
+{
+_ref = DotNetObjectReference.Create(this);
+_lastHtml = Value ?? "";
+await JS.InvokeVoidAsync("vccTiptap.init", _editorId, _lastHtml, _ref);
+_initialized = true;
+}
+}
+protected override async Task OnParametersSetAsync()
+{
+if (_initialized && (Value ?? "") != (_lastHtml ?? ""))
+{
+_lastHtml = Value ?? "";
+await JS.InvokeVoidAsync("vccTiptap.setContent", _editorId, _lastHtml);
+}
+}
+[JSInvokable]
+public async Task OnEditorUpdated(string html)
+{
+_lastHtml = html;
+await ValueChanged.InvokeAsync(html);
+}
+private Task Exec(string action, string? payload = null) =>
+JS.InvokeVoidAsync("vccTiptap.cmd", _editorId, action, payload).AsTask();
+private Task OnHeadingChange(ChangeEventArgs e) =>
+Exec(e.Value?.ToString() ?? "paragraph");
+private async Task HandleUploadImage(InputFileChangeEventArgs e)
+{
+var file = e.File;
+if (file == null) return;
+var resized = await file.RequestImageFileAsync("image/webp", 1000, 1000);
+await using var stream = resized.OpenReadStream(2 * 1024 * 1024);
+using var ms = new MemoryStream();
+await stream.CopyToAsync(ms);
+var base64 = Convert.ToBase64String(ms.ToArray());
+await Exec("image", $"data:image/webp;base64,{base64}");
+}
+private async Task PromptImage()
+{
+var url = await JS.InvokeAsync<string?>("prompt", "Nhập đường dẫn URL hình ảnh:");
+if (!string.IsNullOrWhiteSpace(url)) await Exec("image", url.Trim());
+}
+private async Task PromptLink()
+{
+var url = await JS.InvokeAsync<string?>("prompt", "Nhập đường dẫn liên kết (để trống để gỡ link):");
+await Exec("link", string.IsNullOrWhiteSpace(url) ? null : url.Trim());
+}
+public async ValueTask DisposeAsync()
+{
+try { await JS.InvokeVoidAsync("vccTiptap.dispose", _editorId); } catch { }
+_ref?.Dispose();
+}
 }
