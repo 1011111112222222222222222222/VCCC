@@ -36,11 +36,22 @@
                 @tab.Title
             </button>
         }
+            <button type="button" class="admin-cms-tab @(_tab == "certs" ? "active" : "")"
+                style="border:0;cursor:pointer;font:inherit"
+                @onclick='() => _tab = "certs"'>
+            🏅 7. Chứng Nhận Quốc Tế
+        </button>
     </nav>
 
     <Alert Error="@_error" Success="@_ok" />
 
-    @if (_loaded)
+        @if (_tab == "certs")
+    {
+        <div class="vcc-admin-card admin-cms-card" style="padding: 8px;">
+            <VCC.Web.Components.Pages.AdminCertifications />
+        </div>
+    }
+    else if (_loaded)
     {
         var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab).ToList();
 

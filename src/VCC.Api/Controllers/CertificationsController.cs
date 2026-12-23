@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 
 namespace VCC.Api.Controllers;
@@ -15,10 +15,43 @@ public class CertificationsController : ControllerBase
     }
 
     private string GetConnStr() =>
-        _config.GetConnectionString("DefaultConnection")
+        _config.GetConnectionString("VccDb")
+        ?? _config["ConnectionStrings:VccDb"]
+        ?? Environment.GetEnvironmentVariable("ConnectionStrings__VccDb")
+        ?? _config.GetConnectionString("DefaultConnection")
         ?? _config["ConnectionStrings:DefaultConnection"]
         ?? Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
         ?? "";
+
+    private static async Task EnsureTableAsync(SqlConnection conn)
+    {
+        const string ddl = @"
+IF OBJECT_ID('dbo.certifications', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.certifications (
+        id NVARCHAR(64) NOT NULL PRIMARY KEY,
+        code NVARCHAR(100) NOT NULL,
+        titleVi NVARCHAR(255) NOT NULL,
+        titleEn NVARCHAR(255) NOT NULL,
+        imageUrl NVARCHAR(MAX) NOT NULL,
+        sortOrder INT NOT NULL DEFAULT 0,
+        isActive BIT NOT NULL DEFAULT 1,
+        updatedAt DATETIME2 NOT NULL DEFAULT GETUTCDATE()
+    );
+    INSERT INTO dbo.certifications (id, code, titleVi, titleEn, imageUrl, sortOrder, isActive) VALUES
+    ('cert-fda', 'FDA', N'Chứng nhận FDA', 'FDA certification', '/assets/images/certifications/cert_fda.webp', 1, 1),
+    ('cert-haccp', 'HACCP', N'Chứng nhận HACCP', 'HACCP certification', '/assets/images/certifications/cert_haccp.webp', 2, 1),
+    ('cert-iso', 'ISO 22000', N'Chứng nhận ISO 22000', 'ISO 22000 certification', '/assets/images/certifications/cert_iso_22000.webp', 3, 1),
+    ('cert-halal', 'HALAL', N'Chứng nhận HALAL', 'HALAL certification', '/assets/images/certifications/cert_halal.webp', 4, 1);
+END
+ELSE
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.certifications') AND name = 'imageUrl' AND max_length <> -1)
+        ALTER TABLE dbo.certifications ALTER COLUMN imageUrl NVARCHAR(MAX) NOT NULL;
+END";
+        await using var cmd = new SqlCommand(ddl, conn);
+        await cmd.ExecuteNonQueryAsync();
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] bool includeInactive = false)
@@ -26,6 +59,7 @@ public class CertificationsController : ControllerBase
         var list = new List<CertificationDto>();
         await using var conn = new SqlConnection(GetConnStr());
         await conn.OpenAsync();
+        await EnsureTableAsync(conn);
 
         var sql = includeInactive
             ? "SELECT id, code, titleVi, titleEn, imageUrl, sortOrder, isActive FROM dbo.certifications ORDER BY sortOrder, code"
@@ -58,6 +92,7 @@ public class CertificationsController : ControllerBase
         var id = string.IsNullOrWhiteSpace(dto.Id) ? $"cert-{Guid.NewGuid():N}" : dto.Id;
         await using var conn = new SqlConnection(GetConnStr());
         await conn.OpenAsync();
+        await EnsureTableAsync(conn);
 
         const string sql = @"
 MERGE dbo.certifications AS target
@@ -87,6 +122,7 @@ WHEN NOT MATCHED THEN
     {
         await using var conn = new SqlConnection(GetConnStr());
         await conn.OpenAsync();
+        await EnsureTableAsync(conn);
         await using var cmd = new SqlCommand("DELETE FROM dbo.certifications WHERE id = @Id", conn);
         cmd.Parameters.AddWithValue("@Id", id);
         await cmd.ExecuteNonQueryAsync();
