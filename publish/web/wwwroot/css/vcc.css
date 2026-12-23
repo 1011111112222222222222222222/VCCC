@@ -4219,3 +4219,28 @@ img[src*="halal" i] {
     padding: 12px !important;
     background-color: #ffffff !important;
 }
+
+/* Fix triet de khung boc va 4 logo chung nhan khong bi cat */
+.vcc-cert-section img,
+section:has(h2, h3) img[alt*="FDA" i],
+section:has(h2, h3) img[alt*="HACCP" i],
+section:has(h2, h3) img[alt*="ISO" i],
+section:has(h2, h3) img[alt*="HALAL" i] {
+    object-fit: contain !important;
+    width: 100% !important;
+    height: 150px !important;
+    max-height: none !important;
+    padding: 14px !important;
+    background: #ffffff !important;
+    transform: none !important;
+}
+
+.vcc-cert-section div:has(> img) {
+    height: auto !important;
+    min-height: 160px !important;
+    overflow: visible !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #ffffff !important;
+}
