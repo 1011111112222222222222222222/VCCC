@@ -1,0 +1,47 @@
+@implements IDisposable
+@inject SiteContentState Site
+@inject UiState Ui
+
+@if (!string.IsNullOrWhiteSpace(Html) && Html != "<p></p>")
+{
+    <section class="vcc-rich-content">
+        @((MarkupString)Html)
+    </section>
+}
+
+<style>
+    .vcc-rich-content { max-width: 960px; margin: 32px auto; padding: 0 16px; line-height: 1.7; overflow-x: auto; }
+    .vcc-rich-content img { max-width: 100%; height: auto; border-radius: 10px; }
+    .vcc-rich-content table { border-collapse: collapse; width: 100%; }
+    .vcc-rich-content td, .vcc-rich-content th { border: 1px solid #cbd5e1; padding: 8px 10px; vertical-align: top; }
+    .vcc-rich-content blockquote { border-left: 4px solid #ea580c; padding-left: 14px; font-style: italic; }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public string Key { get; set; } = "";
+
+    private string Html
+    {
+        get
+        {
+            var vi = Site.Text($"{Key}HtmlVi", "");
+            var en = Site.Text($"{Key}HtmlEn", "");
+            return Ui.T(vi, string.IsNullOrWhiteSpace(en) || en == "<p></p>" ? vi : en);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Site.Changed += Refresh;
+        Ui.Changed += Refresh;
+        await Site.EnsureAsync();
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Site.Changed -= Refresh;
+        Ui.Changed -= Refresh;
+    }
+}
