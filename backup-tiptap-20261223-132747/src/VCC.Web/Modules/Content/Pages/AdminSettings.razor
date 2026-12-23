@@ -1,3 +1,4 @@
+﻿@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @page "/admin/settings"
 @layout AdminLayout
 @using System.Globalization
@@ -88,6 +89,30 @@
 </section>
 
 @code {
+
+    private Dictionary<string, string> uploadedAboutImages = new();
+
+    private async Task HandleAboutImageUpload(InputFileChangeEventArgs e, string pageKey)
+    {
+        var file = e.File;
+        if (file == null) return;
+
+        var uploadDir = System.IO.Path.Combine(Env.WebRootPath, "uploads", "about");
+        if (!System.IO.Directory.Exists(uploadDir))
+            System.IO.Directory.CreateDirectory(uploadDir);
+
+        var ext = System.IO.Path.GetExtension(file.Name);
+        var fileName = $"{pageKey}_{DateTime.Now:yyyyMMddHHmmss}{ext}";
+        var filePath = System.IO.Path.Combine(uploadDir, fileName);
+
+        using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+        using var fs = new System.IO.FileStream(filePath, System.IO.FileMode.Create);
+        await stream.CopyToAsync(fs);
+
+        var publicUrl = $"/uploads/about/{fileName}";
+        uploadedAboutImages[pageKey] = publicUrl;
+        StateHasChanged();
+    }
     private static readonly (string Id, string Title)[] Tabs =
     {
         ("contact", "⚙ 1. Liên Hệ & Hotline"),
