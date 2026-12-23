@@ -279,6 +279,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 }
 
 
+
 <style>
     /* Fix CSS thanh tab con 1-7 trang Admin Settings */
     .vcc-subtabs-fixed {
@@ -293,9 +294,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         border-radius: 12px !important;
     }
     .vcc-subtabs-fixed button,
-    .vcc-subtabs-fixed a,
-    .vcc-subtabs-fixed > div,
-    .vcc-subtabs-fixed > span {
+    .vcc-subtabs-fixed a {
         display: inline-flex !important;
         align-items: center !important;
         gap: 6px !important;
@@ -312,17 +311,14 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
     }
     .vcc-subtabs-fixed button:hover,
-    .vcc-subtabs-fixed a:hover,
-    .vcc-subtabs-fixed > div:hover,
-    .vcc-subtabs-fixed > span:hover {
+    .vcc-subtabs-fixed a:hover {
         color: #ea580c !important;
         border-color: #fdba74 !important;
         background: #fff7ed !important;
-        transform: translateY(-1px) !important;
     }
-    .vcc-subtabs-fixed .active,
-    .vcc-subtabs-fixed .selected,
-    .vcc-subtabs-fixed [aria-selected="true"] {
+    .vcc-subtabs-fixed button.active,
+    .vcc-subtabs-fixed a.active,
+    .vcc-subtabs-fixed .selected {
         color: #ffffff !important;
         background: linear-gradient(135deg, #f97316, #ea580c) !important;
         border-color: #ea580c !important;
