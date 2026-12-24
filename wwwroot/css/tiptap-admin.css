@@ -1,4 +1,3 @@
-/* Fix lỗi tràn nút Chọn tệp ở 6 thẻ upload Tab 4 */
 .admin-cms-card input[type="file"] {
     width: 100%;
     max-width: 100%;
@@ -11,7 +10,6 @@
     overflow: hidden;
 }
 
-/* Khung soạn thảo Tiptap phong cách Word */
 .vcc-tiptap-wrapper {
     border: 1px solid #cbd5e1;
     border-radius: 10px;
@@ -33,15 +31,7 @@
     border-bottom: 1px solid #cbd5e1;
 }
 
-.vcc-tiptap-sep {
-    width: 1px;
-    height: 20px;
-    background: #cbd5e1;
-    margin: 0 4px;
-}
-
-.vcc-tiptap-toolbar button,
-.vcc-tiptap-toolbar select {
+.vcc-tiptap-toolbar button {
     height: 30px;
     padding: 0 9px;
     font-size: 12.5px;
@@ -54,11 +44,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s ease;
 }
 
-.vcc-tiptap-toolbar button:hover,
-.vcc-tiptap-toolbar select:hover {
+.vcc-tiptap-toolbar button:hover {
     background: #ea580c;
     color: #ffffff;
     border-color: #ea580c;
@@ -75,8 +63,8 @@
 }
 
 .vcc-tiptap-editor .ProseMirror {
-    min-height: 220px;
-    max-height: 500px;
+    min-height: 200px;
+    max-height: 480px;
     overflow-y: auto;
     padding: 16px 20px;
     outline: none;
@@ -87,11 +75,6 @@
     background: #ffffff;
 }
 
-.vcc-tiptap-editor .ProseMirror:focus {
-    box-shadow: inset 0 0 0 2px rgba(234, 88, 12, 0.25);
-}
-
-/* Định dạng chuẩn SEO cho cả trình soạn thảo và hiển thị ngoài trang chủ/sản phẩm */
 .vcc-tiptap-editor .ProseMirror h1, .vcc-seo-content h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 1rem 0 0.75rem; }
 .vcc-tiptap-editor .ProseMirror h2, .vcc-seo-content h2 { font-size: 1.4rem; font-weight: 700; color: #0f172a; margin: 1.25rem 0 0.6rem; border-left: 4px solid #ea580c; padding-left: 10px; }
 .vcc-tiptap-editor .ProseMirror h3, .vcc-seo-content h3 { font-size: 1.15rem; font-weight: 700; color: #1e293b; margin: 1rem 0 0.5rem; }
@@ -101,7 +84,6 @@
 .vcc-tiptap-editor .ProseMirror blockquote, .vcc-seo-content blockquote { border-left: 3px solid #94a3b8; padding-left: 12px; color: #475569; font-style: italic; margin: 0.85rem 0; }
 .vcc-tiptap-editor .ProseMirror img, .vcc-seo-content img, .vcc-seo-img { max-width: 100%; height: auto; border-radius: 8px; margin: 12px auto; display: block; }
 
-/* Card từng trang con trong mục Về chúng tôi / Sản phẩm */
 .vcc-subpage-editor-card {
     grid-column: 1 / -1;
     border: 1px solid #cbd5e1;
