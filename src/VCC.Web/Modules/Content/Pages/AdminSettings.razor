@@ -1,4 +1,6 @@
 @page "/admin/settings"
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 @layout AdminLayout
 @using System.Globalization
 @using System.Text.Json
@@ -9,107 +11,6 @@
 
 @((RenderFragment)(b => {
     int s = 0;
-
-    b.OpenElement(s++, "style");
-    b.AddContent(s++, @"
-        .admin-cms-tabs {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            align-items: center !important;
-            gap: 6px !important;
-            height: auto !important;
-            min-height: unset !important;
-            max-height: none !important;
-            padding: 10px 12px !important;
-            margin: 0 0 20px 0 !important;
-            background: #f8fafc !important;
-            border: 1px solid #e2e8f0 !important;
-            border-radius: 12px !important;
-            position: relative !important;
-            z-index: 1 !important;
-        }
-        .admin-cms-tab {
-            display: inline-flex !important;
-            align-items: center !important;
-            white-space: nowrap !important;
-            height: auto !important;
-            padding: 7px 11px !important;
-            font-size: 12.5px !important;
-            font-weight: 600 !important;
-            color: #475569 !important;
-            background: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 8px !important;
-            cursor: pointer !important;
-            transition: all 0.2s ease !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-        }
-        .admin-cms-tab:hover {
-            color: #ea580c !important;
-            border-color: #fdba74 !important;
-            background: #fff7ed !important;
-        }
-        .admin-cms-tab.active {
-            color: #ffffff !important;
-            background: linear-gradient(135deg, #f97316, #ea580c) !important;
-            border-color: #ea580c !important;
-            box-shadow: 0 3px 10px rgba(234, 88, 12, 0.28) !important;
-        }
-        .vcc-admin-page-heading {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-        .vcc-admin-page-heading h1 {
-            margin: 0 0 4px 0;
-            font-size: 1.35rem;
-            font-weight: 700;
-            color: #0f172a;
-        }
-        .vcc-admin-page-heading p {
-            margin: 0;
-            font-size: 0.9rem;
-            color: #64748b;
-        }
-        .vcc-admin-page-actions {
-            display: flex;
-            gap: 10px;
-        }
-        .vcc-admin-btn {
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 13px;
-            cursor: pointer;
-            border: 1px solid transparent;
-            transition: all 0.2s ease;
-        }
-        .vcc-admin-btn:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-        }
-        .vcc-admin-btn-secondary {
-            background: #ffffff;
-            color: #334155;
-            border-color: #cbd5e1;
-        }
-        .vcc-admin-btn-secondary:hover:not(:disabled) {
-            background: #f1f5f9;
-        }
-        .vcc-admin-btn-primary {
-            background: linear-gradient(135deg, #f97316, #ea580c);
-            color: #ffffff;
-            box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
-        }
-        .vcc-admin-btn-primary:hover:not(:disabled) {
-            filter: brightness(1.05);
-        }
-    ");
-    b.CloseElement();
-
     b.OpenElement(s++, "section");
     b.AddAttribute(s++, "class", "vcc-admin-page admin-cms-page");
 
@@ -149,6 +50,7 @@
         b.OpenElement(s++, "button");
         b.AddAttribute(s++, "type", "button");
         b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == tId ? "active" : ""));
+        b.AddAttribute(s++, "style", "border:0;cursor:pointer;font:inherit");
         b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _tab = tId));
         b.AddContent(s++, tab.Title);
         b.CloseElement();
@@ -156,6 +58,7 @@
     b.OpenElement(s++, "button");
     b.AddAttribute(s++, "type", "button");
     b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == "certs" ? "active" : ""));
+    b.AddAttribute(s++, "style", "border:0;cursor:pointer;font:inherit");
     b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _tab = "certs"));
     b.AddContent(s++, "7. Chứng Nhận Quốc Tế");
     b.CloseElement();
@@ -183,17 +86,11 @@
     {
         if (_tab == "about")
         {
-            b.OpenComponent<VCC.Web.Modules.Content.Pages.AboutPagesEditor>(s++);
-            b.SetKey(_data);
-            b.AddAttribute(s++, "Data", _data);
-            b.AddAttribute(s++, "OnSave", EventCallback.Factory.Create(this, Save));
-            b.AddAttribute(s++, "Busy", _busy);
-            b.AddAttribute(s++, "Message", _error ?? _ok);
-            b.CloseComponent();
+            RenderAboutSubpageWorkspace(b, ref s);
         }
         else
         {
-        var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_") && !k.EndsWith("HtmlVi") && !k.EndsWith("HtmlEn")).ToList();
+        var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
         b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header");
@@ -202,65 +99,70 @@
 
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
-foreach (var key in keys)
-{
-var k = key;
-b.OpenElement(s++, "div");
-b.AddAttribute(s++, "class", "vcc-admin-field field");
-b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
-RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
-b.CloseElement();
-}
-b.CloseElement();
-b.CloseElement();
-}
-}
-b.CloseElement();
+        foreach (var key in keys)
+        {
+            var k = key;
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "class", "vcc-admin-field field");
+            b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
+            RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
+            b.CloseElement();
+        }
+        b.CloseElement();
+        b.CloseElement();
+        }
+    }
+    b.CloseElement();
 }))
+
 @code {
-private static readonly (string Key, string Label)[] AboutSubPages = {
-("about", "1. Giới Thiệu Chung (/about)"),
-("infrastructure", "2. Hạ Tầng Chuỗi Lạnh (/infrastructure)"),
-("say-thang-hoa", "3. Sấy Thăng Hoa (/say-thang-hoa)"),
-("say-gion", "4. Sấy Giòn (/say-gion)"),
-("say-deo", "5. Sấy Dẻo (/say-deo)"),
-("cap-dong", "6. Cấp Đông IQF (/cap-dong)")
-};
-private static readonly (string Id, string Title)[] Tabs = {
-("contact", "1. Liên Hệ & Hotline"),
-("banner", "2. Banner Trang Chủ"),
-("kpi", "3. Chỉ Số KPI (Metrics)"),
-("about", "4. Trang Giới Thiệu"),
-("infra", "5. Hạ Tầng Chuỗi Lạnh"),
-("footer", "6. Chân Trang (Footer)"),
-("other", "Khác")
-};
-private static readonly string[] ContactKeys = { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" };
-private static readonly Dictionary<string, string> Labels = new() {
-["hotline"] = "Hotline (hiển thị)", ["hotlineCall"] = "Hotline (số gọi)", ["emailContact"] = "Email liên hệ",
-["emailExport"] = "Email xuất khẩu", ["zaloPhone"] = "Số Zalo", ["facebookUrl"] = "Link Facebook",
-["messengerUrl"] = "Link Messenger", ["tiktokUrl"] = "Link TikTok", ["shippingFee"] = "Phí vận chuyển",
-["freeShippingThreshold"] = "Miễn phí vận chuyển từ", ["footerAboutVi"] = "Giới thiệu chân trang (VI)",
-["footerAboutEn"] = "Giới thiệu chân trang (EN)", ["companyAddressVi"] = "Địa chỉ (VI)",
-["companyAddressEn"] = "Địa chỉ (EN)", ["workingHoursVi"] = "Giờ làm việc (VI)",
-["workingHoursEn"] = "Giờ làm việc (EN)", ["googleMapQuery"] = "Google Maps"
-};
-private JsonObject _data = new();
-private string _tab = "contact";
-private string? _error, _ok;
-private bool _busy, _loaded;
-protected override Task OnInitializedAsync() => LoadSettingsAsync();
-private async Task HandleAboutImageUpload(InputFileChangeEventArgs e, string imgKey)
-{
-_error = null;
-var file = e.File;
-if (file == null) return;
-try {
-var resized = await file.RequestImageFileAsync("image/webp", 1200, 900);
-using var stream = resized.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
-using var ms = new System.IO.MemoryStream();
-await stream.CopyToAsync(ms);
-_data[imgKey] = "data:image/webp;base64," + Convert.ToBase64String(ms.ToArray());
+    private static readonly (string Key, string Label)[] AboutSubPages = {
+        ("about", "1. Giới Thiệu Chung (/about)"),
+        ("infrastructure", "2. Hạ Tầng Chuỗi Lạnh (/infrastructure)"),
+        ("say-thang-hoa", "3. Sấy Thăng Hoa (/say-thang-hoa)"),
+        ("say-gion", "4. Sấy Giòn (/say-gion)"),
+        ("say-deo", "5. Sấy Dẻo (/say-deo)"),
+        ("cap-dong", "6. Cấp Đông IQF (/cap-dong)")
+    };
+
+    private static readonly (string Id, string Title)[] Tabs = {
+        ("contact", "1. Liên Hệ & Hotline"),
+        ("banner", "2. Banner Trang Chủ"),
+        ("kpi", "3. Chỉ Số KPI (Metrics)"),
+        ("about", "4. Trang Giới Thiệu"),
+        ("infra", "5. Hạ Tầng Chuỗi Lạnh"),
+        ("footer", "6. Chân Trang (Footer)"),
+        ("other", "Khác")
+    };
+
+    private static readonly string[] ContactKeys = { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" };
+    private static readonly Dictionary<string, string> Labels = new() {
+        ["hotline"] = "Hotline (hiển thị)", ["hotlineCall"] = "Hotline (số gọi)", ["emailContact"] = "Email liên hệ",
+        ["emailExport"] = "Email xuất khẩu", ["zaloPhone"] = "Số Zalo", ["facebookUrl"] = "Link Facebook",
+        ["messengerUrl"] = "Link Messenger", ["tiktokUrl"] = "Link TikTok", ["shippingFee"] = "Phí vận chuyển",
+        ["freeShippingThreshold"] = "Miễn phí vận chuyển từ", ["footerAboutVi"] = "Giới thiệu chân trang (VI)",
+        ["footerAboutEn"] = "Giới thiệu chân trang (EN)", ["companyAddressVi"] = "Địa chỉ (VI)",
+        ["companyAddressEn"] = "Địa chỉ (EN)", ["workingHoursVi"] = "Giờ làm việc (VI)",
+        ["workingHoursEn"] = "Giờ làm việc (EN)", ["googleMapQuery"] = "Google Maps"
+    };
+
+    private JsonObject _data = new();
+    private string _tab = "contact";
+    private string? _error, _ok;
+    private bool _busy, _loaded;
+
+    protected override Task OnInitializedAsync() => LoadSettingsAsync();
+
+    private async Task HandleAboutImageUpload(InputFileChangeEventArgs e, string imgKey)
+    {
+        _error = null;
+        var file = e.File;
+        if (file == null) return;
+        try {
+            var resized = await file.RequestImageFileAsync("image/webp", 1200, 900);
+            using var stream = resized.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            using var ms = new System.IO.MemoryStream();
+            await stream.CopyToAsync(ms);_data[imgKey] = "data:image/webp;base64," + Convert.ToBase64String(ms.ToArray());
 _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nội dung.";
 } catch (Exception ex) { _error = "Lỗi tải ảnh: " + ex.Message; }
 }
@@ -344,15 +246,246 @@ else _error = r.Error;
 } finally { _busy = false; }
 }
 private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
-}
-<script id="vcc-admin-loading-guard">
-    setTimeout(function () {
-        // Nếu sau 4 giây vẫn kẹt màn hình Đang tải thì tự động reload hoặc mở lại kết nối
-        if (document.body && document.body.innerText.includes('Đang tải...')) {
-            console.warn('Admin loading timeout - forcing Blazor reconnect');
-            if (window.Blazor && typeof window.Blazor.reconnect === 'function') {
-                window.Blazor.reconnect();
+
+    private string _activeSubpage = "about";
+    private DotNetObjectReference<AdminSettings>? _tiptapRef;
+
+    private static bool IsAboutRichKey(string key) =>
+        key.StartsWith("aboutStory", StringComparison.OrdinalIgnoreCase) ||
+        key.StartsWith("aboutContent", StringComparison.OrdinalIgnoreCase) ||
+        key.StartsWith("aboutDesc", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_loaded || _tab != "about") return;
+        _tiptapRef ??= DotNetObjectReference.Create(this);
+
+        if (_activeSubpage == "about")
+        {
+            foreach (var p in _data.ToList())
+            {
+                if (IsAboutRichKey(p.Key))
+                    await InitTiptap("tiptap-" + p.Key, p.Value?.ToString() ?? "");
             }
         }
-    }, 4000);
-</script>
+        else
+        {
+            var slug = _activeSubpage;
+            await InitTiptap($"tiptap-sub:{slug}:HtmlVi", GetSubpageHtml(slug, "HtmlVi"));
+            await InitTiptap($"tiptap-sub:{slug}:HtmlEn", GetSubpageHtml(slug, "HtmlEn"));
+        }
+    }
+
+    private async Task InitTiptap(string id, string html)
+    {
+        // JS dạng module có thể tải chậm nên thử lại vài lần
+        for (var i = 0; i < 20; i++)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("initVccTiptap", id, html, _tiptapRef, nameof(OnTiptapChanged));
+                return;
+            }
+            catch (JSException) { await Task.Delay(300); }
+        }
+        Console.WriteLine("Không khởi tạo được Tiptap: " + id);
+    }
+
+    private JsonArray ParseAboutMenuArray()
+    {
+        var node = _data["aboutMenuJson"];
+        if (node is JsonArray arr) return arr;
+        var raw = node?.ToString();
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            try { return JsonNode.Parse(raw) as JsonArray ?? new JsonArray(); } catch { }
+        }
+        return new JsonArray();
+    }
+
+    private static JsonObject? FindSubpage(JsonArray arr, string slug) =>
+        arr.OfType<JsonObject>().FirstOrDefault(item => string.Equals(
+            item["Id"]?.ToString() ?? item["Slug"]?.ToString(), slug, StringComparison.OrdinalIgnoreCase));
+
+    private string GetSubpageHtml(string slug, string field)
+    {
+        var item = FindSubpage(ParseAboutMenuArray(), slug);
+        if (item != null) return item[field]?.ToString() ?? "";
+        return _data[$"subpage_{slug}_{field}"]?.ToString() ?? "";
+    }
+
+    [JSInvokable]
+    public void OnTiptapChanged(string targetKey, string html)
+    {
+        var parts = targetKey.Split(':');
+        if (parts.Length == 3 && parts[0] == "sub")
+        {
+            var arr = ParseAboutMenuArray();
+            var item = FindSubpage(arr, parts[1]);
+            if (item != null)
+            {
+                item[parts[2]] = html;
+                _data["aboutMenuJson"] = arr.ToJsonString();
+            }
+            else _data[$"subpage_{parts[1]}_{parts[2]}"] = html;
+        }
+        else _data[targetKey] = html;
+    }
+
+    private void RenderAboutSubpageWorkspace(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s)
+    {
+        // Thanh chọn trang con
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-card-header");
+        b.OpenElement(s++, "h2");
+        b.AddContent(s++, "Chọn trang cần chỉnh sửa");
+        b.CloseElement();
+        b.CloseElement();
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-subpage-tabs");
+        foreach (var item in AboutSubPages)
+        {
+            var subKey = item.Key;
+            b.OpenElement(s++, "button");
+            b.AddAttribute(s++, "type", "button");
+            b.AddAttribute(s++, "class", "vcc-subpage-btn " + (_activeSubpage == subKey ? "active" : ""));
+            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => { _activeSubpage = subKey; }));
+            b.AddContent(s++, item.Label);
+            b.CloseElement();
+        }
+        b.CloseElement();
+        b.CloseElement();
+
+        // Khu vực chỉnh sửa của trang đang chọn
+        var currentSub = AboutSubPages.First(x => x.Key == _activeSubpage);
+        var imgKey = "aboutImg_" + _activeSubpage;
+        var currentImg = _data[imgKey]?.ToString() ?? "";
+
+        b.OpenElement(s++, "div");
+        b.SetKey("workspace-" + _activeSubpage);
+        b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-card-header");
+        b.OpenElement(s++, "h2");
+        b.AddContent(s++, "Đang chỉnh sửa: " + currentSub.Label);
+        b.CloseElement();
+        b.CloseElement();
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
+
+        // Ảnh đại diện
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-field field");
+        b.AddAttribute(s++, "style", "grid-column:1 / -1");
+        b.OpenElement(s++, "label");
+        b.AddContent(s++, "Ảnh đại diện trang (" + currentSub.Label + ")");
+        b.CloseElement();
+        b.OpenComponent<InputFile>(s++);
+        b.AddAttribute(s++, "accept", "image/*");
+        b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create<InputFileChangeEventArgs>(this,
+            (InputFileChangeEventArgs e) => HandleAboutImageUpload(e, imgKey)));
+        b.CloseComponent();
+        if (!string.IsNullOrEmpty(currentImg))
+        {
+            b.OpenElement(s++, "img");
+            b.AddAttribute(s++, "src", currentImg);
+            b.AddAttribute(s++, "style", "max-height:140px;border-radius:8px;display:block;margin:10px 0 6px");
+            b.CloseElement();
+            b.OpenElement(s++, "button");
+            b.AddAttribute(s++, "type", "button");
+            b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-secondary");
+            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => { _data.Remove(imgKey); }));
+            b.AddContent(s++, "Xóa ảnh");
+            b.CloseElement();
+        }
+        b.CloseElement();
+
+        if (_activeSubpage == "about")
+        {
+            var aboutKeys = _data.Select(p => p.Key)
+                .Where(k => TabOf(k) == "about" && !k.StartsWith("aboutImg_") && k != "aboutMenuJson").ToList();
+            foreach (var k in aboutKeys)
+            {
+                var keyCopy = k;
+                b.OpenElement(s++, "div");
+                b.SetKey("field-" + keyCopy);
+                b.AddAttribute(s++, "class", "vcc-admin-field field");
+                if (IsAboutRichKey(keyCopy)) b.AddAttribute(s++, "style", "grid-column:1 / -1");
+                b.OpenElement(s++, "label");
+                b.AddContent(s++, Label(keyCopy));
+                b.CloseElement();
+                if (IsAboutRichKey(keyCopy)) RenderWordTiptapBox(b, ref s, "tiptap-" + keyCopy);
+                else RenderNode(b, ref s, _data[keyCopy], v => _data[keyCopy] = v, keyCopy);
+                b.CloseElement();
+            }
+        }
+        else
+        {
+            foreach (var (field, title) in new[] { ("HtmlVi", "Nội dung tiếng Việt"), ("HtmlEn", "Nội dung tiếng Anh") })
+            {
+                b.OpenElement(s++, "div");
+                b.SetKey(_activeSubpage + field);
+                b.AddAttribute(s++, "class", "vcc-admin-field field");
+                b.AddAttribute(s++, "style", "grid-column:1 / -1");
+                b.OpenElement(s++, "label");
+                b.AddContent(s++, $"{title} - {currentSub.Label}");
+                b.CloseElement();
+                RenderWordTiptapBox(b, ref s, $"tiptap-sub:{_activeSubpage}:{field}");
+                b.CloseElement();
+            }
+        }
+
+        b.CloseElement();
+        b.CloseElement();
+    }
+
+    private void RenderWordTiptapBox(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s, string editorId)
+    {
+        b.OpenElement(s++, "div");
+        b.SetKey(editorId);
+        b.AddAttribute(s++, "class", "vcc-tiptap-wrapper");
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-tiptap-toolbar");
+
+        var tools = new (string Cmd, string Text, string Title)[]
+        {
+            ("undo","↶","Hoàn tác"), ("redo","↷","Làm lại"),
+            ("paragraph","P","Đoạn văn"), ("h1","H1","Tiêu đề 1"), ("h2","H2","Tiêu đề 2"), ("h3","H3","Tiêu đề 3"),
+            ("bold","B","In đậm"), ("italic","I","In nghiêng"), ("underline","U","Gạch chân"), ("strike","S","Gạch ngang"),
+            ("highlight","🖍️","Tô sáng"),
+            ("alignLeft","⬅","Căn trái"), ("alignCenter","⬌","Căn giữa"), ("alignRight","➡","Căn phải"), ("alignJustify","☰","Căn đều"),
+            ("bulletList","• List","Danh sách"), ("orderedList","1. List","Đánh số"),
+            ("blockquote","❝","Trích dẫn"), ("hr","―","Kẻ ngang"),
+            ("addLink","🔗 Link","Chèn link"), ("addImage","🖼️ Ảnh","Chèn ảnh + ALT"),
+            ("clear","🧹","Xóa định dạng")
+        };
+        foreach (var t in tools)
+        {
+            var cmd = t.Cmd;
+            b.OpenElement(s++, "button");
+            b.AddAttribute(s++, "type", "button");
+            b.AddAttribute(s++, "title", t.Title);
+            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this,
+                async () => await JS.InvokeVoidAsync("execVccTiptapCmd", editorId, cmd, null)));
+            b.AddContent(s++, t.Text);
+            b.CloseElement();
+        }
+
+        b.OpenElement(s++, "input");
+        b.AddAttribute(s++, "type", "color");
+        b.AddAttribute(s++, "class", "vcc-tiptap-color");
+        b.AddAttribute(s++, "title", "Màu chữ");
+        b.AddAttribute(s++, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this,
+            async (ChangeEventArgs e) => await JS.InvokeVoidAsync("execVccTiptapCmd", editorId, "color", e.Value?.ToString())));
+        b.CloseElement();
+        b.CloseElement();
+
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "id", editorId);
+        b.AddAttribute(s++, "class", "vcc-tiptap-editor");
+        b.CloseElement();
+        b.CloseElement();
+    }
+}
