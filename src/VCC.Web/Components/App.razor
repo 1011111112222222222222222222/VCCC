@@ -385,6 +385,8 @@
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script data-vcc="lib" src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script data-vcc="lib" src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script id="vcc-admin-tools-engine">
 (function () {
     if (window.__vccAdminToolsLoaded) return;
@@ -512,69 +514,126 @@
         a.click();
     }
 
-    // ===== 2. IMPORT FILE WORD (.DOCX) =====
+    // ===== 2. IMPORT WORD / EXCEL / PDF =====
     var parsedWordRows = new Array();
     var wordPage = 1;
     var wordPageSize = 50;
 
-    async function handleDocxFile(file) {
-        var msgEl = document.querySelector('.vcc-imp-message');
-        function say(text, color, bg) {
-            if (!msgEl) return;
-            msgEl.style.cssText = 'margin:14px 0;padding:10px 14px;border-radius:8px;font-weight:600;color:' + color + ';background:' + bg + ';';
-            msgEl.textContent = text;
+    function say(text, color, bg) {
+        var el = document.querySelector('.vcc-imp-message');
+        if (!el) return;
+        el.style.cssText = 'margin:14px 0;padding:10px 14px;border-radius:8px;font-weight:600;color:' + (color || '#1d4ed8') + ';background:' + (bg || '#eff6ff') + ';';
+        el.textContent = text;
+    }
+
+    function clean(v) {
+        return String(v == null ? '' : v).normalize('NFC').replace(/\s+/g, ' ').trim();
+    }
+
+    async function readDocx(file) {
+        if (!window.JSZip) throw new Error('Thư viện đọc Word chưa tải xong.');
+        var zip = await JSZip.loadAsync(await file.arrayBuffer());
+        var entry = zip.file('word/document.xml');
+        if (!entry) throw new Error('File Word không hợp lệ.');
+        var xml = new DOMParser().parseFromString(await entry.async('string'), 'application/xml');
+        return Array.from(xml.getElementsByTagNameNS('*', 'tbl')).map(function (tbl) {
+            return Array.from(tbl.getElementsByTagNameNS('*', 'tr')).map(function (tr) {
+                return Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(function (tc) { return clean(tc.textContent); });
+            });
+        });
+    }
+
+    async function readExcel(file) {
+        if (!window.XLSX) throw new Error('Thư viện đọc Excel chưa tải xong.');
+        var wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        return wb.SheetNames.map(function (n) {
+            return XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }).map(function (row) { return row.map(clean); });
+        });
+    }
+
+    // PDF: gom chữ cùng dòng, khoảng trống lớn = sang cột mới
+    async function readPdf(file) {
+        if (!window.pdfjsLib) throw new Error('Thư viện đọc PDF chưa tải xong.');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        var pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+        var rows = new Array();
+        for (var p = 1; p <= pdf.numPages; p++) {
+            var content = await (await pdf.getPage(p)).getTextContent();
+            var lines = new Map();
+            content.items.forEach(function (it) {
+                if (!it.str.trim()) return;
+                var y = Math.round(it.transform[5] / 4);
+                if (!lines.has(y)) lines.set(y, new Array());
+                lines.get(y).push(it);
+            });
+            Array.from(lines.keys()).sort(function (a, b) { return b - a; }).forEach(function (y) {
+                var cells = new Array(), end = null;
+                lines.get(y).sort(function (a, b) { return a.transform[4] - b.transform[4]; }).forEach(function (it) {
+                    var x = it.transform[4];
+                    if (end === null || x - end > 8) cells.push(it.str);
+                    else cells[cells.length - 1] += (x - end > 1 ? ' ' : '') + it.str;
+                    end = x + it.width;
+                });
+                rows.push(cells.map(clean));
+            });
         }
-        say('Đang đọc file Word "' + file.name + '"...', '#1d4ed8', '#eff6ff');
+        return new Array(rows);
+    }
 
-        try {
-            if (!window.JSZip) throw new Error('Thư viện đọc Word chưa tải xong, vui lòng thử lại.');
-            var zip = await JSZip.loadAsync(await file.arrayBuffer());
-            var docXmlFile = zip.file('word/document.xml');
-            if (!docXmlFile) throw new Error('File Word không hợp lệ (thiếu word/document.xml).');
-
-            var xmlDoc = new DOMParser().parseFromString(await docXmlFile.async('string'), 'application/xml');
-            var tables = xmlDoc.getElementsByTagNameNS('*', 'tbl');
-            parsedWordRows = new Array();
-
-            for (var t = 0; t < tables.length; t++) {
-                var trs = tables[t].getElementsByTagNameNS('*', 'tr');
-                for (var r = 1; r < trs.length; r++) {
-                    var tcs = trs[r].getElementsByTagNameNS('*', 'tc');
-                    if (tcs.length < 2) continue;
-                    var cols = new Array();
-                    for (var c = 0; c < tcs.length; c++) {
-                        cols.push((tcs[c].textContent || '').replace(/\s+/g, ' ').trim());
-                    }
-                    // Nếu cột đầu là STT thì dịch sang phải 1 cột
-                    var o = /^\d+$/.test(cols[0]) ? 1 : 0;
-                    var name = cols[o] || '';
-                    if (!name || name.toLowerCase().includes('tên sản phẩm')) continue;
-                    var spec = cols[o + 1] || '';
-                    var col3 = cols[o + 2] || '';
-                    var col4 = cols[o + 3] || '';
-
-                    var imgFile = col4, priceText = col3;
-                    if (isImgFile(col4)) {
-                        priceText = isImgFile(col3) ? '' : col3;
-                    } else if (isImgFile(col3)) {
-                        imgFile = col3;
-                        priceText = '';
-                    }
-                    parsedWordRows.push({
-                        no: parsedWordRows.length + 1,
-                        name: name,
-                        spec: spec,
-                        price: priceText,
-                        file: imgFile,
-                        status: 'Sẵn sàng lưu'
-                    });
+    function toProducts(tables) {
+        var out = new Array();
+        tables.forEach(function (rows) {
+            var map = null;
+            rows.forEach(function (cols) {
+                if (cols.length < 2) return;
+                var low = cols.map(function (c) { return c.toLowerCase(); });
+                var nameCol = low.findIndex(function (c) { return c.includes('tên sản phẩm') || c === 'tên'; });
+                if (nameCol >= 0) {
+                    map = {
+                        name: nameCol,
+                        spec: low.findIndex(function (c) { return c.includes('quy cách'); }),
+                        price: low.findIndex(function (c) { return c.includes('giá'); }),
+                        file: low.findIndex(function (c, i) { return i !== nameCol && (c.includes('ảnh') || c.includes('file')); })
+                    };
+                    return;
                 }
-            }
+                var o = /^\d+$/.test(cols[0]) ? 1 : 0;
+                var img = cols.find(isImgFile) || '';
+                var name, spec, price;
+                if (map) {
+                    name = cols[map.name];
+                    spec = cols[map.spec];
+                    price = cols[map.price];
+                    img = img || cols[map.file];
+                } else {
+                    name = cols[o];
+                    spec = cols[o + 1];
+                    price = cols[o + 2];
+                }
+                if (!name || /^\d+$/.test(name)) return;
+                out.push({
+                    no: out.length + 1, name: name, spec: spec || '',
+                    price: isImgFile(price) ? '' : (price || ''),
+                    file: isImgFile(img) ? img : '', status: 'Sẵn sàng lưu'
+                });
+            });
+        });
+        return out;
+    }
+
+    async function handleImportFile(file) {
+        say('Đang đọc file "' + file.name + '"...');
+        try {
+            var ext = file.name.split('.').pop().toLowerCase();
+            var reader = ext === 'docx' ? readDocx : (ext === 'pdf' ? readPdf : (ext === 'xlsx' || ext === 'xls' ? readExcel : null));
+            if (!reader) throw new Error('Chỉ nhận .docx, .xlsx, .xls, .pdf');
+            parsedWordRows = toProducts(await reader(file));
             wordPage = 1;
-            say('✓ Đã đọc thành công ' + parsedWordRows.length + ' sản phẩm từ file "' + file.name + '"!', '#047857', '#ecfdf5');
             renderWordPreview();
+            if (!parsedWordRows.length) throw new Error('Không tìm thấy sản phẩm nào (PDF scan ảnh sẽ không đọc được).');
+            say('✓ Đã đọc ' + parsedWordRows.length + ' dòng từ "' + file.name + '". Hãy kiểm tra trước khi lưu.', '#047857', '#ecfdf5');
         } catch (err) {
-            say('Lỗi đọc file Word: ' + err.message, '#b91c1c', '#fef2f2');
+            say('Lỗi đọc file: ' + err.message, '#b91c1c', '#fef2f2');
         }
     }
 
@@ -591,7 +650,7 @@
 
         var rowsHtml = parsedWordRows.slice(start, start + wordPageSize).map(function (r, idx) {
             var realIdx = start + idx;
-            var imgSrc = r.file ? ('/assets/images/products/' + encodeURIComponent(r.file)) : '/favicon.ico';
+            var imgSrc = r.file ? ('/assets/images/products/' + encodeURIComponent(r.file) + '?width=96') : '/favicon.ico';
             var hasSpec = r.spec && !r.spec.includes('bổ sung');
             var specBadge = '<span style="padding:3px 8px;border-radius:6px;font-size:12px;' +
                 (hasSpec ? 'background:#eff6ff;color:#1d4ed8;' : 'background:#fef3c7;color:#92400e;') + '">' +
@@ -599,13 +658,15 @@
 
             return '<tr style="border-bottom:1px solid #f1f5f9;">' +
                 td(r.no) +
-                td('<img src="' + imgSrc + '" alt="" onerror="this.onerror=null;this.src=\'/favicon.ico\'" ' +
+                td('<img src="' + imgSrc + '" alt="' + escHtml(r.name) + '" width="56" height="56" loading="lazy" decoding="async" data-try-step="4" onerror="this.onerror=null;this.src=\'/favicon.ico\'" ' +
                    'style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;" />') +
                 td('<b>' + escHtml(r.name) + '</b><br><small style="color:#64748b;">' + escHtml(r.file || 'Chưa gắn file ảnh') + '</small>') +
                 td(specBadge) +
                 td('<input type="text" data-row-price="' + realIdx + '" value="' + escHtml(r.price) + '" placeholder="VD: 65.000 / 35.000" ' +
                    'style="width:155px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;color:#0f172a;background:#fff;" />') +
-                td(escHtml(r.status)) +
+                td('<span style="padding:3px 8px;border-radius:6px;font-size:12px;' +
+                   (r.status.includes('✓') ? 'background:#dcfce7;color:#15803d;' : (r.status.includes('Lỗi') ? 'background:#fef9c3;color:#a16207;' : 'background:#f1f5f9;color:#475569;')) +
+                   '">' + escHtml(r.status) + '</span>') +
                 '</tr>';
         }).join('');
 
@@ -639,44 +700,87 @@
         return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     }
 
+    function apiCall(method, path, body) {
+        return fetch('/admin-api/products/proxy?method=' + method + '&path=' + path, {
+            method: method === 'GET' ? 'GET' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: body ? JSON.stringify(body) : undefined
+        });
+    }
+
     async function saveParsedWordRows() {
         var btn = document.getElementById('vcc-word-js-save');
-        var msgEl = document.querySelector('.vcc-imp-message');
         if (!parsedWordRows.length) return;
-        if (btn) { btn.disabled = true; btn.style.opacity = '0.7'; }
-        var okCount = 0, failCount = 0, batchSize = 10;
+        if (!window.confirm('Thêm sản phẩm mới và bổ sung giá cho sản phẩm chưa có giá?')) return;
+        if (btn) btn.disabled = true;
+        var added = 0, updated = 0, dup = 0, failed = 0, firstError = '';
 
-        for (var i = 0; i < parsedWordRows.length; i += batchSize) {
-            await Promise.all(parsedWordRows.slice(i, i + batchSize).map(async function (r) {
-                var prices = (r.price || '').split('/').map(function (x) { return parseFloat(x.replace(/[^\d]/g, '')) || 0; }).filter(function (x) { return x > 0; });
-                var labels = (r.spec || '').split('/').map(function (x) { return x.trim(); }).filter(function (x) { return x && !x.includes('bổ sung'); });
-                var lower = r.name.toLowerCase();
-                var payload = {
-                    titleVi: r.name,
-                    titleEn: r.name,
-                    slug: r.file ? r.file.replace(/\.[^.]+$/, '') : toSlug(r.name),
-                    category: lower.includes('thăng hoa') ? 'freeze_dried' : (lower.includes('giòn') ? 'crispy_dried' : 'soft_dried'),
-                    images: r.file ? new Array('/assets/images/products/' + r.file) : new Array(),
-                    isActive: true,
-                    isRetail: true,
-                    retailStock: 100,
-                    retailPrice: prices[0] || 0,
-                    retailWeight: labels[0] || ''
-                };
+        try {
+            var listRes = await apiCall('GET', 'api/catalog/products');
+            if (!listRes.ok) throw new Error('Không tải được danh sách sản phẩm (HTTP ' + listRes.status + ')');
+            var data = await listRes.json();
+            var list = Array.isArray(data) ? data : (data.items || data.Items || data.data);
+            if (!Array.isArray(list)) throw new Error('Danh sách sản phẩm trả về sai định dạng');
+
+            var known = new Map();
+            list.forEach(function (p) {
+                if (p.slug) known.set(p.slug.toLowerCase(), p);
+                var title = p.titleVi || p.name || p.title;
+                if (title) known.set(toSlug(clean(title)), p);
+            });
+
+            for (var i = 0; i < parsedWordRows.length; i++) {
+                var r = parsedWordRows[i];
+                say('Đang xử lý ' + (i + 1) + '/' + parsedWordRows.length + '...');
+                var price = parseFloat(String(r.price).split('/')[0].replace(/[^\d]/g, '')) || 0;
+                var slug = r.file ? r.file.replace(/\.[^.]+$/, '') : toSlug(r.name);
+                var old = known.get(toSlug(r.name)) || known.get(slug.toLowerCase());
                 try {
-                    var res = await fetch('/admin-api/products/proxy?method=POST&path=api/catalog/products', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    if (res.ok) { okCount++; r.status = '✓ Đã lưu'; }
-                    else { failCount++; r.status = 'Lỗi HTTP ' + res.status; }
-                } catch (e) { failCount++; r.status = 'Lỗi kết nối'; }
-            }));
-            if (msgEl) msgEl.textContent = 'Đang lưu ' + Math.min(i + batchSize, parsedWordRows.length) + '/' + parsedWordRows.length + ' sản phẩm...';
+                    var res;
+                    if (old) {
+                        if (old.isNew || Number(old.retailPrice || old.price || 0) > 0) { dup++; r.status = 'Trùng'; continue; }
+                        if (!price) { dup++; r.status = 'Trùng, file không có giá'; continue; }
+                        var detail = await apiCall('GET', 'api/catalog/products/' + old.id);
+                        if (!detail.ok) throw new Error('Không đọc được sản phẩm cũ, HTTP ' + detail.status);
+                        var full = await detail.json();
+                        if (Number(full.retailPrice || 0) > 0) { dup++; r.status = 'Trùng'; continue; }
+                        full.retailPrice = price;
+                        res = await apiCall('PUT', 'api/catalog/products/' + old.id, full);
+                    } else {
+                        var lower = r.name.toLowerCase();
+                        res = await apiCall('POST', 'api/catalog/products', {
+                            titleVi: r.name, titleEn: r.name, slug: slug,
+                            category: lower.includes('thăng hoa') ? 'freeze_dried' : (lower.includes('giòn') ? 'crispy_dried' : 'soft_dried'),
+                            images: r.file ? new Array('/assets/images/products/' + r.file) : new Array(),
+                            isActive: true, isRetail: true, retailStock: 100, retailPrice: price,
+                            retailWeight: clean(r.spec.split('/')[0])
+                        });
+                    }
+                    if (res.ok) {
+                        if (old) { updated++; r.status = '✓ Đã cập nhật giá'; old.retailPrice = price; }
+                        else {
+                            added++; r.status = '✓ Đã thêm mới';
+                            known.set(toSlug(r.name), { isNew: true });
+                            known.set(slug.toLowerCase(), { isNew: true });
+                        }
+                    } else {
+                        var msg = (await res.text()).slice(0, 200);
+                        if (res.status === 409) { dup++; r.status = 'Trùng'; }
+                        else { throw new Error('HTTP ' + res.status + ' ' + msg); }
+                    }
+                } catch (e) {
+                    failed++; r.status = 'Lỗi: ' + e.message;
+                    firstError = firstError || e.message;
+                }
+            }
+            renderWordPreview();
+            say('Xong: thêm mới ' + added + ', cập nhật giá ' + updated + ', trùng ' + dup + ', lỗi ' + failed + '.' +
+                (firstError ? ' Lỗi đầu tiên: ' + firstError : ''), failed ? '#b91c1c' : '#047857', failed ? '#fef2f2' : '#ecfdf5');
+        } catch (e) {
+            say('Chưa lưu gì: ' + e.message, '#b91c1c', '#fef2f2');
         }
-        renderWordPreview();
-        if (msgEl) msgEl.textContent = '✓ Hoàn tất import: Đã lưu ' + okCount + ' sản phẩm, lỗi/bỏ qua ' + failCount + '.';
+        btn = document.getElementById('vcc-word-js-save');
+        if (btn) btn.disabled = false;
     }
 
     // ===== 3. SỰ KIỆN =====
@@ -687,6 +791,7 @@
     }
 
     document.addEventListener('click', function (e) {
+        if (e.target && e.target.type === 'file' && e.target.closest('.vcc-imp')) e.target.accept = '.docx,.xlsx,.xls,.pdf';
         if (!e.target || !e.target.closest) return;
         var rvBtn = e.target.closest('.rv-bar button');
         if (e.target.closest('.rv-bar .rv-main')) {
@@ -714,7 +819,7 @@
     document.addEventListener('change', function (e) {
         if (e.target && e.target.type === 'file' && e.target.closest('.vcc-imp')) {
             var file = e.target.files && e.target.files[0];
-            if (file && /\.docx$/i.test(file.name)) handleDocxFile(file);
+            if (file) handleImportFile(file);
         }
     }, true);
 })();

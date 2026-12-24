@@ -68,7 +68,7 @@
                             <td>
                                 @if (r.File != "")
                                 {
-                                    <img src="/assets/images/products/@(Uri.EscapeDataString(r.File))"
+                                    <img src="/assets/images/products/@(Uri.EscapeDataString(r.File))?width=96" data-try-step="4" onerror="this.onerror=null;this.src='/favicon.ico';"
                                          alt="@r.File" width="48" height="48" loading="lazy" decoding="async" />
                                 }
                             </td>
