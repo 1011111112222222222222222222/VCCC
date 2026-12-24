@@ -5,69 +5,66 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<div class="vcc-chat-box @(IsOpen ? "open" : "")">
-    @if (!IsOpen)
-    {
-        <button class="vcc-chat-trigger" type="button" @onclick="OpenChat">
-            💬 <span>@Ui.T("Tư vấn trực tuyến", "Live Support")</span>
-            @if (_hasUnreadBot)
-            {
-                <b class="badge">1</b>
-            }
-        </button>
-    }
-    else
-    {
-        <div class="vcc-chat-window">
-            <div class="vcc-chat-head">
-                <div>
-                    <strong>@Ui.T("Linh - Tư vấn viên VCC", "Linh - VCC Support")</strong>
-                    <small>● @Ui.T("Đang trực tuyến", "Online")</small>
-                </div>
-                <button type="button" class="vcc-chat-close" title="Đóng khung chat" aria-label="Đóng khung chat" @onclick="CloseChat" @onclick:stopPropagation="true">×</button>
+<div id="vcc-chat-root" class="vcc-chat-box open">
+    <button id="vcc-chat-btn" class="vcc-chat-trigger" type="button" style="display:none;"
+            @onclick="OpenChat">
+        💬 <span>@Ui.T("Tư vấn trực tuyến", "Live Support")</span>
+        @if (_hasUnreadBot)
+        {
+            <b class="badge">1</b>
+        }
+    </button>
+
+    <div id="vcc-chat-win" class="vcc-chat-window" style="display:flex; flex-direction:column;">
+        <div class="vcc-chat-head">
+            <div>
+                <strong>@Ui.T("Linh - Tư vấn viên VCC", "Linh - VCC Support")</strong>
+                <small>● @Ui.T("Đang trực tuyến", "Online")</small>
             </div>
-
-            <div class="vcc-chat-body">
-                @foreach (var m in _messages)
-                {
-                    <div class="msg @(m.Sender == "Customer" ? "me" : "bot")">
-                        <div class="bubble">@m.Message</div>
-                    </div>
-                }
-
-                @if (_isTyping)
-                {
-                    <div class="msg bot">
-                        <div class="bubble" style="color:#64748b; font-style:italic;">
-                            @Ui.T("Linh đang soạn tin...", "Linh is typing...")
-                        </div>
-                    </div>
-                }
-
-                @if (_messages.Count == 1 && !_isTyping)
-                {
-                    <div class="quick-replies">
-                        <button type="button" @onclick='() => QuickAsk("Tôi cần báo giá sản phẩm bán lẻ")'>💰 Báo giá bán lẻ</button>
-                        <button type="button" @onclick='() => QuickAsk("Tôi muốn nhập sỉ / OEM xuất khẩu")'>📦 Tư vấn nhập sỉ / OEM</button>
-                        <button type="button" @onclick='() => QuickAsk("Chính sách giao hàng như thế nào?")'>🚚 Chính sách giao hàng</button>
-                    </div>
-                }
-            </div>
-
-            @if (string.IsNullOrEmpty(_phone))
-            {
-                <div class="vcc-chat-phone">
-                    <input @bind="_phoneInput" placeholder="@Ui.T("Nhập SĐT/Zalo để nhận báo giá...", "Phone/Zalo for quick reply...")" />
-                    <button type="button" @onclick="SavePhone">OK</button>
-                </div>
-            }
-
-            <form class="vcc-chat-foot" @onsubmit="SendText">
-                <input @bind="_input" placeholder="@Ui.T("Nhập câu hỏi của bạn...", "Type your message...")" />
-                <button type="submit">➤</button>
-            </form>
+            <button id="vcc-chat-close-btn" type="button" class="vcc-chat-close" title="Đóng khung chat" aria-label="Đóng khung chat"
+                    @onclick="CloseChat" @onclick:stopPropagation="true">×</button>
         </div>
-    }
+
+        <div class="vcc-chat-body">
+            @foreach (var m in _messages)
+            {
+                <div class="msg @(m.Sender == "Customer" ? "me" : "bot")">
+                    <div class="bubble">@m.Message</div>
+                </div>
+            }
+
+            @if (_isTyping)
+            {
+                <div class="msg bot">
+                    <div class="bubble" style="color:#64748b; font-style:italic;">
+                        @Ui.T("Linh đang soạn tin...", "Linh is typing...")
+                    </div>
+                </div>
+            }
+
+            @if (_messages.Count <= 2 && !_isTyping)
+            {
+                <div class="quick-replies">
+                    <button type="button" @onclick='() => QuickAsk("Tôi cần báo giá sản phẩm bán lẻ")'>💰 Báo giá bán lẻ</button>
+                    <button type="button" @onclick='() => QuickAsk("Tôi muốn nhập sỉ / OEM xuất khẩu")'>📦 Tư vấn nhập sỉ / OEM</button>
+                    <button type="button" @onclick='() => QuickAsk("Chính sách giao hàng như thế nào?")'>🚚 Chính sách giao hàng</button>
+                </div>
+            }
+        </div>
+
+        @if (string.IsNullOrEmpty(_phone))
+        {
+            <div class="vcc-chat-phone">
+                <input @bind="_phoneInput" placeholder="@Ui.T("Nhập SĐT/Zalo để nhận báo giá...", "Phone/Zalo for quick reply...")" />
+                <button type="button" @onclick="SavePhone">OK</button>
+            </div>
+        }
+
+        <form class="vcc-chat-foot" @onsubmit="SendText">
+            <input @bind="_input" placeholder="@Ui.T("Nhập câu hỏi của bạn...", "Type your message...")" />
+            <button type="submit">➤</button>
+        </form>
+    </div>
 </div>
 
 <style>
@@ -384,3 +381,21 @@
 
 
 
+
+<script id="vcc-chat-instant-toggle">
+    (function () {
+        document.addEventListener('click', function (e) {
+            if (e.target && e.target.closest('#vcc-chat-close-btn')) {
+                var w = document.getElementById('vcc-chat-win');
+                var b = document.getElementById('vcc-chat-btn');
+                if (w) w.style.display = 'none';
+                if (b) b.style.display = 'flex';
+            } else if (e.target && e.target.closest('#vcc-chat-btn')) {
+                var w = document.getElementById('vcc-chat-win');
+                var b = document.getElementById('vcc-chat-btn');
+                if (w) w.style.display = 'flex';
+                if (b) b.style.display = 'none';
+            }
+        }, true);
+    })();
+</script>
