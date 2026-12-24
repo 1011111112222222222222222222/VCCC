@@ -137,6 +137,164 @@
     setInterval(scanBrokenImages, 1000);
 })();
 </script>
+    <script src="js/vcc-chat.js?v=2"></script>
+<script id="vcc-chatbot-engine">
+(function () {
+    if (window.__vccChatbotEngineLoaded) return;
+    window.__vccChatbotEngineLoaded = true;
+
+    var sessionId = sessionStorage.getItem('vcc_chat_sid');
+    if (!sessionId) {
+        sessionId = 's_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        sessionStorage.setItem('vcc_chat_sid', sessionId);
+    }
+    var savedPhone = '';
+
+    function appendMsg(sender, text) {
+        var body = document.getElementById('vcc-chat-body');
+        if (!body) return null;
+        var row = document.createElement('div');
+        row.className = 'msg ' + (sender === 'me' ? 'me' : 'bot');
+        var bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+        body.appendChild(row);
+        body.scrollTop = body.scrollHeight;
+        return bubble;
+    }
+
+    function getSmartReply(q) {
+        var lower = q.toLowerCase();
+        if (lower.includes('sỉ') || lower.includes('oem') || lower.includes('xuất khẩu') || lower.includes('wholesale')) {
+            return 'Dạ với đơn hàng sỉ / gia công nhãn riêng OEM, Vietcold Chain hỗ trợ MOQ linh hoạt, đầy đủ chứng nhận FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo hoặc gọi Hotline 0963.543.039 để nhận bảng giá sỉ chi tiết nhé!';
+        }
+        if (lower.includes('giao hàng') || lower.includes('ship') || lower.includes('vận chuyển')) {
+            return 'Dạ VCC giao hàng toàn quốc từ 24–48h. Đơn nội thành TP.HCM & Tây Ninh giao nhanh trong ngày, hàng được đóng gói chuẩn chống ẩm giữ trọn độ giòn xốp ạ!';
+        }
+        if (lower.includes('giá') || lower.includes('bán lẻ') || lower.includes('mua')) {
+            return 'Dạ các dòng trái cây & sữa chua sấy thăng hoa đang có giá bán lẻ từ 39.000đ – 79.000đ/gói. Anh/chị có thể bấm "+ Giỏ hàng" ngay trên trang hoặc nhắn tên sản phẩm em báo giá chi tiết ạ!';
+        }
+        if (lower.includes('kho lạnh') || lower.includes('bảo quản')) {
+            return 'Dạ hệ thống kho lạnh công nghiệp 15.000m² của VCC tại Tây Ninh và TP.HCM đạt chuẩn nhiệt độ âm sâu (-40°C đến +15°C). Anh/chị liên hệ Hotline/Zalo 0963.543.039 để khảo sát và nhận báo giá thuê kho nhé!';
+        }
+        return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết và gửi bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
+    }
+
+    async function askBot(text) {
+        text = (text || '').trim();
+        if (!text) return;
+
+        var qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        appendMsg('me', text);
+        var typingBubble = appendMsg('bot', 'Linh đang soạn tin...');
+        if (typingBubble) {
+            typingBubble.style.color = '#64748b';
+            typingBubble.style.fontStyle = 'italic';
+        }
+
+        var reply = '';
+        try {
+            var res = await fetch('/api/analytics/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    SessionId: sessionId,
+                    Sender: 'Customer',
+                    Message: text,
+                    CustomerPhone: savedPhone || null
+                })
+            });
+            if (res.ok) {
+                var data = await res.json();
+                reply = data.botReply || data.BotReply || '';
+            }
+        } catch (e) {}
+
+        if (!reply) {
+            reply = getSmartReply(text);
+        }
+
+        if (typingBubble) {
+            typingBubble.style.color = '#0f172a';
+            typingBubble.style.fontStyle = 'normal';
+            typingBubble.textContent = reply;
+            var body = document.getElementById('vcc-chat-body');
+            if (body) body.scrollTop = body.scrollHeight;
+        }
+    }
+
+    // Dùng Event Delegation trên document để bắt mọi cú click kể cả khi Blazor re-render
+    document.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target) return;
+
+        // 1. Nút đóng X
+        if (target.closest('#vcc-chat-close-btn')) {
+            e.preventDefault();
+            var w = document.getElementById('vcc-chat-win');
+            var b = document.getElementById('vcc-chat-btn');
+            if (w) w.style.display = 'none';
+            if (b) b.style.display = 'flex';
+            return;
+        }
+
+        // 2. Nút mở lại khung chat
+        if (target.closest('#vcc-chat-btn')) {
+            e.preventDefault();
+            var w = document.getElementById('vcc-chat-win');
+            var b = document.getElementById('vcc-chat-btn');
+            if (w) w.style.display = 'flex';
+            if (b) b.style.display = 'none';
+            return;
+        }
+
+        // 3. Các nút gợi ý nhanh
+        var qBtn = target.closest('#vcc-quick-replies button');
+        if (qBtn) {
+            e.preventDefault();
+            askBot(qBtn.getAttribute('data-q') || qBtn.textContent);
+            return;
+        }
+
+        // 4. Nút lưu SĐT/Zalo
+        if (target.closest('#vcc-chat-phone-btn')) {
+            e.preventDefault();
+            var pInp = document.getElementById('vcc-chat-phone-input');
+            if (!pInp || !pInp.value.trim()) return;
+            savedPhone = pInp.value.trim();
+            var pBox = document.getElementById('vcc-chat-phone-box');
+            if (pBox) pBox.style.display = 'none';
+            appendMsg('bot', 'Cảm ơn anh/chị! Chuyên viên kinh doanh VCC sẽ liên hệ qua Zalo/SĐT ' + savedPhone + ' ngay ạ.');
+            fetch('/api/analytics/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    SessionId: sessionId,
+                    Sender: 'Customer',
+                    Message: 'Khách để lại SĐT/Zalo: ' + savedPhone,
+                    CustomerPhone: savedPhone
+                })
+            }).catch(function () {});
+            return;
+        }
+    }, true);
+
+    // 5. Gửi form câu hỏi (Enter hoặc bấm nút gửi ➤)
+    document.addEventListener('submit', function (e) {
+        if (e.target && e.target.id === 'vcc-chat-form') {
+            e.preventDefault();
+            var inp = document.getElementById('vcc-chat-input');
+            if (!inp || !inp.value.trim()) return;
+            var val = inp.value;
+            inp.value = '';
+            askBot(val);
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
 
