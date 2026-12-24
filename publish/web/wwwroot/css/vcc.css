@@ -4629,3 +4629,25 @@ footer, section:nth-of-type(n+3) {
     content-visibility: auto;
     contain-intrinsic-size: 1px 500px;
 }
+
+/* === TỐI ƯU CHATBOT SIÊU MƯỢT 60FPS & PHẢN HỒI TỨC THÌ === */
+.chat-window, .chatbot-container, [class*="chat-box"], [class*="chat-popup"] {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.chat-messages, [class*="chat-body"], [class*="message-list"] {
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Hiệu ứng 3 chấm đang gõ mượt mà không giật lag */
+@keyframes vccTypingPulse {
+    0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+}
+.typing-dot {
+    animation: vccTypingPulse 1.2s infinite ease-in-out both;
+}
