@@ -4611,3 +4611,21 @@ main:has(img[src*="cap-dong"]) div:has(> img:only-child) > img {
         max-height: 400px;
     }
 }
+
+/* === TỐI ƯU TỐC ĐỘ RENDER SIÊU TỐC (GPU & CONTENT-VISIBILITY) === */
+img {
+    content-visibility: auto;
+    decoding: async;
+}
+
+.tech-image-card img,
+.about-image-box img,
+.product-card img {
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+footer, section:nth-of-type(n+3) {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 500px;
+}

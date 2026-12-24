@@ -1,4 +1,6 @@
-﻿using System.Text;
+using Microsoft.AspNetCore.ResponseCompression;
+using System.IO.Compression;
+using System.Text;
 
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -279,6 +281,22 @@ Array.Empty<string>()
 
 // =====================================================
 
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+    {
+        "application/octet-stream",
+        "image/svg+xml",
+        "application/wasm",
+        "text/css",
+        "application/javascript"
+    });
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 var app = builder.Build();
 
 
