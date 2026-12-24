@@ -290,12 +290,14 @@
     {
         IsOpen = true;
         _hasUnreadBot = false;
+        StateHasChanged();
     }
 
     private void CloseChat()
     {
         IsOpen = false;
         _hasUnreadBot = false;
+        StateHasChanged();
     }
 
     private async Task QuickAsk(string text)
