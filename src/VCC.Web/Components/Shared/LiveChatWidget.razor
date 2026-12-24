@@ -1,410 +1,85 @@
-@using VCC.Web.Modules.Communication
-@using static VCC.Web.Modules.Communication.CommunicationApi
-@inject CommunicationApi CommApi
+@implements IDisposable
 @inject UiState Ui
 @inject NavigationManager Nav
-@inject IJSRuntime JS
 
-<div id="vcc-chat-root" class="vcc-chat-box @(IsOpen ? "open" : "")">
-    <button id="vcc-chat-btn" class="vcc-chat-trigger" type="button"
-            style="display:@(IsOpen ? "none" : "flex");"
-            @onclick="OpenChat">
+@if (!IsAdmin)
+{
+<div id="vcc-chat-root" class="vcc-chat-box">
+    <button id="vcc-chat-btn" class="vcc-chat-trigger" type="button" style="display:none;">
         💬 <span>@Ui.T("Tư vấn trực tuyến", "Live Support")</span>
-        @if (_hasUnreadBot)
-        {
-            <b class="badge">1</b>
-        }
     </button>
 
-    <div id="vcc-chat-win" class="vcc-chat-window"
-         style="display:@(IsOpen ? "flex" : "none"); flex-direction:column;">
+    <div id="vcc-chat-win" class="vcc-chat-window" style="display:flex; flex-direction:column;">
         <div class="vcc-chat-head">
             <div>
                 <strong>@Ui.T("Linh - Tư vấn viên VCC", "Linh - VCC Support")</strong>
                 <small>● @Ui.T("Đang trực tuyến", "Online")</small>
             </div>
-            <button id="vcc-chat-close-btn" type="button" class="vcc-chat-close"
-                    title="Đóng khung chat" aria-label="Đóng khung chat"
-                    @onclick="CloseChat" @onclick:stopPropagation="true">×</button>
+            <button id="vcc-chat-close-btn" type="button" class="vcc-chat-close" title="Đóng khung chat" aria-label="Đóng khung chat">×</button>
         </div>
 
         <div id="vcc-chat-body" class="vcc-chat-body">
-            @foreach (var m in _messages)
-            {
-                <div class="msg @(m.Sender == "Customer" ? "me" : "bot")">
-                    <div class="bubble">@m.Message</div>
-                </div>
-            }
-
-            @if (_isTyping)
-            {
-                <div class="msg bot">
-                    <div class="bubble" style="color:#64748b; font-style:italic;">
-                        @Ui.T("Linh đang soạn tin...", "Linh is typing...")
-                    </div>
-                </div>
-            }
-
-            @if (_messages.Count == 1 && !_isTyping)
-            {
-                <div class="quick-replies">
-                    <button type="button" @onclick='() => QuickAsk("Tôi cần báo giá sản phẩm bán lẻ")'>💰 Báo giá bán lẻ</button>
-                    <button type="button" @onclick='() => QuickAsk("Tôi muốn nhập sỉ / OEM xuất khẩu")'>📦 Tư vấn nhập sỉ / OEM</button>
-                    <button type="button" @onclick='() => QuickAsk("Chính sách giao hàng như thế nào?")'>🚚 Chính sách giao hàng</button>
-                </div>
-            }
+            <div class="msg bot">
+                <div class="bubble">Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị cần tư vấn báo giá bán lẻ, nhập sỉ/OEM hay dịch vụ kho lạnh ạ?</div>
+            </div>
+            <div id="vcc-quick-replies" class="quick-replies">
+                <button type="button" data-q="Tôi cần báo giá sản phẩm bán lẻ">💰 Báo giá bán lẻ</button>
+                <button type="button" data-q="Tôi muốn nhập sỉ / OEM xuất khẩu">📦 Tư vấn nhập sỉ / OEM</button>
+                <button type="button" data-q="Chính sách giao hàng như thế nào?">🚚 Chính sách giao hàng</button>
+            </div>
         </div>
 
-        @if (string.IsNullOrEmpty(_phone))
-        {
-            <div class="vcc-chat-phone">
-                <input @bind="_phoneInput" placeholder="@Ui.T("Nhập SĐT/Zalo để nhận báo giá...", "Phone/Zalo for quick reply...")" />
-                <button type="button" @onclick="SavePhone">OK</button>
-            </div>
-        }
+        <div id="vcc-chat-phone-box" class="vcc-chat-phone">
+            <input id="vcc-chat-phone-input" type="tel" placeholder="@Ui.T("Nhập SĐT/Zalo để nhận báo giá...", "Phone/Zalo for quick reply...")" />
+            <button id="vcc-chat-phone-btn" type="button">OK</button>
+        </div>
 
-        <form class="vcc-chat-foot" @onsubmit="SendText">
-            <input @bind="_input" @bind:event="oninput" placeholder="@Ui.T("Nhập câu hỏi của bạn...", "Type your message...")" />
-            <button type="submit" disabled="@_isTyping">➤</button>
+        <form id="vcc-chat-form" class="vcc-chat-foot">
+            <input id="vcc-chat-input" type="text" autocomplete="off" placeholder="@Ui.T("Nhập câu hỏi của bạn...", "Type your message...")" />
+            <button type="submit">➤</button>
         </form>
     </div>
 </div>
-
-<script id="vcc-chat-instant-toggle">
-    (function () {
-        if (window.__vccChatBound) return;
-        window.__vccChatBound = true;
-        document.addEventListener('click', function (e) {
-            if (e.target && e.target.closest('#vcc-chat-close-btn')) {
-                var w = document.getElementById('vcc-chat-win');
-                var b = document.getElementById('vcc-chat-btn');
-                if (w) w.style.display = 'none';
-                if (b) b.style.display = 'flex';
-            } else if (e.target && e.target.closest('#vcc-chat-btn')) {
-                var w = document.getElementById('vcc-chat-win');
-                var b = document.getElementById('vcc-chat-btn');
-                if (w) w.style.display = 'flex';
-                if (b) b.style.display = 'none';
-            }
-        }, true);
-    })();
-</script>
+}
 
 <style>
-    .vcc-chat-box {
-        position: fixed !important;
-        right: 20px !important;
-        bottom: 86px !important;
-        z-index: 99999 !important;
-        pointer-events: auto !important;
-        font-family: system-ui, -apple-system, sans-serif;
-    }
-
-    .vcc-chat-trigger {
-        background: #0f4c81;
-        color: #fff;
-        border: none;
-        border-radius: 99px;
-        padding: 11px 18px;
-        font-weight: 700;
-        cursor: pointer;
-        box-shadow: 0 8px 22px rgba(15, 76, 129, 0.35);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-        .vcc-chat-trigger .badge {
-            background: #ef4444;
-            color: #fff;
-            border-radius: 50%;
-            padding: 1px 6px;
-            font-size: 11px;
-        }
-
-    .vcc-chat-window {
-        width: 340px;
-        max-width: calc(100vw - 32px);
-        background: #fff;
-        border-radius: 16px;
-        box-shadow: 0 16px 40px rgba(2, 6, 23, 0.28);
-        border: 1px solid #e2e8f0;
-        overflow: hidden;
-        animation: vccChatPopIn 0.25s ease-out;
-    }
-
+    .vcc-chat-box { position: fixed; right: 20px; bottom: 86px; z-index: 99999; font-family: system-ui, -apple-system, sans-serif; }
+    .vcc-chat-trigger { background: #0f4c81; color: #fff; border: none; border-radius: 99px; padding: 11px 18px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 22px rgba(15,76,129,.35); display: flex; align-items: center; gap: 8px; }
+    .vcc-chat-window { width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 16px; box-shadow: 0 16px 40px rgba(2,6,23,.28); border: 1px solid #e2e8f0; overflow: hidden; animation: vccChatPopIn .25s ease-out; }
     @@keyframes vccChatPopIn {
-        from { opacity: 0; transform: translateY(14px) scale(0.96); }
+        from { opacity: 0; transform: translateY(14px) scale(.96); }
         to   { opacity: 1; transform: translateY(0) scale(1); }
     }
-
-    .vcc-chat-head {
-        background: linear-gradient(135deg, #0f4c81, #1e3a8a);
-        color: #fff;
-        padding: 12px 14px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-        .vcc-chat-head strong {
-            display: block;
-            font-size: 14px;
-        }
-
-        .vcc-chat-head small {
-            color: #86efac;
-            font-size: 11px;
-        }
-
-    .vcc-chat-close {
-        background: rgba(255, 255, 255, 0.16) !important;
-        color: #fff !important;
-        border: none !important;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        font-size: 18px;
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        position: relative;
-        z-index: 20;
-    }
-
-        .vcc-chat-close:hover {
-            background: rgba(255, 255, 255, 0.3) !important;
-        }
-
-    .vcc-chat-body {
-        height: 270px;
-        overflow-y: auto;
-        padding: 12px;
-        background: #f8fafc;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .msg {
-        display: flex;
-    }
-
-        .msg.me {
-            justify-content: flex-end;
-        }
-
-        .msg.bot {
-            justify-content: flex-start;
-        }
-
-    .bubble {
-        max-width: 84%;
-        padding: 9px 12px;
-        border-radius: 14px;
-        font-size: 13.5px;
-        line-height: 1.45;
-        white-space: pre-line;
-    }
-
-    .msg.bot .bubble {
-        background: #fff;
-        color: #0f172a;
-        border: 1px solid #e2e8f0;
-        border-bottom-left-radius: 4px;
-    }
-
-    .msg.me .bubble {
-        background: #0f4c81;
-        color: #fff;
-        border-bottom-right-radius: 4px;
-    }
-
-    .quick-replies {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 4px;
-    }
-
-        .quick-replies button {
-            background: #fff;
-            border: 1px solid #cbd5e1;
-            color: #0f4c81;
-            border-radius: 99px;
-            padding: 5px 10px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all .15s ease;
-        }
-
-            .quick-replies button:hover {
-                background: #eff6ff;
-                border-color: #0f4c81;
-            }
-
-    .vcc-chat-phone {
-        display: flex;
-        gap: 6px;
-        padding: 8px 10px;
-        background: #fefce8;
-        border-top: 1px solid #fde047;
-    }
-
-        .vcc-chat-phone input {
-            flex: 1;
-            border: 1px solid #eab308;
-            border-radius: 8px;
-            padding: 6px 10px;
-            font-size: 12.5px;
-        }
-
-        .vcc-chat-phone button {
-            background: #eab308;
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            padding: 0 12px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-    .vcc-chat-foot {
-        display: flex;
-        gap: 6px;
-        padding: 10px;
-        background: #fff;
-        border-top: 1px solid #e2e8f0;
-    }
-
-        .vcc-chat-foot input {
-            flex: 1;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 8px 10px;
-            font-size: 13px;
-            outline: none;
-        }
-
-            .vcc-chat-foot input:focus {
-                border-color: #0f4c81;
-            }
-
-        .vcc-chat-foot button {
-            background: #0f4c81;
-            color: #fff;
-            border: none;
-            border-radius: 10px;
-            padding: 0 14px;
-            cursor: pointer;
-            font-size: 14px;
-        }
+    .vcc-chat-head { background: linear-gradient(135deg, #0f4c81, #1e3a8a); color: #fff; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
+    .vcc-chat-head strong { display: block; font-size: 14px; }
+    .vcc-chat-head small { color: #86efac; font-size: 11px; }
+    .vcc-chat-close { background: rgba(255,255,255,.16); color: #fff; border: none; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; }
+    .vcc-chat-close:hover { background: rgba(255,255,255,.3); }
+    .vcc-chat-body { height: 270px; overflow-y: auto; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; gap: 8px; }
+    .vcc-chat-body .msg { display: flex; }
+    .vcc-chat-body .msg.me { justify-content: flex-end; }
+    .vcc-chat-body .msg.bot { justify-content: flex-start; }
+    .vcc-chat-body .bubble { max-width: 84%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
+    .vcc-chat-body .msg.bot .bubble { background: #fff; color: #0f172a; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }
+    .vcc-chat-body .msg.me .bubble { background: #0f4c81; color: #fff; border-bottom-right-radius: 4px; }
+    .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .quick-replies button { background: #fff; border: 1px solid #cbd5e1; color: #0f4c81; border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .quick-replies button:hover { background: #eff6ff; border-color: #0f4c81; }
+    .vcc-chat-phone { display: flex; gap: 6px; padding: 8px 10px; background: #fefce8; border-top: 1px solid #fde047; }
+    .vcc-chat-phone input { flex: 1; min-width: 0; border: 1px solid #eab308; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
+    .vcc-chat-phone button { background: #eab308; color: #fff; border: none; border-radius: 8px; padding: 0 12px; font-weight: 700; cursor: pointer; }
+    .vcc-chat-foot { display: flex; gap: 6px; padding: 10px; background: #fff; border-top: 1px solid #e2e8f0; }
+    .vcc-chat-foot input { flex: 1; min-width: 0; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; font-size: 13px; outline: none; }
+    .vcc-chat-foot button { background: #0f4c81; color: #fff; border: none; border-radius: 10px; padding: 0 14px; cursor: pointer; font-size: 14px; }
 </style>
 
 @code {
-    private bool IsOpen = true;
-    private bool _hasUnreadBot = false;
-    private bool _isTyping = false;
-    private string _sessionId = Guid.NewGuid().ToString("N");
-    private string _input = "";
-    private string _phone = "";
-    private string _phoneInput = "";
-    private List<ChatMsgDto> _messages = new();
+    private bool IsAdmin => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("admin", StringComparison.OrdinalIgnoreCase);
 
-    private bool IsAdminPage => new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
 
-    protected override void OnInitialized()
-    {
-        IsOpen = !IsAdminPage;
-        var greeting = Ui.T(
-            "Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị cần tư vấn báo giá bán lẻ, nhập sỉ/OEM hay dịch vụ kho lạnh ạ?",
-            "Hello! I'm Linh from Vietcold Chain. Are you looking for retail prices, wholesale/OEM quotes, or cold-storage services?");
-_messages.Add(new ChatMsgDto { Sender = "Bot", Message = greeting, CreatedAt = DateTime.UtcNow });
-}
-private void OpenChat()
-{
-IsOpen = true;
-_hasUnreadBot = false;
-StateHasChanged();
-}
-private void CloseChat()
-{
-IsOpen = false;
-_hasUnreadBot = false;
-StateHasChanged();
-}
-private async Task QuickAsk(string text)
-{
-_input = text;
-await SendText();
-}
-private async Task SavePhone()
-{
-if (string.IsNullOrWhiteSpace(_phoneInput)) return;
-_phone = _phoneInput.Trim();
-_messages.Add(new ChatMsgDto { Sender = "Bot", Message = $"Cảm ơn anh/chị! Chuyên viên kinh doanh VCC sẽ liên hệ qua Zalo/SĐT {_phone} ngay ạ." });
-StateHasChanged();
-try { await CommApi.SendChatAsync(_sessionId, "Customer", $"Khách để lại SĐT/Zalo: {_phone}", phone: _phone); } catch { }
-}
-private async Task SendText()
-{
-if (string.IsNullOrWhiteSpace(_input) || _isTyping) return;
-var text = _input.Trim();
-_input = "";
-_messages.Add(new ChatMsgDto { Sender = "Customer", Message = text });
-_isTyping = true;
-StateHasChanged();
-await ScrollToBottom();
-string? reply = null;
-try
-{
-var res = await CommApi.SendChatAsync(_sessionId, "Customer", text, phone: _phone);
-if (res.Ok && !string.IsNullOrWhiteSpace(res.Data?.BotReply))
-{
-reply = res.Data.BotReply;
-}
-}
-catch { }
-// Phản hồi dự phòng thông minh nếu API chưa chạy ở local hoặc bị timeout
-if (string.IsNullOrWhiteSpace(reply))
-{
-reply = BuildFallbackReply(text);
-}
-_isTyping = false;
-_messages.Add(new ChatMsgDto { Sender = "Bot", Message = reply, CreatedAt = DateTime.UtcNow });
-StateHasChanged();
-await ScrollToBottom();
-}
-private static string BuildFallbackReply(string q)
-{
-var lower = q.ToLowerInvariant();
-if (lower.Contains("sỉ") || lower.Contains("oem") || lower.Contains("xuất khẩu") || lower.Contains("wholesale"))
-return "Dạ với đơn hàng sỉ / gia công nhãn riêng OEM, Vietcold Chain hỗ trợ MOQ linh hoạt, đầy đủ chứng nhận FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo hoặc gọi Hotline 0963.543.039 để nhận bảng giá sỉ chi tiết nhé!";
-if (lower.Contains("giao hàng") || lower.Contains("ship") || lower.Contains("vận chuyển"))
-return "Dạ VCC giao hàng toàn quốc từ 24–48h. Đơn nội thành TP.HCM & Tây Ninh giao nhanh trong ngày, hàng được đóng gói chuẩn chống ẩm giữ trọn độ giòn xốp ạ!";
-if (lower.Contains("giá") || lower.Contains("bán lẻ") || lower.Contains("mua"))
-return "Dạ các dòng trái cây & sữa chua sấy thăng hoa đang có giá bán lẻ từ 39.000đ – 79.000đ/gói. Anh/chị có thể bấm '+ Giỏ hàng' ngay trên trang hoặc nhắn tên sản phẩm em báo giá chi tiết ạ!";
-if (lower.Contains("kho lạnh") || lower.Contains("bảo quản"))
-return "Dạ hệ thống kho lạnh công nghiệp 15.000m² của VCC tại Tây Ninh và TP.HCM đạt chuẩn nhiệt độ âm sâu (-40°C đến +15°C). Anh/chị liên hệ Hotline/Zalo 0963.543.039 để khảo sát và nhận báo giá thuê kho nhé!";
-return "Dạ em đã ghi nhận thông tin của anh/chị! Để được tư vấn nhanh nhất về sản phẩm sấy thăng hoa & kho lạnh VCC, anh/chị vui lòng để lại SĐT/Zalo ở ô bên dưới hoặc gọi trực tiếp 0963.543.039 ạ.";
-}
-private async Task ScrollToBottom()
-{
-try
-{
-await JS.InvokeVoidAsync("eval", "var b=document.getElementById('vcc-chat-body'); if(b) b.scrollTop=b.scrollHeight;");
-}
-catch { }
-}
-protected override async Task OnAfterRenderAsync(bool firstRender)
-{
-if (!firstRender) return;
-if (!IsAdminPage && _messages.Count > 0)
-{
-try { _ = CommApi.SendChatAsync(_sessionId, "Bot", _messages[0].Message); } catch { }
-}
-}
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+        => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 }
