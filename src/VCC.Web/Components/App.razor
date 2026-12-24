@@ -384,173 +384,339 @@
     }, true);
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script id="vcc-admin-tools-engine">
 (function () {
-    if (window.__vccAdmin) return;
-    window.__vccAdmin = true;
-    var DEFAULT_STOCK = 100;
-    var report = [], words = [], saving = false;
+    if (window.__vccAdminToolsLoaded) return;
+    window.__vccAdminToolsLoaded = true;
 
-    function esc(s) {
-        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-    function num(v) { return Number(v || 0).toLocaleString('vi-VN'); }
-    function money(v) { return num(Math.round(Number(v || 0))) + ' đ'; }
-    function pick(o, k) { var K = k.charAt(0).toUpperCase() + k.slice(1); return o[k] != null ? o[k] : o[K]; }
-    function sum(a) { return (a || []).reduce(function (x, y) { return x + Number(y || 0); }, 0); }
-    function calc(r) {
-        var d = { name: pick(r, 'productName') || '', price: Number(pick(r, 'price') || 0), cost: Number(pick(r, 'unitCost') || 0),
-                  qty: sum(pick(r, 'quantity')), rev: sum(pick(r, 'revenue')), exp: sum(pick(r, 'expense')), stock: Number(pick(r, 'stock') || 0) };
-        d.cap = d.qty * d.cost;
-        d.profit = d.rev - d.cap - d.exp;
-        return d;
+    function money(v) {
+        return Math.round(Number(v || 0)).toLocaleString('vi-VN') + ' đ';
     }
-    function box(host, id, html) {
-        var el = document.getElementById(id);
-        if (!el) { el = document.createElement('div'); el.id = id; host.appendChild(el); }
-        el.innerHTML = html;
-        return el;
+    function isImgFile(s) {
+        return /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(String(s || '').trim());
     }
-    function table(head, rows) {
-        return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px" border="1" cellpadding="8"><thead><tr>' +
-            head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
-            '</tbody></table></div>';
+    function sum(a) {
+        return (a || new Array()).reduce(function (x, y) { return x + Number(y || 0); }, 0);
+    }
+    function td(v, extra) {
+        return '<td style="padding:10px 12px;' + (extra || '') + '">' + v + '</td>';
+    }
+    function th(v) {
+        return '<th style="padding:11px 12px;">' + v + '</th>';
     }
 
-    // ===== BAO CAO DOANH THU =====
-    async function loadReport() {
-        var rv = document.querySelector('.rv');
-        if (!rv) return;
-        var input = rv.querySelector('input[type="number"]');
-        var year = (input && parseInt(input.value, 10)) || new Date().getFullYear();
-        var msg = function (t) { box(rv, 'vcc-rv-msg', '<p>' + esc(t) + '</p>'); };
-        report = [];
-        box(rv, 'vcc-rv-data', '');
-        msg('Đang tải báo cáo năm ' + year + '...');
+    // ===== 1. BÁO CÁO DOANH THU =====
+    var lastReportRows = new Array();
+
+    async function loadRevenueReport() {
+        var rvRoot = document.querySelector('.rv');
+        if (!rvRoot) return;
+        var yearInput = rvRoot.querySelector('input[type="number"]');
+        var year = (yearInput && parseInt(yearInput.value, 10)) || new Date().getFullYear();
+
+        var msgEl = rvRoot.querySelector('.rv-msg');
+        if (!msgEl) {
+            msgEl = document.createElement('p');
+            msgEl.className = 'rv-msg';
+            msgEl.style.cssText = 'margin:12px 0;font-weight:600;color:#0f4c81;';
+            var bar = rvRoot.querySelector('.rv-bar');
+            if (bar) bar.after(msgEl); else rvRoot.appendChild(msgEl);
+        }
+        msgEl.textContent = 'Đang tải dữ liệu báo cáo năm ' + year + '...';
+
         try {
             var res = await fetch('/admin-api/reports/sales?year=' + year);
-            if (!res.ok) { msg('Không tải được báo cáo (HTTP ' + res.status + ').'); return; }
-            var data = await res.json();
-            report = (Array.isArray(data) ? data : []).map(calc);
-            rv.querySelectorAll('.rv-bar button').forEach(function (b) { b.disabled = false; });
-            var total = function (k) { return report.reduce(function (s, d) { return s + d[k]; }, 0); };
-            msg('Năm ' + year + ': ' + report.length + ' sản phẩm. Doanh thu ' + money(total('rev')) + ', giá vốn ' + money(total('cap')) +
-                ', chi phí ' + money(total('exp')) + ', lợi nhuận ' + money(total('profit')) + ', đã bán ' + num(total('qty')) + '.');
-            box(rv, 'vcc-rv-data', table(['Sản phẩm', 'Giá bán', 'Giá vốn', 'SL bán', 'Doanh thu', 'Vốn', 'Chi phí', 'Lãi', 'Tồn'],
-                report.map(function (d) { return [d.name, money(d.price), money(d.cost), num(d.qty), money(d.rev), money(d.cap), money(d.exp), money(d.profit), num(d.stock)]; })));
-        } catch (e) { msg('Lỗi tải báo cáo: ' + e.message); }
+            if (!res.ok) {
+                msgEl.textContent = 'Không tải được báo cáo (HTTP ' + res.status + '). Vui lòng đăng nhập lại quyền Admin.';
+                return;
+            }
+            var rows = await res.json();
+            lastReportRows = Array.isArray(rows) ? rows : new Array();
+            msgEl.textContent = 'Đã tải xong báo cáo năm ' + year + ' (' + lastReportRows.length + ' sản phẩm).';
+            rvRoot.querySelectorAll('.rv-bar button').forEach(function (b) { b.disabled = false; });
+
+            var oldBox = document.getElementById('vcc-rv-js-render');
+            if (oldBox) oldBox.remove();
+
+            var totalRev = 0, totalCap = 0, totalExp = 0, totalQty = 0, htmlRows = '';
+            lastReportRows.forEach(function (r) {
+                var qty = sum(r.quantity || r.Quantity);
+                var rev = sum(r.revenue || r.Revenue);
+                var exp = sum(r.expense || r.Expense);
+                var unitCost = Number(r.unitCost || r.UnitCost || 0);
+                var cap = qty * unitCost;
+                var profit = rev - cap - exp;
+                totalQty += qty; totalRev += rev; totalCap += cap; totalExp += exp;
+
+                htmlRows += '<tr style="border-bottom:1px solid #f1f5f9;">' +
+                    td(escHtml(r.productName || r.ProductName), 'font-weight:600;') +
+                    td(money(r.price || r.Price)) +
+                    td(money(unitCost)) +
+                    td(qty.toLocaleString('vi-VN')) +
+                    td(money(rev), 'font-weight:700;') +
+                    td(money(cap)) +
+                    td(money(exp)) +
+                    td(money(profit), 'font-weight:700;color:' + (profit < 0 ? '#dc2626' : '#16a34a') + ';') +
+                    td(Number(r.stock || r.Stock || 0).toLocaleString('vi-VN')) +
+                    '</tr>';
+            });
+
+            var totalProfit = totalRev - totalCap - totalExp;
+            function kpi(label, value, color) {
+                return '<div style="background:#fff;padding:14px 16px;border-radius:12px;border:1px solid #e2e8f0;">' +
+                    '<span style="color:#64748b;font-size:12px;display:block;margin-bottom:4px;">' + label + '</span>' +
+                    '<b style="font-size:18px;color:' + (color || '#0f172a') + ';">' + value + '</b></div>';
+            }
+
+            var box = document.createElement('div');
+            box.id = 'vcc-rv-js-render';
+            box.innerHTML =
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:16px 0;">' +
+                    kpi('Doanh thu', money(totalRev)) +
+                    kpi('Giá vốn hàng bán', money(totalCap)) +
+                    kpi('Chi phí', money(totalExp)) +
+                    kpi('Lợi nhuận', money(totalProfit), totalProfit < 0 ? '#dc2626' : '#16a34a') +
+                    kpi('Số lượng đã bán', totalQty.toLocaleString('vi-VN')) +
+                '</div>' +
+                '<div style="background:#fff;color:#0f172a;border-radius:12px;border:1px solid #e2e8f0;overflow-x:auto;">' +
+                    '<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
+                        '<thead style="background:#f8fafc;border-bottom:2px solid #e2e8f0;"><tr>' +
+                            th('Sản phẩm') + th('Giá bán') + th('Giá vốn') + th('SL bán') + th('Doanh thu') +
+                            th('Vốn') + th('Chi phí') + th('Lãi') + th('Tồn') +
+                        '</tr></thead><tbody>' + htmlRows + '</tbody>' +
+                    '</table>' +
+                '</div>';
+            msgEl.after(box);
+        } catch (e) {
+            msgEl.textContent = 'Lỗi tải báo cáo: ' + e.message;
+        }
     }
 
-    function exportCsv() {
-        if (!report.length) return;
-        var q = function (s) { s = String(s); if (/^[=+\-]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-        var lines = ['Sản phẩm,Giá bán,Giá vốn,SL bán,Doanh thu,Chi phí,Tồn kho'].concat(report.map(function (d) {
-            return [q(d.name), d.price, d.cost, d.qty, d.rev, d.exp, d.stock].join(',');
-        }));
+    function exportReportCsv() {
+        if (!lastReportRows.length) return;
+        var lines = new Array('\uFEFFSan pham,Gia ban,Gia von,SL ban,Doanh thu,Chi phi,Ton kho');
+        lastReportRows.forEach(function (r) {
+            lines.push('"' + String(r.productName || r.ProductName || '').replace(/"/g, '""') + '",' +
+                (r.price || r.Price || 0) + ',' + (r.unitCost || r.UnitCost || 0) + ',' +
+                sum(r.quantity || r.Quantity) + ',' + sum(r.revenue || r.Revenue) + ',' +
+                sum(r.expense || r.Expense) + ',' + (r.stock || r.Stock || 0));
+        });
+        var blob = new Blob(new Array(lines.join('\n')), { type: 'text/csv;charset=utf-8;' });
         var a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+        a.href = URL.createObjectURL(blob);
         a.download = 'bao-cao-doanh-thu.csv';
         a.click();
     }
 
-    // ===== IMPORT WORD =====
-    function impMsg(t) {
-        var host = document.querySelector('.vcc-imp');
-        if (host) box(host, 'vcc-imp-status', '<p>' + esc(t) + '</p>');
-    }
+    // ===== 2. IMPORT FILE WORD (.DOCX) =====
+    var parsedWordRows = new Array();
+    var wordPage = 1;
+    var wordPageSize = 50;
 
-    async function readDocx(file) {
-        words = [];
-        var host = document.querySelector('.vcc-imp');
-        box(host, 'vcc-imp-preview', '');
-        impMsg('Đang đọc ' + file.name + '...');
+    async function handleDocxFile(file) {
+        var msgEl = document.querySelector('.vcc-imp-message');
+        function say(text, color, bg) {
+            if (!msgEl) return;
+            msgEl.style.cssText = 'margin:14px 0;padding:10px 14px;border-radius:8px;font-weight:600;color:' + color + ';background:' + bg + ';';
+            msgEl.textContent = text;
+        }
+        say('Đang đọc file Word "' + file.name + '"...', '#1d4ed8', '#eff6ff');
+
         try {
-            if (!window.JSZip) throw new Error('Chưa tải được thư viện JSZip.');
+            if (!window.JSZip) throw new Error('Thư viện đọc Word chưa tải xong, vui lòng thử lại.');
             var zip = await JSZip.loadAsync(await file.arrayBuffer());
-            var entry = zip.file('word/document.xml');
-            if (!entry) throw new Error('File Word không hợp lệ.');
-            var xml = new DOMParser().parseFromString(await entry.async('string'), 'application/xml');
-            Array.from(xml.getElementsByTagNameNS('*', 'tbl')).forEach(function (tbl) {
-                Array.from(tbl.getElementsByTagNameNS('*', 'tr')).slice(1).forEach(function (tr) {
-                    var c = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(function (td) {
-                        return Array.from(td.getElementsByTagNameNS('*', 't')).map(function (t) { return t.textContent; }).join('').trim();
+            var docXmlFile = zip.file('word/document.xml');
+            if (!docXmlFile) throw new Error('File Word không hợp lệ (thiếu word/document.xml).');
+
+            var xmlDoc = new DOMParser().parseFromString(await docXmlFile.async('string'), 'application/xml');
+            var tables = xmlDoc.getElementsByTagNameNS('*', 'tbl');
+            parsedWordRows = new Array();
+
+            for (var t = 0; t < tables.length; t++) {
+                var trs = tables[t].getElementsByTagNameNS('*', 'tr');
+                for (var r = 1; r < trs.length; r++) {
+                    var tcs = trs[r].getElementsByTagNameNS('*', 'tc');
+                    if (tcs.length < 2) continue;
+                    var cols = new Array();
+                    for (var c = 0; c < tcs.length; c++) {
+                        cols.push((tcs[c].textContent || '').replace(/\s+/g, ' ').trim());
+                    }
+                    // Nếu cột đầu là STT thì dịch sang phải 1 cột
+                    var o = /^\d+$/.test(cols[0]) ? 1 : 0;
+                    var name = cols[o] || '';
+                    if (!name || name.toLowerCase().includes('tên sản phẩm')) continue;
+                    var spec = cols[o + 1] || '';
+                    var col3 = cols[o + 2] || '';
+                    var col4 = cols[o + 3] || '';
+
+                    var imgFile = col4, priceText = col3;
+                    if (isImgFile(col4)) {
+                        priceText = isImgFile(col3) ? '' : col3;
+                    } else if (isImgFile(col3)) {
+                        imgFile = col3;
+                        priceText = '';
+                    }
+                    parsedWordRows.push({
+                        no: parsedWordRows.length + 1,
+                        name: name,
+                        spec: spec,
+                        price: priceText,
+                        file: imgFile,
+                        status: 'Sẵn sàng lưu'
                     });
-                    if (c.length < 2 || !c[1] || c[1].toLowerCase().includes('tên sản phẩm')) return;
-                    words.push({ name: c[1], spec: c[2] || '', price: c[3] || '', file: c[4] || '' });
-                });
-            });
-            impMsg('Đọc được ' + words.length + ' sản phẩm.');
-            if (!words.length) return;
-            box(host, 'vcc-imp-preview',
-                table(['STT', 'Tên sản phẩm', 'Quy cách', 'Giá bán', 'File ảnh'], words.map(function (w, i) { return [i + 1, w.name, w.spec, w.price, w.file]; })) +
-                '<p><button type="button" id="vcc-imp-save">Lưu ' + words.length + ' sản phẩm vào hệ thống</button></p>');
-        } catch (e) { impMsg('Lỗi đọc file Word: ' + e.message); }
+                }
+            }
+            wordPage = 1;
+            say('✓ Đã đọc thành công ' + parsedWordRows.length + ' sản phẩm từ file "' + file.name + '"!', '#047857', '#ecfdf5');
+            renderWordPreview();
+        } catch (err) {
+            say('Lỗi đọc file Word: ' + err.message, '#b91c1c', '#fef2f2');
+        }
     }
 
-    function slug(s) {
-        return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    function renderWordPreview() {
+        var old = document.getElementById('vcc-word-js-preview');
+        if (old) old.remove();
+        if (!parsedWordRows.length) return;
+        var host = document.querySelector('.vcc-imp');
+        if (!host) return;
+
+        var totalPages = Math.max(1, Math.ceil(parsedWordRows.length / wordPageSize));
+        if (wordPage > totalPages) wordPage = totalPages;
+        var start = (wordPage - 1) * wordPageSize;
+
+        var rowsHtml = parsedWordRows.slice(start, start + wordPageSize).map(function (r, idx) {
+            var realIdx = start + idx;
+            var imgSrc = r.file ? ('/assets/images/products/' + encodeURIComponent(r.file)) : '/favicon.ico';
+            var hasSpec = r.spec && !r.spec.includes('bổ sung');
+            var specBadge = '<span style="padding:3px 8px;border-radius:6px;font-size:12px;' +
+                (hasSpec ? 'background:#eff6ff;color:#1d4ed8;' : 'background:#fef3c7;color:#92400e;') + '">' +
+                escHtml(r.spec || 'Chưa có quy cách') + '</span>';
+
+            return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+                td(r.no) +
+                td('<img src="' + imgSrc + '" alt="" onerror="this.onerror=null;this.src=\'/favicon.ico\'" ' +
+                   'style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;" />') +
+                td('<b>' + escHtml(r.name) + '</b><br><small style="color:#64748b;">' + escHtml(r.file || 'Chưa gắn file ảnh') + '</small>') +
+                td(specBadge) +
+                td('<input type="text" data-row-price="' + realIdx + '" value="' + escHtml(r.price) + '" placeholder="VD: 65.000 / 35.000" ' +
+                   'style="width:155px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;color:#0f172a;background:#fff;" />') +
+                td(escHtml(r.status)) +
+                '</tr>';
+        }).join('');
+
+        var btnStyle = 'style="padding:6px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;cursor:pointer;"';
+        var pagerHtml = totalPages > 1
+            ? '<div style="display:flex;gap:10px;align-items:center;">' +
+              '<button type="button" id="vcc-word-prev" ' + (wordPage <= 1 ? 'disabled ' : '') + btnStyle + '>← Trước</button>' +
+              '<span>Trang ' + wordPage + ' / ' + totalPages + '</span>' +
+              '<button type="button" id="vcc-word-next" ' + (wordPage >= totalPages ? 'disabled ' : '') + btnStyle + '>Sau →</button></div>'
+            : '';
+
+        var card = document.createElement('div');
+        card.id = 'vcc-word-js-preview';
+        card.style.cssText = 'margin-top:18px;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;padding:18px;';
+        card.innerHTML =
+            '<h3 style="margin:0 0 4px;">Bước 3. Kiểm tra hình ảnh &amp; Lưu (' + parsedWordRows.length + ' sản phẩm)</h3>' +
+            '<p style="margin:0 0 12px;color:#64748b;">Hệ thống đã tự động nhận diện file ảnh và hiển thị xem trước bên dưới.</p>' +
+            '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
+                pagerHtml +
+                '<button type="button" id="vcc-word-js-save" style="padding:9px 18px;border:0;border-radius:8px;background:#047857;color:#fff;font-weight:700;cursor:pointer;">💾 Lưu ' + parsedWordRows.length + ' sản phẩm vào hệ thống</button>' +
+            '</div>' +
+            '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
+                '<thead style="background:#f8fafc;border-bottom:2px solid #e2e8f0;"><tr>' +
+                    th('STT') + th('Hình ảnh') + th('Tên sản phẩm &amp; File ảnh') + th('Quy cách') + th('Giá bán (VNĐ)') + th('Trạng thái') +
+                '</tr></thead><tbody>' + rowsHtml + '</tbody>' +
+            '</table></div>';
+        host.appendChild(card);
     }
 
-    async function save() {
-        if (saving || !words.length) return;
-        if (!confirm('Lưu ' + words.length + ' sản phẩm, hiển thị ngay, tồn kho mặc định ' + DEFAULT_STOCK + '?')) return;
-        saving = true;
-        var list = words.slice(), ok = 0, failed = [];
-        for (var i = 0; i < list.length; i += 10) {
-            await Promise.all(list.slice(i, i + 10).map(async function (w) {
-                var price = parseInt((w.price.split('/')[0] || '').replace(/\D/g, ''), 10) || 0;
-                if (!price) { failed.push(w.name + ' (thiếu giá)'); return; }
-                var lower = w.name.toLowerCase();
-                var body = {
-                    titleVi: w.name, titleEn: w.name,
-                    slug: w.file ? w.file.replace(/\.[^.]+$/, '') : slug(w.name),
+    function toSlug(str) {
+        return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    async function saveParsedWordRows() {
+        var btn = document.getElementById('vcc-word-js-save');
+        var msgEl = document.querySelector('.vcc-imp-message');
+        if (!parsedWordRows.length) return;
+        if (btn) { btn.disabled = true; btn.style.opacity = '0.7'; }
+        var okCount = 0, failCount = 0, batchSize = 10;
+
+        for (var i = 0; i < parsedWordRows.length; i += batchSize) {
+            await Promise.all(parsedWordRows.slice(i, i + batchSize).map(async function (r) {
+                var prices = (r.price || '').split('/').map(function (x) { return parseFloat(x.replace(/[^\d]/g, '')) || 0; }).filter(function (x) { return x > 0; });
+                var labels = (r.spec || '').split('/').map(function (x) { return x.trim(); }).filter(function (x) { return x && !x.includes('bổ sung'); });
+                var lower = r.name.toLowerCase();
+                var payload = {
+                    titleVi: r.name,
+                    titleEn: r.name,
+                    slug: r.file ? r.file.replace(/\.[^.]+$/, '') : toSlug(r.name),
                     category: lower.includes('thăng hoa') ? 'freeze_dried' : (lower.includes('giòn') ? 'crispy_dried' : 'soft_dried'),
-                    images: w.file ? ['/assets/images/products/' + w.file] : [],
-                    isActive: true, isRetail: true, retailStock: DEFAULT_STOCK,
-                    retailPrice: price, retailWeight: (w.spec.split('/')[0] || '').trim()
+                    images: r.file ? new Array('/assets/images/products/' + r.file) : new Array(),
+                    isActive: true,
+                    isRetail: true,
+                    retailStock: 100,
+                    retailPrice: prices[0] || 0,
+                    retailWeight: labels[0] || ''
                 };
                 try {
-                    var res = await fetch('/admin-api/products', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-                    if (res.ok) ok++; else failed.push(w.name + ' (HTTP ' + res.status + ')');
-                } catch (e) { failed.push(w.name + ' (lỗi mạng)'); }
+                    var res = await fetch('/admin-api/products/proxy?method=POST&path=api/catalog/products', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) { okCount++; r.status = '✓ Đã lưu'; }
+                    else { failCount++; r.status = 'Lỗi HTTP ' + res.status; }
+                } catch (e) { failCount++; r.status = 'Lỗi kết nối'; }
             }));
-            impMsg('Đã xử lý ' + Math.min(i + 10, list.length) + '/' + list.length + '...');
+            if (msgEl) msgEl.textContent = 'Đang lưu ' + Math.min(i + batchSize, parsedWordRows.length) + '/' + parsedWordRows.length + ' sản phẩm...';
         }
-        impMsg('Xong: thành công ' + ok + ', lỗi ' + failed.length + '. ' + failed.join('; '));
-        saving = false;
+        renderWordPreview();
+        if (msgEl) msgEl.textContent = '✓ Hoàn tất import: Đã lưu ' + okCount + ' sản phẩm, lỗi/bỏ qua ' + failCount + '.';
     }
 
-    // ===== SU KIEN =====
+    // ===== 3. SỰ KIỆN =====
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadRevenueReport);
+    } else {
+        loadRevenueReport();
+    }
+
     document.addEventListener('click', function (e) {
-        var b = e.target.closest && e.target.closest('button');
-        if (!b) return;
-        var action = null;
-        if (b.id === 'vcc-imp-save') action = save;
-        else if (b.closest('.rv-bar')) {
-            if (b.classList.contains('rv-main')) action = loadReport;
-            else if (b.textContent.includes('CSV')) action = exportCsv;
-            else if (b.textContent.includes('PDF')) action = function () { window.print(); };
+        if (!e.target || !e.target.closest) return;
+        var rvBtn = e.target.closest('.rv-bar button');
+        if (e.target.closest('.rv-bar .rv-main')) {
+            e.preventDefault(); loadRevenueReport();
+        } else if (rvBtn && rvBtn.textContent.includes('CSV')) {
+            e.preventDefault(); exportReportCsv();
+        } else if (rvBtn && rvBtn.textContent.includes('PDF')) {
+            e.preventDefault(); window.print();
+        } else if (e.target.closest('#vcc-word-js-save')) {
+            e.preventDefault(); saveParsedWordRows();
+        } else if (e.target.closest('#vcc-word-prev') && wordPage > 1) {
+            wordPage--; renderWordPreview();
+        } else if (e.target.closest('#vcc-word-next')) {
+            wordPage++; renderWordPreview();
         }
-        if (!action) return;
-        e.preventDefault();
-        e.stopPropagation();
-        action();
+    }, true);
+
+    document.addEventListener('input', function (e) {
+        if (e.target && e.target.hasAttribute('data-row-price')) {
+            var idx = parseInt(e.target.getAttribute('data-row-price'), 10);
+            if (parsedWordRows[idx]) parsedWordRows[idx].price = e.target.value;
+        }
     }, true);
 
     document.addEventListener('change', function (e) {
-        var t = e.target;
-        if (t.type !== 'file' || !t.closest('.vcc-imp') || !t.files[0] || !/\.docx$/i.test(t.files[0].name)) return;
-        e.stopPropagation();
-        readDocx(t.files[0]);
+        if (e.target && e.target.type === 'file' && e.target.closest('.vcc-imp')) {
+            var file = e.target.files && e.target.files[0];
+            if (file && /\.docx$/i.test(file.name)) handleDocxFile(file);
+        }
     }, true);
-
-    // Tu tai bao cao khi vao trang (ke ca khi Blazor chuyen trang)
-    setInterval(function () {
-        var rv = document.querySelector('.rv');
-        if (rv && !rv.dataset.vccLoaded) { rv.dataset.vccLoaded = '1'; loadReport(); }
-    }, 1000);
 })();
 </script>
 </body>
