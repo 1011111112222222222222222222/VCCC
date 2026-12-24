@@ -488,4 +488,17 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         b.CloseElement();
         b.CloseElement();
     }
+
+    private async Task SwitchTabAsync(string nextTab)
+    {
+        if (_tab == nextTab) return;
+        _tab = nextTab;
+        StateHasChanged();
+        await Task.Yield();
+        try
+        {
+            await JS.InvokeVoidAsync("eval", "if (window.initTiptapEditors) window.initTiptapEditors();");
+        }
+        catch { }
+    }
 }
