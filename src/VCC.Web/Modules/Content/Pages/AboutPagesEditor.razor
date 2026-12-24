@@ -28,7 +28,7 @@
     }
     @if (Get(ImageKey) is { Length: > 0 } image)
     {
-        <img class="vcc-preview" src="@image" alt="Ảnh đại diện" />
+        <img loading="lazy" decoding="async" class="vcc-preview" src="@image" alt="Ảnh đại diện" />
         <button type="button" class="vcc-remove" @onclick="() => Data.Remove(ImageKey)">Xóa ảnh</button>
     }
 

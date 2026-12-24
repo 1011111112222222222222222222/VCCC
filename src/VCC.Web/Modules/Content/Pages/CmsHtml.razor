@@ -37,7 +37,7 @@
     <div class="vcc-article @(Image.Length > 0 && Html.Length > 0 ? "two" : "")">
         @if (Image.Length > 0)
         {
-            <figure><img src="@Image" alt="@Alt" decoding="async" /></figure>
+            <figure><img loading="lazy" decoding="async" src="@Image" alt="@Alt" /></figure>
         }
         @if (Html.Length > 0)
         {
