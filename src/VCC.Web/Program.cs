@@ -66,6 +66,10 @@ builder.Services.AddScoped(typeof(SiteContentState));
 builder.Services.AddSingleton(typeof(CatalogState));
 
 var app = builder.Build();
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
