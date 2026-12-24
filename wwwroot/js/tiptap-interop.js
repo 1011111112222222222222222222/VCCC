@@ -1,12 +1,13 @@
-import { Editor } from 'https://esm.sh';
-import StarterKit from 'https://esm.sh';
-import Underline from 'https://esm.sh';
-import TextAlign from 'https://esm.sh';
-import TextStyle from 'https://esm.sh';
-import Color from 'https://esm.sh';
-import Highlight from 'https://esm.sh';
-import Image from 'https://esm.sh';
-import Link from 'https://esm.sh';
+const V = '2.11.5';
+const DEPS = `?deps=@tiptap/core@${V},@tiptap/pm@${V}`;
+const load = (name) => import(`https://esm.sh/@tiptap/${name}@${V}${DEPS}`);
+
+const [core, starter, underline, textAlign, textStyle, color, highlight, image, link] = await Promise.all([
+    import(`https://esm.sh/@tiptap/core@${V}?deps=@tiptap/pm@${V}`),
+    load('starter-kit'), load('extension-underline'), load('extension-text-align'),
+    load('extension-text-style'), load('extension-color'), load('extension-highlight'),
+    load('extension-image'), load('extension-link')
+]);
 
 window.vccTiptapEditors = window.vccTiptapEditors || {};
 
@@ -14,40 +15,36 @@ window.initVccTiptap = (elementId, initialHtml, dotNetHelper, methodName) => {
     const container = document.getElementById(elementId);
     if (!container) return;
 
-    if (window.vccTiptapEditors[elementId]) {
+    const old = window.vccTiptapEditors[elementId];
+    if (old) {
         if (container.querySelector('.ProseMirror')) return;
-        window.vccTiptapEditors[elementId].destroy();
+        old.destroy();
     }
 
     const targetKey = elementId.replace(/^tiptap-/, '');
 
-    const editor = new Editor({
+    window.vccTiptapEditors[elementId] = new core.Editor({
         element: container,
         extensions: [
-            StarterKit.configure({ heading: { levels: [1, 2, 3, 4] } }),
-            Underline,
-            TextStyle,
-            Color,
-            Highlight.configure({ multicolor: true }),
-            TextAlign.configure({ types: ['heading', 'paragraph'] }),
-            Image.configure({ HTMLAttributes: { class: 'vcc-seo-img', loading: 'lazy' } }),
-            Link.configure({ openOnClick: false, HTMLAttributes: { rel: 'noopener noreferrer', target: '_blank' } })
+            starter.default.configure({ heading: { levels: [1, 2, 3, 4] } }),
+            underline.default,
+            textStyle.default,
+            color.default,
+            highlight.default.configure({ multicolor: true }),
+            textAlign.default.configure({ types: ['heading', 'paragraph'] }),
+            image.default.configure({ HTMLAttributes: { class: 'vcc-seo-img', loading: 'lazy' } }),
+            link.default.configure({ openOnClick: false, HTMLAttributes: { rel: 'noopener noreferrer', target: '_blank' } })
         ],
         content: initialHtml || '<p></p>',
         onUpdate: ({ editor }) => {
-            if (dotNetHelper && methodName) {
-                dotNetHelper.invokeMethodAsync(methodName, targetKey, editor.getHTML());
-            }
+            dotNetHelper?.invokeMethodAsync(methodName, targetKey, editor.getHTML());
         }
     });
-
-    window.vccTiptapEditors[elementId] = editor;
 };
 
 window.execVccTiptapCmd = (elementId, cmd, val) => {
     const editor = window.vccTiptapEditors[elementId];
     if (!editor) return;
-
     const chain = editor.chain().focus();
     switch (cmd) {
         case 'undo': chain.undo().run(); break;
@@ -71,17 +68,19 @@ window.execVccTiptapCmd = (elementId, cmd, val) => {
         case 'blockquote': chain.toggleBlockquote().run(); break;
         case 'hr': chain.setHorizontalRule().run(); break;
         case 'clear': chain.unsetAllMarks().clearNodes().run(); break;
-        case 'addLink':
+        case 'addLink': {
             const href = prompt('Nhập đường dẫn liên kết (URL):');
             if (href === '') chain.unsetLink().run();
             else if (href) chain.setLink({ href }).run();
             break;
-        case 'addImage':
+        }
+        case 'addImage': {
             const url = prompt('Nhập URL hình ảnh:');
             if (url) {
-                const alt = prompt('Nhập thẻ ALT mô tả ảnh (chuẩn SEO):') || 'Vietcold Chain (VCC)';
+                const alt = prompt('Nhập thẻ ALT mô tả ảnh:') || 'Vietcold Chain (VCC)';
                 chain.setImage({ src: url, alt }).run();
             }
             break;
+        }
     }
 };
