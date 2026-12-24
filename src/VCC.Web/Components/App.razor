@@ -83,6 +83,22 @@
         })();
     </script>
 <script src="/js/tiptap-interop.js"></script>
+<script>
+// vcc-img-fallback: Tu dong bo query string loi & thay anh du phong neu anh bi vo
+document.addEventListener("error", function (e) {
+    const img = e.target;
+    if (img && img.tagName === "IMG" && !img.dataset.fallbackDone) {
+        img.dataset.fallbackDone = "1";
+        if (img.src.includes("?")) {
+            img.src = img.src.split("?")[0];
+        } else {
+            img.src = "/assets/images/branding/logo_vcc_header.webp";
+            img.style.objectFit = "contain";
+            img.style.padding = "8px";
+        }
+    }
+}, true);
+</script>
 </body>
 </html>
 
