@@ -4439,19 +4439,41 @@ main article:has(img) img {
 }
 /* === END VCC TECH EDITORIAL SEO LAYOUT === */
 
+/* === ĐỒNG BỘ GIAO DIỆN 4 TRANG CÔNG NGHỆ (SẤY THĂNG HOA, SẤY DẺO, SẤY GIÒN, CẤP ĐÔNG) === */
+main:has(img[src*="say-"]),
+main:has(img[src*="cap-dong"]),
+.about-tech-page,
+.tech-page-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 16px;
+}
 
-/* === AUTO-FIX: CÂN ĐỐI CHIỀU CAO HÌNH ẢNH & NỘI DUNG TRANG CÔNG NGHỆ === */
+/* Bố cục 2 cột (Ảnh bên trái - Nội dung bên phải) luôn bằng chiều cao nhau trên tất cả 4 trang */
 .about-tech-grid,
 .tech-detail-grid,
-div:has(> img[src*="say-"]),
-.row:has(img) {
+main:has(img[src*="say-"]) .row,
+main:has(img[src*="cap-dong"]) .row,
+main:has(img[src*="say-"]) .grid,
+main:has(img[src*="cap-dong"]) .grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 32px;
     align-items: stretch !important;
 }
 
-/* Ép khung chứa ảnh bên trái cao bằng đúng cột nội dung bên phải */
+/* Khung hình ảnh bên trái đồng nhất bo góc, đổ bóng và tự giãn cao bằng cột chữ */
 .tech-image-card,
 .about-image-box,
-.card:has(> img) {
+main:has(img[src*="say-"]) .card:has(img),
+main:has(img[src*="cap-dong"]) .card:has(img),
+main:has(img[src*="say-"]) div:has(> img:only-child),
+main:has(img[src*="cap-dong"]) div:has(> img:only-child) {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+    border: 1px solid #f1f5f9;
     display: flex !important;
     flex-direction: column;
     justify-content: center;
@@ -4459,22 +4481,93 @@ div:has(> img[src*="say-"]),
     overflow: hidden;
 }
 
-/* Giúp ảnh lấp đầy khung đều đẹp, không để lại khoảng trắng thừa bên dưới */
+/* Ảnh sản phẩm bên trong lấp đầy khung đều đẹp, không méo hình */
 .tech-image-card img,
 .about-image-box img,
-.card:has(> img) > img {
+main:has(img[src*="say-"]) div:has(> img:only-child) > img,
+main:has(img[src*="cap-dong"]) div:has(> img:only-child) > img {
     width: 100% !important;
     height: 100% !important;
-    object-fit: cover !important; /* Đổi thành 'contain' nếu muốn giữ nguyên viền tô/đĩa không bị cắt */
+    object-fit: cover !important;
     border-radius: 12px;
     display: block;
+    transition: transform 0.35s ease;
 }
 
+.tech-image-card:hover img,
+.about-image-box:hover img {
+    transform: scale(1.02);
+}
+
+/* Đồng bộ định dạng tiêu đề, đoạn văn và thẻ ưu điểm bên phải */
+.tech-content-box,
+.about-tech-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.tech-content-box h1,
+.tech-content-box h2:first-child,
+.about-tech-content h1 {
+    color: #1e293b;
+    font-weight: 700;
+    margin-bottom: 16px;
+    line-height: 1.35;
+}
+
+.tech-content-box p,
+.about-tech-content p {
+    color: #475569;
+    line-height: 1.7;
+    margin-bottom: 14px;
+}
+
+/* Đồng bộ giao diện dropdown menu con của mục "Về chúng tôi" trên thanh điều hướng */
+.nav-item.dropdown .dropdown-menu,
+.navbar .dropdown-menu {
+    border-radius: 14px;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+    padding: 8px;
+    min-width: 210px;
+}
+
+.nav-item.dropdown .dropdown-item,
+.navbar .dropdown-menu a {
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 500;
+    color: #334155;
+    transition: all 0.2s ease;
+}
+
+.nav-item.dropdown .dropdown-item:hover,
+.navbar .dropdown-menu a:hover,
+.nav-item.dropdown .dropdown-item.active,
+.navbar .dropdown-menu a.active {
+    background-color: #fff7ed;
+    color: #ea580c;
+    padding-left: 18px;
+}
+
+/* Responsive trên điện thoại & máy tính bảng cho cả 4 trang */
 @media (max-width: 991px) {
+    .about-tech-grid,
+    .tech-detail-grid,
+    main:has(img[src*="say-"]) .row,
+    main:has(img[src*="cap-dong"]) .row,
+    main:has(img[src*="say-"]) .grid,
+    main:has(img[src*="cap-dong"]) .grid {
+        grid-template-columns: 1fr !important;
+        gap: 24px;
+    }
+
     .tech-image-card,
     .about-image-box,
-    .card:has(> img) {
+    main:has(img[src*="say-"]) div:has(> img:only-child),
+    main:has(img[src*="cap-dong"]) div:has(> img:only-child) {
         height: auto !important;
-        max-height: 400px;
+        max-height: 380px;
     }
 }
