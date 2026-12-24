@@ -51,7 +51,7 @@
         b.AddAttribute(s++, "type", "button");
         b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == tId ? "active" : ""));
         b.AddAttribute(s++, "style", "border:0;cursor:pointer;font:inherit");
-        b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _tab = tId));
+        b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => SwitchTabAsync(tId)));
         b.AddContent(s++, tab.Title);
         b.CloseElement();
     }
@@ -59,7 +59,7 @@
     b.AddAttribute(s++, "type", "button");
     b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == "certs" ? "active" : ""));
     b.AddAttribute(s++, "style", "border:0;cursor:pointer;font:inherit");
-    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _tab = "certs"));
+    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => SwitchTabAsync("certs")));
     b.AddContent(s++, "7. Chứng Nhận Quốc Tế");
     b.CloseElement();
     b.CloseElement();
