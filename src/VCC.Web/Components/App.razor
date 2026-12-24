@@ -739,13 +739,16 @@
                 try {
                     var res;
                     if (old) {
-                        if (old.isNew || Number(old.retailPrice || old.price || 0) > 0) { dup++; r.status = 'Trùng'; continue; }
-                        if (!price) { dup++; r.status = 'Trùng, file không có giá'; continue; }
+                        if (old.isNew) { dup++; r.status = 'Trùng tên trong file'; continue; }
+                        if (Number(old.retailPrice || old.price || 0) > 0) { dup++; r.status = 'Trùng tên, đã có giá ' + money(old.retailPrice || old.price); continue; }
+                        if (!price) { dup++; r.status = 'Trùng tên, chưa có giá (file cũng không có)'; continue; }
                         var detail = await apiCall('GET', 'api/catalog/products/' + old.id);
                         if (!detail.ok) throw new Error('Không đọc được sản phẩm cũ, HTTP ' + detail.status);
                         var full = await detail.json();
-                        if (Number(full.retailPrice || 0) > 0) { dup++; r.status = 'Trùng'; continue; }
+                        if (Number(full.retailPrice || 0) > 0) { dup++; r.status = 'Trùng tên, đã có giá ' + money(full.retailPrice); continue; }
                         full.retailPrice = price;
+                        if (clean(r.spec.split('/')[0])) full.retailWeight = clean(r.spec.split('/')[0]);
+                        if (r.file && !(full.images && full.images.length)) full.images = new Array('/assets/images/products/' + r.file);
                         res = await apiCall('PUT', 'api/catalog/products/' + old.id, full);
                     } else {
                         var lower = r.name.toLowerCase();
@@ -758,7 +761,7 @@
                         });
                     }
                     if (res.ok) {
-                        if (old) { updated++; r.status = '✓ Đã cập nhật giá'; old.retailPrice = price; }
+                        if (old) { updated++; r.status = '✓ Trùng tên, chưa có giá: đã ghi đè'; old.retailPrice = price; }
                         else {
                             added++; r.status = '✓ Đã thêm mới';
                             known.set(toSlug(r.name), { isNew: true });
