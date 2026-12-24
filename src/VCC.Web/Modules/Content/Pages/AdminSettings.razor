@@ -181,46 +181,16 @@
     }
     else if (_loaded)
     {
-        if (_tab == "about" || _tab == "infra")
+        if (_tab == "about")
         {
-            b.OpenElement(s++, "div");
-            b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
-            b.AddAttribute(s++, "style", "margin-bottom:16px;border:1px solid #16a34a");
-            b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header"); b.AddAttribute(s++, "style", "background:#f0fdf4");
-            b.OpenElement(s++, "h2"); b.AddAttribute(s++, "style", "color:#15803d;margin:0"); b.AddContent(s++, "Upload Hình Ảnh Đại Diện 6 Trang Về Chúng Tôi & Trang Con"); b.CloseElement();
-            b.CloseElement();
-
-            b.OpenElement(s++, "div");
-            b.AddAttribute(s++, "style", "padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px");
-            foreach (var item in AboutSubPages)
-            {
-                var imgKey = "aboutImg_" + item.Key;
-                var currentImg = _data[imgKey]?.ToString() ?? "";
-                b.OpenElement(s++, "div");
-                b.AddAttribute(s++, "style", "border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fff");
-                b.OpenElement(s++, "label"); b.AddAttribute(s++, "style", "font-weight:700;display:block;margin-bottom:6px"); b.AddContent(s++, item.Label); b.CloseElement();
-
-                b.OpenComponent(s++, typeof(InputFile));
-                b.AddAttribute(s++, "accept", "image/*");
-                b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create(this, (InputFileChangeEventArgs e) => HandleAboutImageUpload(e, imgKey)));
-                b.CloseComponent();
-
-                if (!string.IsNullOrEmpty(currentImg))
-                {
-                    b.OpenElement(s++, "div"); b.AddAttribute(s++, "style", "margin-top:8px;text-align:center");
-                    b.OpenElement(s++, "img"); b.AddAttribute(s++, "src", currentImg); b.AddAttribute(s++, "style", "max-height:110px;max-width:100%;border-radius:8px;object-fit:cover"); b.CloseElement();
-                    b.OpenElement(s++, "button"); b.AddAttribute(s++, "type", "button"); b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-secondary"); b.AddAttribute(s++, "style", "margin-top:6px;padding:2px 8px;font-size:0.8rem");
-                    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => _data.Remove(imgKey)));
-                    b.AddContent(s++, "Xóa ảnh"); b.CloseElement();
-                    b.CloseElement();
-                }
-                b.CloseElement();
-            }
-            b.CloseElement();
-            b.CloseElement();
+            b.OpenComponent<VCC.Web.Modules.Content.Pages.AboutPagesEditor>(s++);
+            b.SetKey(_data);
+            b.AddAttribute(s++, "Data", _data);
+            b.CloseComponent();
         }
-
-        var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
+        else
+        {
+        var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_") && !k.EndsWith("HtmlVi") && !k.EndsWith("HtmlEn")).ToList();
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
         b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header");
@@ -240,6 +210,7 @@ b.CloseElement();
 }
 b.CloseElement();
 b.CloseElement();
+}
 }
 b.CloseElement();
 }))

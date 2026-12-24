@@ -1,0 +1,111 @@
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using Microsoft.AspNetCore.Components.Forms
+
+<link rel="stylesheet" href="css/vcc-editor.css?v=1" />
+
+<nav class="vcc-page-tabs">
+    @foreach (var p in Pages)
+    {
+        <button type="button" class="vcc-page-tab @(p.Slug == _page.Slug ? "active" : "")"
+                @onclick="() => Select(p)">@p.Name</button>
+    }
+</nav>
+
+<div class="vcc-page-panel" @key="_page.Slug">
+    <div class="vcc-page-head">
+        <h2>Đang sửa: @_page.Name</h2>
+        <a href="@_page.Url" target="_blank">Xem trang ↗</a>
+    </div>
+
+    <label class="vcc-label">Ảnh đại diện</label>
+    <InputFile OnChange="Upload" accept="image/*" />
+    @if (_error is not null)
+    {
+        <p class="vcc-error">@_error</p>
+    }
+    @if (Get(ImageKey) is { Length: > 0 } image)
+    {
+        <img class="vcc-preview" src="@image" alt="Ảnh đại diện" />
+        <button type="button" class="vcc-remove" @onclick="() => Data.Remove(ImageKey)">Xóa ảnh</button>
+    }
+
+    @if (_page.Slug == "about")
+    {
+        <div class="vcc-fields">
+            @foreach (var key in AboutKeys())
+            {
+                <div @key="key">
+                    <label class="vcc-label">@Title(key)</label>
+                    <textarea rows="@(key.Contains("Story") ? 5 : 2)" value="@Get(key)"
+                              @onchange="e => Data[key] = e.Value?.ToString()"></textarea>
+                </div>
+            }
+        </div>
+    }
+
+    <label class="vcc-label">Nội dung tiếng Việt</label>
+    <RichEditor @key='_page.Key + "Vi"' Value='@Get(_page.Key + "HtmlVi")'
+                ValueChanged='html => Data[_page.Key + "HtmlVi"] = html' />
+
+    <label class="vcc-label">Nội dung tiếng Anh</label>
+    <RichEditor @key='_page.Key + "En"' Value='@Get(_page.Key + "HtmlEn")'
+                ValueChanged='html => Data[_page.Key + "HtmlEn"] = html' />
+
+    <p class="vcc-note">Sửa xong bấm "Lưu tất cả nội dung" ở đầu trang.</p>
+</div>
+
+@code {
+    private sealed record PageInfo(string Slug, string Key, string Name, string Url);
+
+    private static readonly PageInfo[] Pages =
+    {
+        new("about", "about", "1. Giới thiệu chung", "/about"),
+        new("infrastructure", "infrastructure", "2. Hạ tầng chuỗi lạnh", "/infrastructure"),
+        new("say-thang-hoa", "sayThangHoa", "3. Sấy thăng hoa", "/about/say-thang-hoa"),
+        new("say-gion", "sayGion", "4. Sấy giòn", "/about/say-gion"),
+        new("say-deo", "sayDeo", "5. Sấy dẻo", "/about/say-deo"),
+        new("cap-dong", "capDong", "6. Cấp đông IQF", "/about/cap-dong")
+    };
+
+    [Parameter, EditorRequired] public JsonObject Data { get; set; } = default!;
+
+    private PageInfo _page = Pages[0];
+    private string? _error;
+
+    private string ImageKey => "aboutImg_" + _page.Slug;
+
+    private string Get(string key) => Data[key]?.ToString() ?? "";
+
+    private void Select(PageInfo page)
+    {
+        _page = page;
+        _error = null;
+    }
+
+    private List<string> AboutKeys() => Data
+        .Where(p => p.Key.Contains("about", StringComparison.OrdinalIgnoreCase)
+            && !p.Key.StartsWith("footer") && !p.Key.StartsWith("aboutImg_")
+            && !p.Key.EndsWith("HtmlVi") && !p.Key.EndsWith("HtmlEn")
+            && p.Key != "aboutMenuJson" && p.Value?.GetValueKind() == JsonValueKind.String)
+        .Select(p => p.Key).ToList();
+
+    private static string Title(string key) =>
+        key.EndsWith("Vi") ? key[..^2] + " (Tiếng Việt)" :
+        key.EndsWith("En") ? key[..^2] + " (English)" : key;
+
+    private async Task Upload(InputFileChangeEventArgs e)
+    {
+        var target = ImageKey;
+        _error = null;
+        try
+        {
+            var resized = await e.File.RequestImageFileAsync("image/webp", 1200, 900);
+            await using var input = resized.OpenReadStream(5 * 1024 * 1024);
+            using var output = new MemoryStream();
+            await input.CopyToAsync(output);
+            Data[target] = "data:image/webp;base64," + Convert.ToBase64String(output.ToArray());
+        }
+        catch (Exception ex) { _error = "Lỗi tải ảnh: " + ex.Message; }
+    }
+}

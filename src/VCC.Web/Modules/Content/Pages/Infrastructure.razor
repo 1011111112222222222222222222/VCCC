@@ -39,5 +39,7 @@
     </section>
 }
 
+<VCC.Web.Modules.Content.Pages.CmsHtml Name="infrastructure" />
+
 @code { protected override async Task OnInitializedAsync() { Ui.Changed += Refresh; Site.Changed += Refresh; await Site.EnsureAsync(); } private void Refresh() => InvokeAsync(StateHasChanged); public void Dispose() { Ui.Changed -= Refresh; Site.Changed -= Refresh; } }
 

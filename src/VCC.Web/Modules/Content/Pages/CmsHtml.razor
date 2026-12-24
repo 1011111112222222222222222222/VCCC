@@ -1,0 +1,30 @@
+@using VCC.Web.Modules.Content
+@using VCC.Web.Services
+@implements IDisposable
+@inject SiteContentState Site
+@inject UiState Ui
+
+<link rel="stylesheet" href="css/vcc-editor.css?v=1" />
+@if (Site.Localized(Name + "Html", Ui.Lang) is { Length: > 0 } html)
+{
+    <div class="vcc-seo-content">@((MarkupString)html)</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Site.Changed += Refresh;
+        Ui.Changed += Refresh;
+        await Site.EnsureAsync();
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Site.Changed -= Refresh;
+        Ui.Changed -= Refresh;
+    }
+}

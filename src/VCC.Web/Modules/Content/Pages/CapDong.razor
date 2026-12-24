@@ -1,19 +1,7 @@
-﻿@inject SiteContentState Site
+@inject SiteContentState Site
 @inject VCC.Web.Services.UiState Ui
 @page "/about/cap-dong"
 
 <IntroView Slug="cap-dong" />
 
-
-@{
-    var customHtml = Ui.Lang == "en"
-        ? Site.Text("capDongHtmlEn", "")
-        : Site.Text("capDongHtmlVi", "");
-}
-
-@if (!string.IsNullOrWhiteSpace(customHtml))
-{
-    <div class="vcc-tech-custom-content">
-        @((MarkupString)customHtml)
-    </div>
-}
+<VCC.Web.Modules.Content.Pages.CmsHtml Name="capDong" />

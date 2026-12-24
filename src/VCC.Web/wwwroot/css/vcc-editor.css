@@ -1,0 +1,29 @@
+.vcc-page-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.vcc-page-tab{padding:10px 16px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-weight:600;cursor:pointer}
+.vcc-page-tab:hover{border-color:#f97316;background:#fff7ed}
+.vcc-page-tab.active{background:linear-gradient(135deg,#f97316,#ea580c);border-color:#ea580c;color:#fff}
+.vcc-page-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}
+.vcc-page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.vcc-page-head h2{margin:0;font-size:1.2rem}
+.vcc-label{display:block;font-weight:700;margin:16px 0 6px}
+.vcc-preview{display:block;max-height:160px;max-width:100%;border-radius:8px;margin:8px 0}
+.vcc-remove{padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer}
+.vcc-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 14px}
+.vcc-fields textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+.vcc-note{color:#64748b}
+.vcc-error{color:#b91c1c;padding:0 12px}
+.vcc-editor{border:1px solid #cbd5e1;border-radius:10px;overflow:hidden}
+.vcc-toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:#f1f5f9;border-bottom:1px solid #cbd5e1}
+.vcc-toolbar button{min-width:32px;height:30px;padding:0 9px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;font-weight:600;cursor:pointer}
+.vcc-toolbar button:hover{background:#ea580c;border-color:#ea580c;color:#fff}
+.vcc-toolbar input[type=color]{width:34px;height:30px;padding:2px}
+.vcc-editor .ProseMirror{min-height:240px;max-height:520px;overflow-y:auto;padding:14px 18px;outline:none;line-height:1.7}
+.vcc-seo-content{max-width:1100px;margin:24px auto;padding:0 16px;line-height:1.75}
+.vcc-editor .ProseMirror h1,.vcc-seo-content h1{font-size:1.75rem;font-weight:800;margin:1rem 0 .7rem}
+.vcc-editor .ProseMirror h2,.vcc-seo-content h2{font-size:1.4rem;font-weight:700;margin:1.2rem 0 .6rem;border-left:4px solid #ea580c;padding-left:10px}
+.vcc-editor .ProseMirror h3,.vcc-seo-content h3{font-size:1.15rem;font-weight:700;margin:1rem 0 .5rem}
+.vcc-editor .ProseMirror p,.vcc-seo-content p{margin:0 0 .85rem}
+.vcc-editor .ProseMirror ul,.vcc-seo-content ul{list-style:disc;padding-left:1.6rem}
+.vcc-editor .ProseMirror ol,.vcc-seo-content ol{list-style:decimal;padding-left:1.6rem}
+.vcc-editor .ProseMirror blockquote,.vcc-seo-content blockquote{border-left:3px solid #94a3b8;padding-left:12px;color:#475569;font-style:italic}
+.vcc-editor .ProseMirror img,.vcc-seo-content img{max-width:100%;height:auto;border-radius:8px;display:block;margin:12px auto}
