@@ -518,6 +518,7 @@ else
     private readonly StaffLoginModel _loginModel = new();
     private bool _loggingIn;
     private bool _showPassword;
+    private bool _forceLoaded;
     private string? _loginError;
 
     protected override async Task OnInitializedAsync()
@@ -532,8 +533,29 @@ else
     {
         if (firstRender)
         {
-            await Session.InitAsync();
-            StateHasChanged();
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(2500);
+                if (!Session.Initialized && !_forceLoaded)
+                {
+                    _forceLoaded = true;
+                    await InvokeAsync(StateHasChanged);
+                }
+            });
+
+            try
+            {
+                await Session.InitAsync();
+            }
+            catch
+            {
+                // Bỏ qua lỗi mạng/API để vẫn hiện form đăng nhập
+            }
+            finally
+            {
+                _forceLoaded = true;
+                await InvokeAsync(StateHasChanged);
+            }
         }
     }
 
