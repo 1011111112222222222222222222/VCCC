@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
@@ -15,6 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/responsive-base.css" />
     <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <link href="css/tiptap-admin.css" rel="stylesheet" />
 </head>
 <body>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
@@ -82,6 +83,7 @@
             window.addEventListener("popstate", () => setTimeout(trackPageVisit, 200));
         })();
     </script>
+    <script type="module" src="js/tiptap-interop.js"></script>
 </body>
 </html>
 

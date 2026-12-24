@@ -1,4 +1,4 @@
-﻿@page "/admin/settings"
+@page "/admin/settings"
 @layout AdminLayout
 @using System.Globalization
 @using System.Text.Json
@@ -6,6 +6,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject ContentApi Api
 @inject SiteContentState Site
+@inject IJSRuntime JS
 
 @((RenderFragment)(b => {
     int s = 0;
@@ -136,7 +137,7 @@
             b.OpenElement(s++, "div");
             b.AddAttribute(s++, "class", "vcc-admin-field field");
             b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
-            RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
+            if (_tab == "about" && IsRichTextKey(k)) { RenderTiptapEditor(b, ref s, k); } else { RenderNode(b, ref s, _data[k], v => _data[k] = v, k); }
             b.CloseElement();
         }
         b.CloseElement();
@@ -276,4 +277,73 @@ else _error = r.Error;
 } finally { _busy = false; }
 }
 private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
+
+    private DotNetObjectReference<AdminSettings>? _tiptapRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_loaded && _tab == "about")
+        {
+            _tiptapRef ??= DotNetObjectReference.Create(this);
+            var keys = _data.Select(p => p.Key)
+                .Where(k => TabOf(k) == "about" && !k.StartsWith("aboutImg_") && IsRichTextKey(k))
+                .ToList();
+            foreach (var k in keys)
+            {
+                var val = _data[k]?.ToString() ?? "";
+                await JS.InvokeVoidAsync("initVccTiptap", "tiptap-" + k, val, _tiptapRef, nameof(UpdateTiptapField));
+            }
+        }
+    }
+
+    private static bool IsRichTextKey(string key) =>
+        key.Contains("content", StringComparison.OrdinalIgnoreCase) ||
+        key.Contains("desc", StringComparison.OrdinalIgnoreCase) ||
+        key.Contains("body", StringComparison.OrdinalIgnoreCase) ||
+        key.Contains("detail", StringComparison.OrdinalIgnoreCase) ||
+        key.Contains("story", StringComparison.OrdinalIgnoreCase) ||
+        key.Contains("intro", StringComparison.OrdinalIgnoreCase);
+
+    [JSInvokable]
+    public void UpdateTiptapField(string key, string html)
+    {
+        _data[key] = html;
+    }
+
+    private void RenderTiptapEditor(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s, string key)
+    {
+        var editorId = "tiptap-" + key;
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-tiptap-wrapper");
+        b.AddAttribute(s++, "style", "grid-column: 1 / -1;");
+
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-tiptap-toolbar");
+
+        var tools = new (string Cmd, string Label)[] {
+            ("bold", "B"), ("italic", "I"), ("strike", "S"),
+            ("h2", "H2 Tiêu đề"), ("h3", "H3 Mục nhỏ"),
+            ("bulletList", "• Danh sách"), ("orderedList", "1. Đánh số"),
+            ("alignLeft", "Trái"), ("alignCenter", "Giữa"),
+            ("addLink", "🔗 Link"), ("addImage", "🖼️ Ảnh + ALT")
+        };
+
+        foreach (var t in tools)
+        {
+            var cmd = t.Cmd;
+            b.OpenElement(s++, "button");
+            b.AddAttribute(s++, "type", "button");
+            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => JS.InvokeVoidAsync("execVccTiptapCmd", editorId, cmd, null)));
+            b.AddContent(s++, t.Label);
+            b.CloseElement();
+        }
+        b.CloseElement();
+
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "id", editorId);
+        b.AddAttribute(s++, "class", "vcc-tiptap-editor");
+        b.CloseElement();
+
+        b.CloseElement();
+    }
 }

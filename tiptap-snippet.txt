@@ -1,0 +1,38 @@
+<div class="vcc-tiptap-wrapper">
+    <div class="vcc-tiptap-toolbar">
+        <button type="button" @onclick='() => ExecTiptap("bold")'><b>B</b></button>
+        <button type="button" @onclick='() => ExecTiptap("italic")'><i>I</i></button>
+        <button type="button" @onclick='() => ExecTiptap("strike")'><s>S</s></button>
+        <button type="button" @onclick='() => ExecTiptap("h2")'>H2 (Tiêu đề mục)</button>
+        <button type="button" @onclick='() => ExecTiptap("h3")'>H3 (Tiêu đề nhỏ)</button>
+        <button type="button" @onclick='() => ExecTiptap("bulletList")'>• Danh sách</button>
+        <button type="button" @onclick='() => ExecTiptap("orderedList")'>1. Đánh số</button>
+        <button type="button" @onclick='() => ExecTiptap("alignLeft")'>Căn trái</button>
+        <button type="button" @onclick='() => ExecTiptap("alignCenter")'>Căn giữa</button>
+        <button type="button" @onclick='() => ExecTiptap("addLink")'>🔗 Chèn Link</button>
+        <button type="button" @onclick='() => ExecTiptap("addImage")'>🖼️ Chèn Ảnh + ALT</button>
+    </div>
+    <div id="vcc-about-editor" class="vcc-tiptap-editor"></div>
+</div>
+
+--- C# CODE ---
+
+    private DotNetObjectReference<AdminSettings>? _dotNetRef;
+
+    private async Task InitAboutTiptap(string currentHtml)
+    {
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("initVccTiptap", "vcc-about-editor", currentHtml, _dotNetRef, nameof(OnAboutContentChanged));
+    }
+
+    private async Task ExecTiptap(string cmd)
+    {
+        await JS.InvokeVoidAsync("execVccTiptapCmd", "vcc-about-editor", cmd, null);
+    }
+
+    [JSInvokable]
+    public void OnAboutContentChanged(string html)
+    {
+        // Cập nhật biến nội dung tại đây
+        StateHasChanged();
+    }
