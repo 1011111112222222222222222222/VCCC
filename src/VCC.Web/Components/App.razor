@@ -650,7 +650,8 @@
 
         var rowsHtml = parsedWordRows.slice(start, start + wordPageSize).map(function (r, idx) {
             var realIdx = start + idx;
-            var imgSrc = r.file ? ('/assets/images/products/' + encodeURIComponent(r.file) + '?width=96') : '/favicon.ico';
+            var imgSrc = r.file ? ('/assets/images/products/thumbs/' + encodeURIComponent(r.file)) : '/favicon.ico';
+            var fullSrc = r.file ? ('/assets/images/products/' + encodeURIComponent(r.file)) : '';
             var hasSpec = r.spec && !r.spec.includes('bổ sung');
             var specBadge = '<span style="padding:3px 8px;border-radius:6px;font-size:12px;' +
                 (hasSpec ? 'background:#eff6ff;color:#1d4ed8;' : 'background:#fef3c7;color:#92400e;') + '">' +
@@ -658,8 +659,8 @@
 
             return '<tr style="border-bottom:1px solid #f1f5f9;">' +
                 td(r.no) +
-                td('<img src="' + imgSrc + '" alt="' + escHtml(r.name) + '" width="56" height="56" loading="lazy" decoding="async" data-try-step="4" onerror="this.onerror=null;this.src=\'/favicon.ico\'" ' +
-                   'style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;" />') +
+                td('<img src="' + imgSrc + '" alt="' + escHtml(r.name) + '" width="56" height="56" loading="lazy" decoding="async" data-try-step="4" data-full="' + fullSrc + '" onerror="if(this.dataset.full){this.src=this.dataset.full;this.removeAttribute(\'data-full\');}else{this.onerror=null;this.src=\'/favicon.ico\';}" ' +
+                   'style="display:block;width:56px !important;height:56px !important;min-width:56px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;" />') +
                 td('<b>' + escHtml(r.name) + '</b><br><small style="color:#64748b;">' + escHtml(r.file || 'Chưa gắn file ảnh') + '</small>') +
                 td(specBadge) +
                 td('<input type="text" data-row-price="' + realIdx + '" value="' + escHtml(r.price) + '" placeholder="VD: 65.000 / 35.000" ' +
