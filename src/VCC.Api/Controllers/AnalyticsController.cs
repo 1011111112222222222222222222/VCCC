@@ -27,7 +27,7 @@ public class AnalyticsController(
             }
             var vnNow = DateTime.UtcNow.AddHours(7);
             var today = vnNow.Date;
-            var limitTime = DateTime.UtcNow.AddMinutes(-10);
+            var limitTime = DateTime.UtcNow.AddMinutes(-1);
 
             var exists = await db.PageViews.AnyAsync(x =>
                 x.VisitorId == req.VisitorId && x.Path == req.Path && x.CreatedAt >= limitTime);
@@ -54,6 +54,7 @@ public class AnalyticsController(
         }
     }
     [HttpGet("daily")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Daily([FromQuery] int days = 14)
     {
         var fromDate = DateTime.UtcNow.AddHours(7).Date.AddDays(-days + 1);
