@@ -181,8 +181,7 @@
     b.OpenElement(s++, "button");
     b.AddAttribute(s++, "type", "button");
     b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == "certs" ? "active" : ""));
-    b.AddAttribute(s++, "data-tab-id", tId);
-    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => SwitchTabAsync("certs")));
+    b.AddAttribute(s++, "data-tab-id", "certs"); b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => SwitchTabAsync("certs")));
     b.AddContent(s++, "7. Chứng Nhận Quốc Tế");
     b.CloseElement();
     b.CloseElement();
@@ -622,8 +621,6 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         {
             await JS.InvokeVoidAsync("eval", $"window.history.replaceState(null, '', '/admin/settings?tab={nextTab}'); if (window.initTiptapEditors) window.initTiptapEditors();");
         }
-        catch { }
-    }
         catch { }
     }
 }
