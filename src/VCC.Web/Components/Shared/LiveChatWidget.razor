@@ -1,4 +1,4 @@
-﻿@rendermode InteractiveServer
+@rendermode InteractiveServer
 @using VCC.Web.Modules.Communication
 @using static VCC.Web.Modules.Communication.CommunicationApi
 @inject CommunicationApi CommApi
@@ -331,7 +331,7 @@
                     vid = Guid.NewGuid().ToString("N");
                     await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", vid);
                 }
-                await CommApi.TrackVisitAsync(vid, path);
+                // [FIXED DOUBLE TRACK] await CommApi.TrackVisitAsync(vid, path);
             }
             catch { }
         }

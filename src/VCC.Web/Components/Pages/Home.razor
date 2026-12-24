@@ -257,7 +257,7 @@
                             ? rawTitle
                             : ProductText.WithWeight(rawTitle, selectedOption?.Label, p.RetailWeight);
                         var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
-                        var staggerMs = 0;
+        // [CLEANED WARNING] var staggerMs = 0;
                         
 
                         <article class="retail-product-card vcc-shop-card vcc-page-anim"
@@ -362,7 +362,7 @@
                             ? rawTitle
                             : ProductText.WithWeight(rawTitle, selectedOption?.Label, p.RetailWeight);
                         var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
-                        var staggerMs = 0;
+        // [CLEANED WARNING] var staggerMs = 0;
                         
 
                         <article class="retail-product-card vcc-shop-card vcc-page-anim"
@@ -1365,8 +1365,8 @@
 
         try
         {
-            var res = await CommApi.TrackVisitAsync(Guid.NewGuid().ToString("N"), "/");
-            Console.WriteLine($"[HOME TRACK] Ok={res.Ok} | Error={res.Error}");
+            // [FIXED DOUBLE TRACK] var res = await CommApi.TrackVisitAsync(Guid.NewGuid().ToString("N"), "/");
+        // [CLEANED] Console.WriteLine($"[HOME TRACK] Ok={res.Ok} | Error={res.Error}");
         }
         catch (Exception ex)
         {

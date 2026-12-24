@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
@@ -17,13 +17,17 @@ public class AnalyticsController(
 {
 
     [HttpPost("track")]
-    public async Task<IActionResult> Track([FromBody] TrackReq req)
+        public async Task<IActionResult> Track([FromBody] TrackReq req)
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(req.VisitorId) || string.IsNullOrWhiteSpace(req.Path) || req.Path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
+            {
+                return Ok(new { ok = true, ignored = true });
+            }
             var vnNow = DateTime.UtcNow.AddHours(7);
             var today = vnNow.Date;
-            var limitTime = DateTime.UtcNow.AddSeconds(-3);
+            var limitTime = DateTime.UtcNow.AddMinutes(-10);
 
             var exists = await db.PageViews.AnyAsync(x =>
                 x.VisitorId == req.VisitorId && x.Path == req.Path && x.CreatedAt >= limitTime);
@@ -54,6 +58,7 @@ public class AnalyticsController(
     {
         var fromDate = DateTime.UtcNow.AddHours(7).Date.AddDays(-days + 1);
         var data = await db.PageViews
+            .AsNoTracking()
             .Where(x => x.VisitedDate >= fromDate)
             .GroupBy(x => x.VisitedDate)
             .Select(g => new DailyStatDto
@@ -162,7 +167,7 @@ public class AnalyticsController(
         if (string.IsNullOrWhiteSpace(apiKey))
             return fallbackMsg;
 
-        try
+                try
         {
             var products = await db.Products
                 .AsNoTracking()
