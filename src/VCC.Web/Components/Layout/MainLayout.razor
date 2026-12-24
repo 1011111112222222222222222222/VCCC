@@ -1,4 +1,4 @@
-﻿@if (IsAdminPage)
+@if (IsAdminPage)
 {
     <style>
         header, .header, .vcc-header, .topbar, .navbar, [class*="header"] {
@@ -142,7 +142,7 @@
 @if (!Cart.IsOpen && !_checkoutOpen && !Nav.ToBaseRelativePath(Nav.Uri).StartsWith("admin", StringComparison.OrdinalIgnoreCase))
 {
     <ContactButtons />
-    <LiveChatWidget />
+    <LiveChatWidget / />
 }
 
 <style>

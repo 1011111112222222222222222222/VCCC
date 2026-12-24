@@ -5247,3 +5247,12 @@ grid-template-columns: 1fr !important;
     background: linear-gradient(135deg, #f97316, #ea580c) !important;
     border-color: #ea580c !important;
 }
+/* vcc-panel-text-fix */
+.vcc-hero-split aside a, .vcc-hero-split aside h3, .vcc-hero-split aside h4,
+.vcc-hero-panel a, .vcc-hero-panel h3, .vcc-hero-panel h4,
+[class*="marquee"] a, [class*="marquee"] h3, [class*="marquee"] h4 {
+    color: #0f172a !important;
+}
+[class*="marquee"] span, [class*="marquee"] p {
+    color: #475569 !important;
+}
