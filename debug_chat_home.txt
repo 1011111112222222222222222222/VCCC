@@ -1,0 +1,521 @@
+﻿=== 1. LIVECHATWIDGET.RAZOR ===
+@rendermode InteractiveServer
+@using VCC.Web.Modules.Communication
+@using static VCC.Web.Modules.Communication.CommunicationApi
+@inject CommunicationApi CommApi
+@inject UiState Ui
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<div class="vcc-chat-box @(IsOpen ? "open" : "")">
+    @if (!IsOpen)
+    {
+        <button class="vcc-chat-trigger" type="button" @onclick="OpenChat">
+            ðŸ’¬ <span>@Ui.T("TÆ° váº¥n trá»±c tuyáº¿n", "Live Support")</span>
+            @if (_hasUnreadBot)
+            {
+                <b class="badge">1</b>
+            }
+        </button>
+    }
+    else
+    {
+        <div class="vcc-chat-window">
+            <div class="vcc-chat-head">
+                <div>
+                    <strong>@Ui.T("Linh - TÆ° váº¥n viÃªn VCC", "Linh - VCC Support")</strong>
+                    <small>â— @Ui.T("Äang trá»±c tuyáº¿n", "Online")</small>
+                </div>
+                <button type="button" @onclick="CloseChat">Ã—</button>
+            </div>
+
+            <div class="vcc-chat-body">
+                @foreach (var m in _messages)
+                {
+                    <div class="msg @(m.Sender == "Customer" ? "me" : "bot")">
+                        <div class="bubble">@m.Message</div>
+                    </div>
+                }
+
+                @if (_isTyping)
+                {
+                    <div class="msg bot">
+                        <div class="bubble" style="color:#64748b; font-style:italic;">
+                            @Ui.T("Linh Ä‘ang soáº¡n tin...", "Linh is typing...")
+                        </div>
+                    </div>
+                }
+
+                @if (_messages.Count == 1 && !_isTyping)
+                {
+                    <div class="quick-replies">
+                        <button type="button" @onclick='() => QuickAsk("TÃ´i cáº§n bÃ¡o giÃ¡ sáº£n pháº©m bÃ¡n láº»")'>ðŸ’° BÃ¡o giÃ¡ bÃ¡n láº»</button>
+                        <button type="button" @onclick='() => QuickAsk("TÃ´i muá»‘n nháº­p sá»‰ / OEM xuáº¥t kháº©u")'>ðŸ“¦ TÆ° váº¥n nháº­p sá»‰ / OEM</button>
+                        <button type="button" @onclick='() => QuickAsk("ChÃ­nh sÃ¡ch giao hÃ ng nhÆ° tháº¿ nÃ o?")'>ðŸšš ChÃ­nh sÃ¡ch giao hÃ ng</button>
+                    </div>
+                }
+            </div>
+
+            @if (string.IsNullOrEmpty(_phone))
+            {
+                <div class="vcc-chat-phone">
+                    <input @bind="_phoneInput" placeholder="@Ui.T("Nháº­p SÄT/Zalo Ä‘á»ƒ nháº­n bÃ¡o giÃ¡...", "Phone/Zalo for quick reply...")" />
+                    <button type="button" @onclick="SavePhone">OK</button>
+                </div>
+            }
+
+            <form class="vcc-chat-foot" @onsubmit="SendText">
+                <input @bind="_input" placeholder="@Ui.T("Nháº­p cÃ¢u há»i cá»§a báº¡n...", "Type your message...")" />
+                <button type="submit">âž¤</button>
+            </form>
+        </div>
+    }
+</div>
+
+<style>
+    .vcc-chat-box {
+        position: fixed;
+        right: 18px;
+        bottom: 82px;
+        z-index: 9999;
+        font-family: system-ui, sans-serif;
+    }
+
+    .vcc-chat-trigger {
+        background: #0f4c81;
+        color: #fff;
+        border: none;
+        border-radius: 99px;
+        padding: 10px 16px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(0,0,0,.2);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .vcc-chat-trigger .badge {
+            background: #ef4444;
+            color: #fff;
+            border-radius: 50%;
+            padding: 1px 6px;
+            font-size: 11px;
+        }
+
+    .vcc-chat-window {
+        width: 320px;
+        max-width: calc(100vw - 32px);
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 12px 32px rgba(0,0,0,.22);
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+    }
+
+    .vcc-chat-head {
+        background: #0f4c81;
+        color: #fff;
+        padding: 10px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .vcc-chat-head small {
+            display: block;
+            font-size: 11px;
+            color: #86efac;
+        }
+
+        .vcc-chat-head button {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+    .vcc-chat-body {
+        height: 240px;
+        overflow-y: auto;
+        padding: 12px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .msg {
+        display: flex;
+    }
+
+        .msg.me {
+            justify-content: flex-end;
+        }
+
+        .msg .bubble {
+            max-width: 82%;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .msg.bot .bubble {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        .msg.me .bubble {
+            background: #0f4c81;
+            color: #fff;
+        }
+
+    .quick-replies {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 4px;
+    }
+
+        .quick-replies button {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            border-radius: 99px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+    .vcc-chat-phone {
+        display: flex;
+        gap: 4px;
+        padding: 6px 10px;
+        background: #fefce8;
+        border-top: 1px solid #fef08a;
+    }
+
+        .vcc-chat-phone input {
+            flex: 1;
+            border: 1px solid #fde047;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .vcc-chat-phone button {
+            background: #eab308;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+    .vcc-chat-foot {
+        display: flex;
+        border-top: 1px solid #e2e8f0;
+        padding: 6px;
+        background: #fff;
+    }
+
+        .vcc-chat-foot input {
+            flex: 1;
+            border: none;
+            outline: none;
+            padding: 6px 8px;
+            font-size: 13px;
+        }
+
+        .vcc-chat-foot button {
+            background: #0f4c81;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+</style>
+
+@code {
+    private bool IsOpen = true;
+    private bool _hasUnreadBot = true;
+    private bool _isTyping = false;
+    private string _sessionId = Guid.NewGuid().ToString("N");
+    private string _input = "";
+    private string _phone = "";
+    private string _phoneInput = "";
+    private List<ChatMsgDto> _messages = new();
+
+    private bool IsAdminPage => new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
+
+    protected override void OnInitialized()
+    {
+        // á»ž trang admin chá»‰ hiá»‡n nÃºt, khÃ´ng tá»± má»Ÿ khung chat
+        if (IsAdminPage) IsOpen = false;
+    }
+
+    private void OpenChat()
+    {
+        IsOpen = true;
+        _hasUnreadBot = false;
+    }
+
+    private void CloseChat()
+    {
+        IsOpen = false;
+        _hasUnreadBot = false;
+    }
+
+    private async Task QuickAsk(string text)
+    {
+        _input = text;
+        await SendText();
+    }
+
+    private async Task SavePhone()
+    {
+        if (string.IsNullOrWhiteSpace(_phoneInput)) return;
+        _phone = _phoneInput.Trim();
+        await CommApi.SendChatAsync(_sessionId, "Customer", $"KhÃ¡ch Ä‘á»ƒ láº¡i SÄT/Zalo: {_phone}", phone: _phone);
+        _messages.Add(new ChatMsgDto { Sender = "Bot", Message = "Cáº£m Æ¡n anh/chá»‹! NhÃ¢n viÃªn kinh doanh VCC sáº½ liÃªn há»‡ qua Zalo/SÄT nÃ y ngay áº¡." });
+        StateHasChanged();
+        await Task.Yield();
+    }
+
+    private async Task SendText()
+    {
+        if (string.IsNullOrWhiteSpace(_input) || _isTyping) return;
+        var text = _input.Trim();
+        _input = "";
+        _messages.Add(new ChatMsgDto { Sender = "Customer", Message = text });
+        StateHasChanged();
+        await Task.Yield();
+        _isTyping = true;
+        StateHasChanged();
+
+        try
+        {
+            var res = await CommApi.SendChatAsync(_sessionId, "Customer", text, phone: _phone);
+            if (res.Ok && !string.IsNullOrWhiteSpace(res.Data?.BotReply))
+            {
+                _messages.Add(new ChatMsgDto { Sender = "Bot", Message = res.Data.BotReply });
+        StateHasChanged();
+        await Task.Yield();
+            }
+        }
+        finally
+        {
+            _isTyping = false;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // Chá»‰ ghi nháº­n lÆ°á»£t truy cáº­p á»Ÿ trang khÃ¡ch
+        if (!IsAdminPage)
+        {
+            try
+            {
+                var path = new Uri(Nav.Uri).AbsolutePath;
+                var vid = await JS.InvokeAsync<string?>("localStorage.getItem", "vcc_vid");
+                if (string.IsNullOrEmpty(vid))
+                {
+                    vid = Guid.NewGuid().ToString("N");
+                    await JS.InvokeVoidAsync("localStorage.setItem", "vcc_vid", vid);
+                }
+                // [FIXED DOUBLE TRACK] await CommApi.TrackVisitAsync(vid, path);
+            }
+            catch {
+            _isTyping = false; }
+        }
+
+        // [Optimized] Removed artificial delay
+
+        var greeting = Ui.T(
+            "Xin chÃ o anh/chá»‹! Em lÃ  Linh â€“ TÆ° váº¥n viÃªn Vietcold Chain. Anh/chá»‹ Ä‘ang tÃ¬m hiá»ƒu dÃ²ng nÃ´ng sáº£n sáº¥y thÄƒng hoa, cáº¥p Ä‘Ã´ng IQF hay cáº§n bÃ¡o giÃ¡ sá»‰/láº» áº¡?",
+            "Hello! I'm Linh from Vietcold Chain. Are you looking for freeze-dried fruits, IQF frozen products, or wholesale/retail quotes?");
+
+        _isTyping = false;
+        _messages.Add(new ChatMsgDto { Sender = "Bot", Message = greeting, CreatedAt = DateTime.UtcNow });
+        StateHasChanged();
+        await Task.Yield();
+        StateHasChanged();
+
+        if (!IsAdminPage) _ = CommApi.SendChatAsync(_sessionId, "Bot", greeting);
+    }
+}
+
+
+
+
+=== 2. HOME.RAZOR (PHAN HTML DAU TIEN) ===
+@page "/"
+@using System.Net.Http.Json
+@inject HttpClient Http
+@using VCC.Web.Modules.Catalog.Pages
+@implements IAsyncDisposable
+@inject CatalogApi Api
+@inject UiState Ui
+@inject SiteContentState Site
+@inject CartState Cart
+@inject NavigationManager Nav
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@using VCC.Web.Modules.Communication
+@inject CommunicationApi CommApi
+<PageTitle>@Ui.T("Trang chá»§", "Home") | Vietcold Chain</PageTitle>
+
+@{
+    var activeProducts = _products
+      .Where(p => p.IsActive && p.Category != "cold_chain")
+      .Where(p => string.IsNullOrWhiteSpace(p.Category) || !(
+          p.Category.Contains("frozen", StringComparison.OrdinalIgnoreCase) ||
+          Site.CategoryName(p.Category, Ui.Lang).Contains("cáº¥p Ä‘Ã´ng", StringComparison.OrdinalIgnoreCase) ||
+          Site.CategoryName(p.Category, Ui.Lang).Contains("frozen", StringComparison.OrdinalIgnoreCase)))
+      .ToList();
+
+    var filteredProducts = string.IsNullOrWhiteSpace(_searchKeyword)
+        ? activeProducts
+        : activeProducts.Where(p =>
+            p.Title(Ui.Lang).Contains(_searchKeyword, StringComparison.OrdinalIgnoreCase) ||
+            (!string.IsNullOrWhiteSpace(p.Category) && p.Category.Contains(_searchKeyword, StringComparison.OrdinalIgnoreCase)))
+          .ToList();
+    var heroProducts = activeProducts
+      .Where(p => p.IsRetail && p.RetailPrice.HasValue && p.RetailPrice.Value > 0 && p.Images.Count > 0)
+      .Take(8)
+      .ToList();
+
+    var count = heroProducts.Count;
+    var looping = count > 1;
+
+    // Hai ná»­a giá»‘ng há»‡t nhau Ä‘á»ƒ vÃ²ng láº·p -50% liá»n máº¡ch
+    var halfCount = looping ? Math.Max(8, count) : count;
+    var items = looping
+        ? Enumerable.Range(0, halfCount * 2).Select(i => heroProducts[i % halfCount % count]).ToList()
+        : heroProducts;
+
+    _looping = looping;
+
+    var banner = Site.Text("bannerImage", "/assets/images/hero/company_panoramic.webp");
+    var homeUrl = Nav.ToAbsoluteUri("/").ToString();
+    var metaDesc = Ui.T("TrÃ¡i cÃ¢y, sá»¯a chua sáº¥y thÄƒng hoa Vietcold Chain. Mua láº» trá»±c tuyáº¿n, nháº­n bÃ¡o giÃ¡ sá»‰ vÃ  OEM.",
+                        "Vietcold Chain freeze-dried fruit and yogurt. Shop online or request bulk and OEM quotes.");
+    var jsonLd = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "ItemList",
+        ["itemListElement"] = heroProducts.Select((p, i) => new Dictionary<string, object>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["url"] = Nav.ToAbsoluteUri($"/products/{p.Slug}").ToString(),
+            ["name"] = p.Title(Ui.Lang),
+            ["image"] = Nav.ToAbsoluteUri(p.Images[0]).ToString()
+        }).ToList()
+    });
+
+    var allCategories = activeProducts
+        .GroupBy(p => p.Category)
+        .Where(g => !string.IsNullOrWhiteSpace(g.Key))
+        .ToList();
+
+    // Trang chá»§ chá»‰ giá»›i thiá»‡u danh má»¥c Ä‘áº§u tiÃªn.
+    // Trang danh sÃ¡ch sáº£n pháº©m (/products) váº«n giá»¯ Ä‘áº§y Ä‘á»§ táº¥t cáº£ danh má»¥c.
+    var homeCategories = allCategories.Take(1).ToList();
+
+    var categoryGroups = (string.IsNullOrWhiteSpace(_selectedCategory)
+            ? homeCategories
+            : homeCategories.Where(g => string.Equals(g.Key, _selectedCategory, StringComparison.OrdinalIgnoreCase)))
+        .Take(2)
+        .ToList();
+}
+
+<HeadContent>
+    <meta name="description" content="@metaDesc" />
+    <link rel="canonical" href="@homeUrl" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Vietcold Chain" />
+    <meta property="og:description" content="@metaDesc" />
+    <meta property="og:url" content="@homeUrl" />
+    <meta property="og:image" content="@Nav.ToAbsoluteUri(banner)" />
+    <link rel="preload" as="image" fetchpriority="high"
+          href="@ProductImage.Url(banner, 1600)"
+          imagesrcset="@ProductImage.SrcSet(banner, new[] { 800, 1600 })"
+          imagesizes="100vw" />
+    @if (heroProducts.Count > 0)
+    {
+        @((MarkupString)$"<script type=\"application/ld+json\">{jsonLd}</script>")
+    }
+</HeadContent>
+
+@* ===== TOP PROMO & QUICK SEARCH BAR (KFM STYLE) ===== *@
+<div class="kfm-top-strip">
+    <div class="vcc-container kfm-top-strip-inner">
+        <div class="kfm-promo-pill">
+            <span class="kfm-badge-hot">@Ui.T("TÆ¯Æ I Má»šI Má»–I NGÃ€Y", "DAILY FRESH")</span>
+            <span>@Ui.T("Sáº¥y thÄƒng hoa chuáº©n láº¡nh sÃ¢u â€” Giá»¯ trá»n hÆ°Æ¡ng vá»‹ & dinh dÆ°á»¡ng", "Freeze-dried with deep-cold chain â€” Full flavor & nutrition")</span>
+        </div>
+    </div>
+</div>
+
+@* ===== HERO BANNER + PANEL Sáº¢N PHáº¨M Dá»ŒC + TRUST ===== *@
+<section class="vh vcc-hero-full-marquee-host kfm-hero" aria-label="@Ui.T("Giá»›i thiá»‡u Vietcold Chain", "Vietcold Chain Overview")">
+    <ProductImage class="vh-bg"
+                  Src="@banner"
+                  Alt="@Ui.T("NhÃ  mÃ¡y sáº¥y thÄƒng hoa vÃ  há»‡ thá»‘ng kho láº¡nh Vietcold Chain", "Vietcold Chain freeze-drying plant and cold storage facility")"
+                  Widths="new[] { 800, 1600 }" Width="1600" Height="700" Eager="true" High="true" />
+    <div class="vh-shade" aria-hidden="true"></div>
+    <div class="vh-in vh-single vcc-vh-in-wide">
+        <div class="vcc-hero-content-wrap vcc-hero-split">
+            <div class="vcc-hero-left">
+                <div class="vcc-hero-copy-block">
+                    <span class="kfm-hero-tag">@Ui.T("Chuá»—i cung á»©ng & thá»±c pháº©m sáº¥y thÄƒng hoa", "Cold-chain & freeze-dried food")</span>
+                    <h1>
+                        @Site.Localized("bannerTitleLine1", Ui.Lang)
+                        <span>@Site.Localized("bannerTitleHighlight", Ui.Lang)</span>
+                    </h1>
+                    <p>@Site.Localized("bannerDesc", Ui.Lang)</p>
+                    <div class="vh-cta">
+                        <button type="button" class="vh-buy kfm-btn-primary" @onclick="OpenProducts">@Ui.T("Mua ngay", "Shop now")</button>
+                        <a class="vh-quote kfm-btn-secondary" href="/rfq">@Ui.T("Nháº­n bÃ¡o giÃ¡ sá»‰", "Get a bulk quote")</a>
+                    </div>
+                </div>
+
+                <ul class="vh-trust kfm-trust-pills" aria-label="@Ui.T("Chá»©ng nháº­n tiÃªu chuáº©n", "Quality certifications")">
+                    <li>FDA</li>
+                    <li>ISO 22000</li>
+                    <li>HACCP</li>
+                    <li>HALAL</li>
+                </ul>
+            </div>
+
+            @if (count > 0)
+            {
+                <aside class="vpm-panel" aria-labelledby="vpm-heading">
+                    <header class="vpm-head">
+                        <h2 id="vpm-heading">@Ui.T("Sáº£n pháº©m bÃ¡n láº» ná»•i báº­t", "Featured retail products")</h2>
+                    </header>
+
+                    <div class="vpm-window @(looping ? null : "is-static")">
+                        <ul class="vpm-track" @ref="_track">
+                            @for (var i = 0; i < items.Count; i++)
+                            {
+                                var p = items[i];
+                                var name = ProductText.WithWeight(p.Title(Ui.Lang), p.RetailWeight, p.Packaging);
+                                var clone = i >= count;
+                                var tab = clone ? "-1" : null;
+                                var eager = i < 4;
+
+                                <li class="vpm-item @(clone ? "is-clone" : null)"
+                                    @key="@($"{p.Id}-{i}")"
+                                    aria-hidden="@(clone ? "true" : null)"
+                                    data-nosnippet="@(clone ? "" : null)">

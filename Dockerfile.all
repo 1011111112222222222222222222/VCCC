@@ -12,6 +12,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 COPY --from=build /app/api ./api
 COPY --from=build /app/web ./web
+RUN mkdir -p /app/web/wwwroot /app/api/wwwroot && cp -rn /app/api/wwwroot/* /app/web/wwwroot/ 2>/dev/null || true
 
 EXPOSE 8000
-CMD sh -c "(cd /app/api && dotnet VCC.Api.dll --urls http://127.0.0.1:5001) & sleep 2 && (cd /app/web && dotnet VCC.Web.dll --urls http://0.0.0.0:${PORT:-8000})"
+CMD sh -c "(cd /app/api && dotnet VCC.Api.dll --urls http://127.0.0.1:5001) & sleep 6 && (cd /app/web && dotnet VCC.Web.dll --urls http://0.0.0.0:${PORT:-8000})"

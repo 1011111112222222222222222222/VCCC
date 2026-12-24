@@ -249,7 +249,7 @@
     private string _input = "";
     private string _phone = "";
     private string _phoneInput = "";
-    private List<ChatMsgDto> _messages = new();
+    private List<ChatMsgDto> _messages = new() { new() { Sender = "Bot", Message = "Xin chào! Em là Linh - Tư vấn viên Vietcold Chain. Anh/chị cần tư vấn báo giá bán lẻ hay nhập sỉ/OEM ạ?" } };
 
     private bool IsAdminPage => new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
 
