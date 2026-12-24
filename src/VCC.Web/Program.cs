@@ -223,5 +223,29 @@ app.MapPost("/admin-api/products", async (HttpContext ctx, IHttpClientFactory fa
     return await ForwardToApi(ctx, factory, HttpMethod.Post, "api/catalog/products", await reader.ReadToEndAsync());
 }).DisableAntiforgery();
 
+app.MapMethods("/admin-api/content/settings", new[] { "GET", "PUT" }, async (HttpContext ctx, IHttpClientFactory factory) =>
+{
+    try
+    {
+        var baseUrl = new Uri(apiBase.ToString().TrimEnd('/') + "/");
+        var req = new HttpRequestMessage(new HttpMethod(ctx.Request.Method), new Uri(baseUrl, "api/content/settings"));
+        if (HttpMethods.IsPut(ctx.Request.Method))
+        {
+            using var reader = new StreamReader(ctx.Request.Body);
+            req.Content = new StringContent(await reader.ReadToEndAsync(), System.Text.Encoding.UTF8, "application/json");
+        }
+        var token = ExtractBearerToken(ctx);
+        if (!string.IsNullOrEmpty(token))
+            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+        var res = await factory.CreateClient().SendAsync(req);
+        return Results.Content(await res.Content.ReadAsStringAsync(), "application/json", statusCode: (int)res.StatusCode);
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(detail: ex.Message, statusCode: 500);
+    }
+}).DisableAntiforgery();
+
 app.Run();
 
