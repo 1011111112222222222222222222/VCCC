@@ -4439,17 +4439,17 @@ main article:has(img) img {
 }
 /* === END VCC TECH EDITORIAL SEO LAYOUT === */
 
-/* === ĐỒNG BỘ GIAO DIỆN 4 TRANG CÔNG NGHỆ (SẤY THĂNG HOA, SẤY DẺO, SẤY GIÒN, CẤP ĐÔNG) === */
+/* === ĐỒNG BỘ CSS HÌNH ẢNH & NỘI DUNG NGANG BẰNG NHAU - CHUẨN SEO & CORE WEB VITALS === */
 main:has(img[src*="say-"]),
 main:has(img[src*="cap-dong"]),
 .about-tech-page,
 .tech-page-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 32px 16px;
+    padding: 40px 16px;
 }
 
-/* Bố cục 2 cột (Ảnh bên trái - Nội dung bên phải) luôn bằng chiều cao nhau trên tất cả 4 trang */
+/* Chia đôi tỷ lệ ngang 1fr : 1fr (50% ảnh - 50% nội dung) và ép chiều cao bằng nhau tuyệt đối */
 .about-tech-grid,
 .tech-detail-grid,
 main:has(img[src*="say-"]) .row,
@@ -4457,12 +4457,12 @@ main:has(img[src*="cap-dong"]) .row,
 main:has(img[src*="say-"]) .grid,
 main:has(img[src*="cap-dong"]) .grid {
     display: grid !important;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 32px;
-    align-items: stretch !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 36px;
+    align-items: stretch !important; /* Ép 2 cột cao bằng đúng nhau */
 }
 
-/* Khung hình ảnh bên trái đồng nhất bo góc, đổ bóng và tự giãn cao bằng cột chữ */
+/* Cột hình ảnh bên trái: chiều cao giãn hết 100% theo cột nội dung bên phải */
 .tech-image-card,
 .about-image-box,
 main:has(img[src*="say-"]) .card:has(img),
@@ -4478,10 +4478,12 @@ main:has(img[src*="cap-dong"]) div:has(> img:only-child) {
     flex-direction: column;
     justify-content: center;
     height: 100% !important;
+    min-height: 450px; /* Chống nhảy bố cục (CLS = 0) chuẩn Core Web Vitals SEO */
     overflow: hidden;
+    box-sizing: border-box;
 }
 
-/* Ảnh sản phẩm bên trong lấp đầy khung đều đẹp, không méo hình */
+/* Ảnh bên trong lấp đầy toàn bộ khung mà không méo tỷ lệ */
 .tech-image-card img,
 .about-image-box img,
 main:has(img[src*="say-"]) div:has(> img:only-child) > img,
@@ -4489,6 +4491,7 @@ main:has(img[src*="cap-dong"]) div:has(> img:only-child) > img {
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
+    object-position: center;
     border-radius: 12px;
     display: block;
     transition: transform 0.35s ease;
@@ -4499,31 +4502,67 @@ main:has(img[src*="cap-dong"]) div:has(> img:only-child) > img {
     transform: scale(1.02);
 }
 
-/* Đồng bộ định dạng tiêu đề, đoạn văn và thẻ ưu điểm bên phải */
+/* Cột nội dung bên phải: căn chỉnh chuẩn Semantic SEO & trải nghiệm đọc (Readability) */
 .tech-content-box,
 .about-tech-content {
-    display: flex;
+    display: flex !important;
     flex-direction: column;
-    justify-content: center;
+    justify-content: space-between; /* Phân bổ đều khoảng cách từ đầu đến cuối bằng đúng chiều cao ảnh */
+    height: 100% !important;
+    box-sizing: border-box;
 }
 
+/* Tối ưu phân cấp tiêu đề SEO (H1, H2, H3) và tỷ lệ tương phản chữ dễ đọc */
 .tech-content-box h1,
 .tech-content-box h2:first-child,
 .about-tech-content h1 {
+    font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+    color: #0f172a;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-top: 0;
+    margin-bottom: 16px;
+    letter-spacing: -0.01em;
+}
+
+.tech-content-box h2:not(:first-child),
+.tech-content-box h3,
+.about-tech-content h2 {
+    font-size: 1.15rem;
     color: #1e293b;
     font-weight: 700;
-    margin-bottom: 16px;
-    line-height: 1.35;
+    line-height: 1.4;
+    margin-top: 18px;
+    margin-bottom: 10px;
 }
 
 .tech-content-box p,
 .about-tech-content p {
-    color: #475569;
+    font-size: 1rem;
+    color: #334155;
     line-height: 1.7;
     margin-bottom: 14px;
 }
 
-/* Đồng bộ giao diện dropdown menu con của mục "Về chúng tôi" trên thanh điều hướng */
+.tech-content-box ul,
+.about-tech-content ul {
+    padding-left: 0;
+    list-style: none;
+    margin-bottom: 16px;
+}
+
+.tech-content-box ul li,
+.about-tech-content ul li {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    color: #334155;
+    line-height: 1.6;
+}
+
+/* Đồng bộ dropdown menu con "Về chúng tôi" */
 .nav-item.dropdown .dropdown-menu,
 .navbar .dropdown-menu {
     border-radius: 14px;
@@ -4551,7 +4590,7 @@ main:has(img[src*="cap-dong"]) div:has(> img:only-child) > img {
     padding-left: 18px;
 }
 
-/* Responsive trên điện thoại & máy tính bảng cho cả 4 trang */
+/* Mobile-First Responsive (chuẩn SEO thân thiện thiết bị di động) */
 @media (max-width: 991px) {
     .about-tech-grid,
     .tech-detail-grid,
@@ -4568,6 +4607,7 @@ main:has(img[src*="cap-dong"]) div:has(> img:only-child) > img {
     main:has(img[src*="say-"]) div:has(> img:only-child),
     main:has(img[src*="cap-dong"]) div:has(> img:only-child) {
         height: auto !important;
-        max-height: 380px;
+        min-height: 280px;
+        max-height: 400px;
     }
 }
