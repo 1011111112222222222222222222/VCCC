@@ -2,11 +2,9 @@
 @layout AdminLayout
 @using System.Globalization
 @using System.Text.Json
-@using System.Text.Json.Nodes
 @using Microsoft.JSInterop
 @using Microsoft.AspNetCore.Components.Forms
 @inject ContentApi Api
-@inject SiteContentState Site
 @inject IJSRuntime JS
 
 @((RenderFragment)(b => {
@@ -138,19 +136,7 @@
             b.OpenElement(s++, "div");
             b.AddAttribute(s++, "class", "vcc-admin-field field");
             b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
-            if (_tab == "about" && k == "aboutMenuJson")
-{
-    RenderAboutMenuTiptap(b, ref s);
-}
-else if (_tab == "about" && IsAboutRichKey(k))
-{
-    b.AddAttribute(s - 2, "style", "grid-column: 1 / -1;");
-    RenderWordTiptapBox(b, ref s, "tiptap-" + k);
-}
-else
-{
-    RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
-}
+            RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
             b.CloseElement();
         }
         b.CloseElement();
@@ -290,14 +276,11 @@ else _error = r.Error;
 } finally { _busy = false; }
 }
 private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
-
-    private DotNetObjectReference<AdminSettings>? _tiptapRef;
-
-    private static bool IsAboutRichKey(string key) =>
-        key.StartsWith("aboutStory", StringComparison.OrdinalIgnoreCase) ||
-        key.StartsWith("aboutContent", StringComparison.OrdinalIgnoreCase) ||
-        key.StartsWith("aboutDesc", StringComparison.OrdinalIgnoreCase);
-
+private DotNetObjectReference? _tiptapRef;
+private static bool IsAboutRichKey(string key) =>
+key.StartsWith("aboutStory", StringComparison.OrdinalIgnoreCase) ||
+key.StartsWith("aboutContent", StringComparison.OrdinalIgnoreCase) ||
+key.StartsWith("aboutDesc", StringComparison.OrdinalIgnoreCase);
 protected override async Task OnAfterRenderAsync(bool firstRender)
 {
 if (_loaded && _tab == "about")

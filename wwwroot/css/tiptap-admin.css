@@ -1,15 +1,55 @@
-.admin-cms-card input[type="file"] {
-    width: 100%;
-    max-width: 100%;
-    font-size: 12px;
-    padding: 6px;
-    border: 1px dashed #cbd5e1;
-    border-radius: 6px;
-    background: #f8fafc;
-    box-sizing: border-box;
-    overflow: hidden;
+/* Làm đẹp thanh Tab con (1..7) chỗ khoanh vàng */
+.admin-cms-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 12px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    margin-bottom: 18px !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
 }
 
+.admin-cms-tab {
+    padding: 9px 16px !important;
+    border-radius: 10px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    transition: all 0.2s ease !important;
+}
+
+.admin-cms-tab:hover {
+    background: #fff7ed !important;
+    color: #ea580c !important;
+    border-color: #fdba74 !important;
+}
+
+.admin-cms-tab.active {
+    background: linear-gradient(135deg, #f97316, #ea580c) !important;
+    color: #ffffff !important;
+    border-color: #ea580c !important;
+    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.28) !important;
+}
+
+/* Fix lỗi tràn chữ ở 6 ô Chọn tệp trong Tab 4 */
+.admin-cms-card input[type="file"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 12px !important;
+    padding: 6px !important;
+    border: 1px dashed #cbd5e1 !important;
+    border-radius: 8px !important;
+    background: #f8fafc !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* Khung soạn thảo Tiptap chuẩn Word & SEO */
 .vcc-tiptap-wrapper {
     border: 1px solid #cbd5e1;
     border-radius: 10px;
