@@ -186,5 +186,42 @@ app.MapPost("/admin-logout-proxy", (HttpContext ctx) =>
 })
 .DisableAntiforgery();
 
+static string? ExtractBearerToken(HttpContext ctx)
+{
+    try
+    {
+        var raw = ctx.Request.Cookies[VCC.Web.Services.AuthSession.CookieName];
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(raw));
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        if (doc.RootElement.TryGetProperty("token", out var t1)) return t1.GetString();
+        if (doc.RootElement.TryGetProperty("Token", out var t2)) return t2.GetString();
+    }
+    catch { }
+    return null;
+}
+
+async Task<IResult> ForwardToApi(HttpContext ctx, IHttpClientFactory factory, HttpMethod method, string path, string? body)
+{
+    var token = ExtractBearerToken(ctx);
+    if (string.IsNullOrEmpty(token)) return Results.Unauthorized();
+    var req = new HttpRequestMessage(method, new Uri(new Uri(apiBase.ToString()!.TrimEnd('/') + "/"), path));
+    req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+    if (body != null) req.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+    var res = await factory.CreateClient().SendAsync(req);
+    return Results.Content(await res.Content.ReadAsStringAsync(), "application/json", statusCode: (int)res.StatusCode);
+}
+
+app.MapGet("/admin-api/reports/sales", (int year, HttpContext ctx, IHttpClientFactory factory) =>
+    ForwardToApi(ctx, factory, HttpMethod.Get, $"api/reports/sales?year={year}", null));
+
+app.MapPost("/admin-api/products", async (HttpContext ctx, IHttpClientFactory factory) =>
+{
+    // Chi nhan JSON de han che request gia mao tu trang khac
+    if (!ctx.Request.HasJsonContentType()) return Results.StatusCode(415);
+    using var reader = new StreamReader(ctx.Request.Body);
+    return await ForwardToApi(ctx, factory, HttpMethod.Post, "api/catalog/products", await reader.ReadToEndAsync());
+}).DisableAntiforgery();
+
 app.Run();
 

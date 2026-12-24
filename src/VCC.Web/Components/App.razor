@@ -384,6 +384,175 @@
     }, true);
 })();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script id="vcc-admin-tools-engine">
+(function () {
+    if (window.__vccAdmin) return;
+    window.__vccAdmin = true;
+    var DEFAULT_STOCK = 100;
+    var report = [], words = [], saving = false;
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function num(v) { return Number(v || 0).toLocaleString('vi-VN'); }
+    function money(v) { return num(Math.round(Number(v || 0))) + ' đ'; }
+    function pick(o, k) { var K = k.charAt(0).toUpperCase() + k.slice(1); return o[k] != null ? o[k] : o[K]; }
+    function sum(a) { return (a || []).reduce(function (x, y) { return x + Number(y || 0); }, 0); }
+    function calc(r) {
+        var d = { name: pick(r, 'productName') || '', price: Number(pick(r, 'price') || 0), cost: Number(pick(r, 'unitCost') || 0),
+                  qty: sum(pick(r, 'quantity')), rev: sum(pick(r, 'revenue')), exp: sum(pick(r, 'expense')), stock: Number(pick(r, 'stock') || 0) };
+        d.cap = d.qty * d.cost;
+        d.profit = d.rev - d.cap - d.exp;
+        return d;
+    }
+    function box(host, id, html) {
+        var el = document.getElementById(id);
+        if (!el) { el = document.createElement('div'); el.id = id; host.appendChild(el); }
+        el.innerHTML = html;
+        return el;
+    }
+    function table(head, rows) {
+        return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px" border="1" cellpadding="8"><thead><tr>' +
+            head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+            '</tbody></table></div>';
+    }
+
+    // ===== BAO CAO DOANH THU =====
+    async function loadReport() {
+        var rv = document.querySelector('.rv');
+        if (!rv) return;
+        var input = rv.querySelector('input[type="number"]');
+        var year = (input && parseInt(input.value, 10)) || new Date().getFullYear();
+        var msg = function (t) { box(rv, 'vcc-rv-msg', '<p>' + esc(t) + '</p>'); };
+        report = [];
+        box(rv, 'vcc-rv-data', '');
+        msg('Đang tải báo cáo năm ' + year + '...');
+        try {
+            var res = await fetch('/admin-api/reports/sales?year=' + year);
+            if (!res.ok) { msg('Không tải được báo cáo (HTTP ' + res.status + ').'); return; }
+            var data = await res.json();
+            report = (Array.isArray(data) ? data : []).map(calc);
+            rv.querySelectorAll('.rv-bar button').forEach(function (b) { b.disabled = false; });
+            var total = function (k) { return report.reduce(function (s, d) { return s + d[k]; }, 0); };
+            msg('Năm ' + year + ': ' + report.length + ' sản phẩm. Doanh thu ' + money(total('rev')) + ', giá vốn ' + money(total('cap')) +
+                ', chi phí ' + money(total('exp')) + ', lợi nhuận ' + money(total('profit')) + ', đã bán ' + num(total('qty')) + '.');
+            box(rv, 'vcc-rv-data', table(['Sản phẩm', 'Giá bán', 'Giá vốn', 'SL bán', 'Doanh thu', 'Vốn', 'Chi phí', 'Lãi', 'Tồn'],
+                report.map(function (d) { return [d.name, money(d.price), money(d.cost), num(d.qty), money(d.rev), money(d.cap), money(d.exp), money(d.profit), num(d.stock)]; })));
+        } catch (e) { msg('Lỗi tải báo cáo: ' + e.message); }
+    }
+
+    function exportCsv() {
+        if (!report.length) return;
+        var q = function (s) { s = String(s); if (/^[=+\-]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+        var lines = ['Sản phẩm,Giá bán,Giá vốn,SL bán,Doanh thu,Chi phí,Tồn kho'].concat(report.map(function (d) {
+            return [q(d.name), d.price, d.cost, d.qty, d.rev, d.exp, d.stock].join(',');
+        }));
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+        a.download = 'bao-cao-doanh-thu.csv';
+        a.click();
+    }
+
+    // ===== IMPORT WORD =====
+    function impMsg(t) {
+        var host = document.querySelector('.vcc-imp');
+        if (host) box(host, 'vcc-imp-status', '<p>' + esc(t) + '</p>');
+    }
+
+    async function readDocx(file) {
+        words = [];
+        var host = document.querySelector('.vcc-imp');
+        box(host, 'vcc-imp-preview', '');
+        impMsg('Đang đọc ' + file.name + '...');
+        try {
+            if (!window.JSZip) throw new Error('Chưa tải được thư viện JSZip.');
+            var zip = await JSZip.loadAsync(await file.arrayBuffer());
+            var entry = zip.file('word/document.xml');
+            if (!entry) throw new Error('File Word không hợp lệ.');
+            var xml = new DOMParser().parseFromString(await entry.async('string'), 'application/xml');
+            Array.from(xml.getElementsByTagNameNS('*', 'tbl')).forEach(function (tbl) {
+                Array.from(tbl.getElementsByTagNameNS('*', 'tr')).slice(1).forEach(function (tr) {
+                    var c = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(function (td) {
+                        return Array.from(td.getElementsByTagNameNS('*', 't')).map(function (t) { return t.textContent; }).join('').trim();
+                    });
+                    if (c.length < 2 || !c[1] || c[1].toLowerCase().includes('tên sản phẩm')) return;
+                    words.push({ name: c[1], spec: c[2] || '', price: c[3] || '', file: c[4] || '' });
+                });
+            });
+            impMsg('Đọc được ' + words.length + ' sản phẩm.');
+            if (!words.length) return;
+            box(host, 'vcc-imp-preview',
+                table(['STT', 'Tên sản phẩm', 'Quy cách', 'Giá bán', 'File ảnh'], words.map(function (w, i) { return [i + 1, w.name, w.spec, w.price, w.file]; })) +
+                '<p><button type="button" id="vcc-imp-save">Lưu ' + words.length + ' sản phẩm vào hệ thống</button></p>');
+        } catch (e) { impMsg('Lỗi đọc file Word: ' + e.message); }
+    }
+
+    function slug(s) {
+        return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    async function save() {
+        if (saving || !words.length) return;
+        if (!confirm('Lưu ' + words.length + ' sản phẩm, hiển thị ngay, tồn kho mặc định ' + DEFAULT_STOCK + '?')) return;
+        saving = true;
+        var list = words.slice(), ok = 0, failed = [];
+        for (var i = 0; i < list.length; i += 10) {
+            await Promise.all(list.slice(i, i + 10).map(async function (w) {
+                var price = parseInt((w.price.split('/')[0] || '').replace(/\D/g, ''), 10) || 0;
+                if (!price) { failed.push(w.name + ' (thiếu giá)'); return; }
+                var lower = w.name.toLowerCase();
+                var body = {
+                    titleVi: w.name, titleEn: w.name,
+                    slug: w.file ? w.file.replace(/\.[^.]+$/, '') : slug(w.name),
+                    category: lower.includes('thăng hoa') ? 'freeze_dried' : (lower.includes('giòn') ? 'crispy_dried' : 'soft_dried'),
+                    images: w.file ? ['/assets/images/products/' + w.file] : [],
+                    isActive: true, isRetail: true, retailStock: DEFAULT_STOCK,
+                    retailPrice: price, retailWeight: (w.spec.split('/')[0] || '').trim()
+                };
+                try {
+                    var res = await fetch('/admin-api/products', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                    if (res.ok) ok++; else failed.push(w.name + ' (HTTP ' + res.status + ')');
+                } catch (e) { failed.push(w.name + ' (lỗi mạng)'); }
+            }));
+            impMsg('Đã xử lý ' + Math.min(i + 10, list.length) + '/' + list.length + '...');
+        }
+        impMsg('Xong: thành công ' + ok + ', lỗi ' + failed.length + '. ' + failed.join('; '));
+        saving = false;
+    }
+
+    // ===== SU KIEN =====
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('button');
+        if (!b) return;
+        var action = null;
+        if (b.id === 'vcc-imp-save') action = save;
+        else if (b.closest('.rv-bar')) {
+            if (b.classList.contains('rv-main')) action = loadReport;
+            else if (b.textContent.includes('CSV')) action = exportCsv;
+            else if (b.textContent.includes('PDF')) action = function () { window.print(); };
+        }
+        if (!action) return;
+        e.preventDefault();
+        e.stopPropagation();
+        action();
+    }, true);
+
+    document.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.type !== 'file' || !t.closest('.vcc-imp') || !t.files[0] || !/\.docx$/i.test(t.files[0].name)) return;
+        e.stopPropagation();
+        readDocx(t.files[0]);
+    }, true);
+
+    // Tu tai bao cao khi vao trang (ke ca khi Blazor chuyen trang)
+    setInterval(function () {
+        var rv = document.querySelector('.rv');
+        if (rv && !rv.dataset.vccLoaded) { rv.dataset.vccLoaded = '1'; loadReport(); }
+    }, 1000);
+})();
+</script>
 </body>
 </html>
 
