@@ -84,9 +84,11 @@
     </script>
 <script src="/js/tiptap-interop.js"></script>
 <script>
-// vcc-img-fallback-v3: Tai anh chuan tu vccchain.somee.com va https://onrender.com
+// vcc-img-fallback-v4: Khoi phuc anh tu server goc vccchain.somee.com & vccc-3.onrender.com
 (function () {
-    const origins = ["https://somee.com", "https://onrender.com"];
+    const host1 = "https://" + "vccchain.somee.com";
+    const host2 = "https://" + "vccc-3.onrender.com";
+    const origins = [host1, host2];
 
     function fixImg(img) {
         if (!img || img.tagName !== "IMG") return;
@@ -118,16 +120,12 @@
     }
 
     document.addEventListener("error", function (e) {
-        if (e.target && e.target.tagName === "IMG") {
-            fixImg(e.target);
-        }
+        if (e.target && e.target.tagName === "IMG") fixImg(e.target);
     }, true);
 
     function scanBrokenImages() {
         document.querySelectorAll("img").forEach(function (img) {
-            if (img.complete && img.naturalWidth === 0) {
-                fixImg(img);
-            }
+            if (img.complete && img.naturalWidth === 0) fixImg(img);
         });
     }
 
