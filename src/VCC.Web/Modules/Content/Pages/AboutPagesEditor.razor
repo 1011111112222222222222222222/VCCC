@@ -52,7 +52,15 @@
     <RichEditor @key='_page.Key + "En"' Value='@Get(_page.Key + "HtmlEn")'
                 ValueChanged='html => Data[_page.Key + "HtmlEn"] = html' />
 
-    <p class="vcc-note">Sửa xong bấm "Lưu tất cả nội dung" ở đầu trang.</p>
+    <div style="position:fixed;right:20px;bottom:20px;z-index:9999;display:flex;gap:10px;align-items:center;background:#fff;padding:10px 14px;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 6px 20px rgba(15,23,42,.2)">
+        @if (!string.IsNullOrEmpty(Message))
+        {
+            <span style="max-width:360px">@Message</span>
+        }
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@Busy" @onclick="OnSave">
+            @((MarkupString)(Busy ? "&#272;ang l&#432;u..." : "L&#432;u t&#7845;t c&#7843; n&#7897;i dung"))
+        </button>
+    </div>
 </div>
 
 @code {
@@ -69,6 +77,10 @@
     };
 
     [Parameter, EditorRequired] public JsonObject Data { get; set; } = default!;
+
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Message { get; set; }
 
     private PageInfo _page = Pages[0];
     private string? _error;

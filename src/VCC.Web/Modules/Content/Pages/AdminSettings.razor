@@ -186,6 +186,9 @@
             b.OpenComponent<VCC.Web.Modules.Content.Pages.AboutPagesEditor>(s++);
             b.SetKey(_data);
             b.AddAttribute(s++, "Data", _data);
+            b.AddAttribute(s++, "OnSave", EventCallback.Factory.Create(this, Save));
+            b.AddAttribute(s++, "Busy", _busy);
+            b.AddAttribute(s++, "Message", _error ?? _ok);
             b.CloseComponent();
         }
         else
