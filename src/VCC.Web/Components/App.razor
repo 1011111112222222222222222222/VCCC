@@ -84,20 +84,62 @@
     </script>
 <script src="/js/tiptap-interop.js"></script>
 <script>
-// vcc-img-fallback: Tu dong bo query string loi & thay anh du phong neu anh bi vo
-document.addEventListener("error", function (e) {
-    const img = e.target;
-    if (img && img.tagName === "IMG" && !img.dataset.fallbackDone) {
-        img.dataset.fallbackDone = "1";
-        if (img.src.includes("?")) {
-            img.src = img.src.split("?")[0];
-        } else {
-            img.src = "/assets/images/branding/logo_vcc_header.webp";
+// vcc-img-fallback-v2: Tu dong khoi phuc toan bo anh Banner & San pham tu server goc neu file tinh chua co
+(function () {
+    const origins = ["https://somee.com", "https://onrender.com"];
+
+    function fixImg(img) {
+        if (!img || img.tagName !== "IMG") return;
+        const rawSrc = img.getAttribute("src") || "";
+        if (!rawSrc || rawSrc.startsWith("data:")) return;
+
+        // Loai bo query ?width=... neu gay loi
+        let cleanPath = rawSrc.split("?")[0];
+        if (cleanPath.startsWith("http")) {
+            try { cleanPath = new URL(cleanPath).pathname; } catch (e) {}
+        }
+        if (!cleanPath.startsWith("/")) cleanPath = "/" + cleanPath;
+
+        const step = parseInt(img.dataset.tryStep || "0", 10);
+        if (step === 0 && rawSrc.includes("?")) {
+            img.dataset.tryStep = "1";
+            img.src = cleanPath;
+        } else if (step <= 1) {
+            img.dataset.tryStep = "2";
+            img.src = origins[0] + cleanPath;
+        } else if (step === 2) {
+            img.dataset.tryStep = "3";
+            img.src = origins[1] + cleanPath;
+        } else if (step === 3) {
+            img.dataset.tryStep = "4";
+            img.src = "/favicon.ico";
             img.style.objectFit = "contain";
-            img.style.padding = "8px";
+            img.style.padding = "10px";
         }
     }
-}, true);
+
+    document.addEventListener("error", function (e) {
+        if (e.target && e.target.tagName === "IMG") {
+            fixImg(e.target);
+        }
+    }, true);
+
+    // Quet ngay cac anh da bao loi truoc khi script kip chay
+    function scanBrokenImages() {
+        document.querySelectorAll("img").forEach(function (img) {
+            if (img.complete && img.naturalWidth === 0) {
+                fixImg(img);
+            }
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", scanBrokenImages);
+    } else {
+        scanBrokenImages();
+    }
+    setInterval(scanBrokenImages, 1500);
+})();
 </script>
 </body>
 </html>
