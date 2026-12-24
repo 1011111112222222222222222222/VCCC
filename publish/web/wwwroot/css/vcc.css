@@ -1,4 +1,4 @@
-﻿/* =====================================================================
+/* =====================================================================
    VCC — CSS TỐI ƯU ĐA THIẾT BỊ (Desktop / Tablet / Điện thoại)
    - Giữ nguyên toàn bộ class cũ, chỉ gom trùng lặp + bổ sung responsive
    - Breakpoints: 1100px (laptop nhỏ) · 900px (tablet) · 700px (phone) · 400px (phone nhỏ)
@@ -4438,3 +4438,43 @@ main article:has(img) img {
     }
 }
 /* === END VCC TECH EDITORIAL SEO LAYOUT === */
+
+
+/* === AUTO-FIX: CÂN ĐỐI CHIỀU CAO HÌNH ẢNH & NỘI DUNG TRANG CÔNG NGHỆ === */
+.about-tech-grid,
+.tech-detail-grid,
+div:has(> img[src*="say-"]),
+.row:has(img) {
+    align-items: stretch !important;
+}
+
+/* Ép khung chứa ảnh bên trái cao bằng đúng cột nội dung bên phải */
+.tech-image-card,
+.about-image-box,
+.card:has(> img) {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    height: 100% !important;
+    overflow: hidden;
+}
+
+/* Giúp ảnh lấp đầy khung đều đẹp, không để lại khoảng trắng thừa bên dưới */
+.tech-image-card img,
+.about-image-box img,
+.card:has(> img) > img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important; /* Đổi thành 'contain' nếu muốn giữ nguyên viền tô/đĩa không bị cắt */
+    border-radius: 12px;
+    display: block;
+}
+
+@media (max-width: 991px) {
+    .tech-image-card,
+    .about-image-box,
+    .card:has(> img) {
+        height: auto !important;
+        max-height: 400px;
+    }
+}
