@@ -109,10 +109,7 @@
 
 @* ===== HERO BANNER + PANEL SẢN PHẨM DỌC + TRUST ===== *@
 <section class="vh vcc-hero-full-marquee-host kfm-hero" aria-label="@Ui.T("Giới thiệu Vietcold Chain", "Vietcold Chain Overview")">
-    <ProductImage class="vh-bg"
-                  Src="@banner"
-                  Alt="@Ui.T("Nhà máy sấy thăng hoa và hệ thống kho lạnh Vietcold Chain", "Vietcold Chain freeze-drying plant and cold storage facility")"
-                  Widths="new[] { 800, 1600 }" Width="1600" Height="700" Eager="true" High="true" />
+    <img class="vh-bg" src="@banner" alt="@Ui.T("Nhà máy sấy thăng hoa và hệ thống kho lạnh Vietcold Chain", "Vietcold Chain freeze-drying plant and cold storage facility")" width="1600" height="700" loading="eager" fetchpriority="high" />
     <div class="vh-shade" aria-hidden="true"></div>
     <div class="vh-in vh-single vcc-vh-in-wide">
         <div class="vcc-hero-content-wrap vcc-hero-split">
@@ -138,52 +135,7 @@
                 </ul>
             </div>
 
-            @if (count > 0)
-            {
-                <aside class="vpm-panel" aria-labelledby="vpm-heading">
-                    <header class="vpm-head">
-                        <h2 id="vpm-heading">@Ui.T("Sản phẩm bán lẻ nổi bật", "Featured retail products")</h2>
-                    </header>
-
-                    <div class="vpm-window @(looping ? null : "is-static")">
-                        <ul class="vpm-track" @ref="_track">
-                            @for (var i = 0; i < items.Count; i++)
-                            {
-                                var p = items[i];
-                                var name = ProductText.WithWeight(p.Title(Ui.Lang), p.RetailWeight, p.Packaging);
-                                var clone = i >= count;
-                                var tab = clone ? "-1" : null;
-                                var eager = i < 4;
-
-                                <li class="vpm-item @(clone ? "is-clone" : null)"
-                                    @key="@($"{p.Id}-{i}")"
-                                    aria-hidden="@(clone ? "true" : null)"
-                                    data-nosnippet="@(clone ? "" : null)">
-
-                                    <a class="vpm-thumb" href="/products/@p.Slug" tabindex="-1" aria-hidden="true">
-                                        <ProductImage Src="@p.Images[0]" Alt="@(clone ? "" : name)"
-                                                      Widths="new[] { 96, 200 }" Sizes="88px" Width="88" Height="88"
-                                                      Eager="@eager" />
-                                    </a>
-
-                                    <div class="vpm-info">
-                                        <h3><a class="vpm-name" href="/products/@p.Slug" title="@name" tabindex="@tab">@name</a></h3>
-
-                                        <div class="vpm-row">
-                                            <span class="vpm-price">@ProductText.Vnd(p.RetailPrice!.Value)</span>
-                                            <button type="button" class="vpm-add" tabindex="@tab"
-                                                    @onclick="() => AddToCart(p)"
-                                                    aria-label="@Ui.T($"Thêm {name} vào giỏ hàng", $"Add {name} to cart")">
-                                                + @Ui.T("Giỏ hàng", "Cart")
-                                            </button>
-                                        </div>
-                                    </div>
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                </aside>
-            }
+            <ProductVerticalMarquee Products="heroProducts" OnAdd="AddToCart" />
         </div>
     </div>
 </section>
