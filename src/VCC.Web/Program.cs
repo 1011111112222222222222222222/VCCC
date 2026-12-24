@@ -68,20 +68,13 @@ builder.Services.AddSingleton(typeof(CatalogState));
 
 var app = builder.Build();
 app.UseWebSockets();
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+var fwdOpts = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
-
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
-
+};
+fwdOpts.KnownNetworks.Clear();
+fwdOpts.KnownProxies.Clear();
+app.UseForwardedHeaders(fwdOpts);
 app.UseResponseCompression();
 
 app.UseImageOptimization(); // thu nhỏ ảnh khi URL có ?width=
