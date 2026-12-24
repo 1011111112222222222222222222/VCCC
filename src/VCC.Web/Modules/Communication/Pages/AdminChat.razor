@@ -1,4 +1,4 @@
-﻿@page "/admin/chat"
+@page "/admin/chat"
 @using VCC.Web.Modules.Communication
 @using static VCC.Web.Modules.Communication.CommunicationApi
 @inject CommunicationApi CommApi
@@ -441,6 +441,18 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(2500);
+                if (_loading)
+                {
+                    _loading = false;
+                    await InvokeAsync(StateHasChanged);
+                }
+            });
+        }
         if (!firstRender) return;
         await Session.InitAsync();
         if (!Session.IsStaff)
@@ -584,3 +596,15 @@
         _cts?.Dispose();
     }
 }
+
+<script id="vcc-admin-loading-guard">
+    setTimeout(function () {
+        // Nếu sau 4 giây vẫn kẹt màn hình Đang tải thì tự động reload hoặc mở lại kết nối
+        if (document.body && document.body.innerText.includes('Đang tải...')) {
+            console.warn('Admin loading timeout - forcing Blazor reconnect');
+            if (window.Blazor && typeof window.Blazor.reconnect === 'function') {
+                window.Blazor.reconnect();
+            }
+        }
+    }, 4000);
+</script>

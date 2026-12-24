@@ -345,3 +345,14 @@ else _error = r.Error;
 }
 private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 }
+<script id="vcc-admin-loading-guard">
+    setTimeout(function () {
+        // Nếu sau 4 giây vẫn kẹt màn hình Đang tải thì tự động reload hoặc mở lại kết nối
+        if (document.body && document.body.innerText.includes('Đang tải...')) {
+            console.warn('Admin loading timeout - forcing Blazor reconnect');
+            if (window.Blazor && typeof window.Blazor.reconnect === 'function') {
+                window.Blazor.reconnect();
+            }
+        }
+    }, 4000);
+</script>
