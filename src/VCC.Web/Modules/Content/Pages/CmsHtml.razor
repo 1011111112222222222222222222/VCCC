@@ -5,17 +5,47 @@
 @inject UiState Ui
 
 <link rel="stylesheet" href="css/vcc-editor.css?v=1" />
-@if (Site.Text("aboutImg_" + System.Text.RegularExpressions.Regex.Replace(Name, "(?<!^)([A-Z])", "-$1").ToLowerInvariant()) is { Length: > 0 } image)
+<style>
+    .vcc-article { max-width: 1140px; margin: 40px auto; padding: 0 16px; display: grid; gap: 36px; align-items: start; }
+    .vcc-article.two { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+    .vcc-article figure { margin: 0; width: 100%; max-width: 640px; justify-self: center; }
+    .vcc-article figure img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; border-radius: 16px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+    .vcc-article .vcc-seo-content { max-width: none; width: 100%; margin: 0; padding: 0; overflow-wrap: anywhere; }
+    .vcc-article .vcc-seo-content > :first-child { margin-top: 0; }
+    .vcc-article .vcc-seo-content img { max-height: 480px; width: auto; max-width: 100%; }
+    @@media (max-width: 800px) {
+        .vcc-article { margin: 24px auto; gap: 20px; }
+        .vcc-article.two { grid-template-columns: minmax(0, 1fr); }
+        .vcc-article figure img { max-height: 280px; }
+    }
+</style>
+
+@if (Image.Length > 0 || Html.Length > 0)
 {
-    <div class="vcc-seo-content"><img src="@image" alt="Vietcold Chain" /></div>
-}
-@if (Site.Localized(Name + "Html", Ui.Lang) is { Length: > 0 } html)
-{
-    <div class="vcc-seo-content">@((MarkupString)html)</div>
+    <div class="vcc-article @(Image.Length > 0 && Html.Length > 0 ? "two" : "")">
+        @if (Image.Length > 0)
+        {
+            <figure><img src="@Image" alt="Vietcold Chain" /></figure>
+        }
+        @if (Html.Length > 0)
+        {
+            <div class="vcc-seo-content">@((MarkupString)Html)</div>
+        }
+    </div>
 }
 
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string Fallback { get; set; } = "";
+
+    private string Read(string suffix) => Site.Text(Name + suffix, Site.Text(Fallback + suffix));
+
+    private string Html =>
+        Ui.Lang == "en" && Read("HtmlEn") is { Length: > 0 } en ? en : Read("HtmlVi");
+
+    // sayThangHoa -> aboutImg_say-thang-hoa
+    private string Image => Site.Text("aboutImg_" +
+        System.Text.RegularExpressions.Regex.Replace(Name, "(?<!^)([A-Z])", "-$1").ToLowerInvariant());
 
     protected override async Task OnInitializedAsync()
     {
