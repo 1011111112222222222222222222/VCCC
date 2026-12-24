@@ -1,4 +1,4 @@
-﻿/* =====================================================
+/* =====================================================
    VCC ADMIN DESIGN SYSTEM
    Shared style for all admin tabs
 ===================================================== */
@@ -1184,4 +1184,112 @@ td {
         padding: 14px;
         border-radius: 12px;
     }
+}
+
+
+/* === vcc-admin-shell-v2: Khôi phục giao diện chuẩn trang quản trị & Tiptap === */
+.vcc-admin-shell {
+    background: #f8fafc;
+    min-height: 85vh;
+    color: #0f172a;
+    padding-bottom: 48px;
+}
+
+.vcc-admin-control-bar {
+    background: #0f172a;
+    color: #fff;
+    padding: 14px 0;
+    border-bottom: 1px solid #1e293b;
+}
+
+.vcc-admin-control-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.vcc-admin-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.vcc-admin-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #ea580c;
+    color: #fff;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.vcc-admin-user-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vcc-admin-user-title em {
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(234, 88, 12, 0.25);
+    color: #fb923c;
+}
+
+.vcc-admin-user small {
+    display: block;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.vcc-admin-control-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.vcc-admin-view-site, .vcc-admin-logout {
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+}
+
+.vcc-admin-logout:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+.vcc-admin-content {
+    padding-top: 24px;
+}
+
+/* Đảm bảo khung soạn thảo Tiptap luôn hiển thị rõ ràng và cho phép nhập liệu */
+.tiptap, .ProseMirror {
+    min-height: 180px !important;
+    padding: 12px 14px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    outline: none !important;
+    cursor: text !important;
+}
+
+.tiptap:focus, .ProseMirror:focus {
+    border-color: #ea580c !important;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15) !important;
 }

@@ -18,7 +18,17 @@
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
-    <script src="_framework/blazor.web.js"></script>
+    <script src="_framework/blazor.web.js" autostart="false"></script>
+    <script>
+        Blazor.start({
+            circuit: {
+                configureSignalR: function (builder) {
+                    // Cho phép dùng cả WebSockets, ServerSentEvents và LongPolling để không bao giờ bị treo trên Render
+                    builder.withUrl("/_blazor", 1 | 2 | 4);
+                }
+            }
+        });
+    </script>
     <script src="js/vcc-product-motion.js?v=20261217-01"></script>
     <script>
         /* giữ nguyên khối vccOpenCart / vccCloseCart của bạn */
@@ -347,6 +357,22 @@
         if (e.key === 'Enter' && e.target && (e.target.id === 'vcc-admin-email' || e.target.id === 'vcc-admin-password')) {
             e.preventDefault();
             doAdminLogin();
+        }
+    }, true);
+})();
+</script>
+<script id="vcc-admin-nav-guard">
+(function () {
+    // Đảm bảo bấm vào các tab trong Admin luôn chuyển trang mượt mà
+    document.addEventListener('click', function (e) {
+        var tab = e.target && e.target.closest('.vcc-admin-tab-link');
+        if (tab && tab.href) {
+            var targetUrl = tab.href;
+            setTimeout(function () {
+                if (window.location.href !== targetUrl) {
+                    window.location.href = targetUrl;
+                }
+            }, 350);
         }
     }, true);
 })();
