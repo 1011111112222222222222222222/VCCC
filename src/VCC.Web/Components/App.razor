@@ -378,6 +378,23 @@
     }, true);
 })();
 </script>
+<script id="vcc-cms-tab-fallback">
+(function () {
+    document.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest('.admin-cms-tab');
+        if (!btn) return;
+        var tabId = btn.getAttribute('data-tab-id');
+        if (!tabId && btn.textContent && btn.textContent.includes('7.')) tabId = 'certs';
+        if (tabId) {
+            setTimeout(function () {
+                if (!btn.classList.contains('active')) {
+                    window.location.href = '/admin/settings?tab=' + encodeURIComponent(tabId);
+                }
+            }, 300);
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
 
