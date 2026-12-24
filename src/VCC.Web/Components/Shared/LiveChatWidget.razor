@@ -25,7 +25,7 @@
                     <strong>@Ui.T("Linh - Tư vấn viên VCC", "Linh - VCC Support")</strong>
                     <small>● @Ui.T("Đang trực tuyến", "Online")</small>
                 </div>
-                <button type="button" @onclick="CloseChat">×</button>
+                <button type="button" class="vcc-chat-close" title="Đóng khung chat" aria-label="Đóng khung chat" @onclick="CloseChat" @onclick:stopPropagation="true">×</button>
             </div>
 
             <div class="vcc-chat-body">
@@ -239,10 +239,37 @@
             padding: 6px 12px;
             cursor: pointer;
         }
+    .vcc-chat-window {
+        animation: vccChatPopIn 0.25s ease-out;
+    }
+    @@keyframes vccChatPopIn {
+        from { opacity: 0; transform: translateY(14px) scale(0.96); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .vcc-chat-close {
+        background: rgba(255, 255, 255, 0.16) !important;
+        color: #fff !important;
+        border: none !important;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        font-size: 18px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        position: relative;
+        z-index: 20;
+        transition: background 0.15s ease;
+    }
+    .vcc-chat-close:hover {
+        background: rgba(255, 255, 255, 0.3) !important;
+    }
 </style>
 
 @code {
-    private bool IsOpen = false;
+    private bool IsOpen = true;
     private bool _hasUnreadBot = true;
     private bool _isTyping = false;
     private string _sessionId = Guid.NewGuid().ToString("N");
@@ -256,7 +283,7 @@
     protected override void OnInitialized()
     {
         // Ở trang admin chỉ hiện nút, không tự mở khung chat
-        if (IsAdminPage) IsOpen = false;
+        IsOpen = !IsAdminPage;
     }
 
     private void OpenChat()
