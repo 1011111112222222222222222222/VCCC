@@ -828,6 +828,50 @@
     }, true);
 })();
 </script>
+<script id="vcc-settings-tabs">
+(function () {
+    function set(el, prop, val) {
+        if (el.style.getPropertyValue(prop) !== val) el.style.setProperty(prop, val, 'important');
+    }
+    function fix() {
+        var first = Array.from(document.querySelectorAll('button')).find(function (b) {
+            return b.textContent.includes('Liên Hệ & Hotline');
+        });
+        if (!first) return;
+        var bar = first.parentElement;
+        set(bar, 'display', 'flex');
+        set(bar, 'flex-wrap', 'wrap');
+        set(bar, 'gap', '8px');
+        // Khung trắng tự cao theo số hàng, không để thẻ bên dưới đè lên nút
+        [bar, bar.parentElement].forEach(function (el) {
+            set(el, 'height', 'auto');
+            set(el, 'max-height', 'none');
+            set(el, 'overflow', 'visible');
+        });
+        set(bar, 'position', 'relative');
+        set(bar, 'z-index', '5');
+
+        var buttons = Array.from(bar.children).filter(function (b) { return b.tagName === 'BUTTON'; });
+        var isOther = function (b) { return /^(\d+\.\s*)?Khác$/.test(b.textContent.trim()); };
+        buttons.sort(function (a, b) { return isOther(a) - isOther(b); });
+        buttons.forEach(function (btn, i) {
+            set(btn, 'order', String(i));
+            set(btn, 'margin', '0');
+            set(btn, 'cursor', 'pointer');
+            var walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+            var node;
+            while ((node = walker.nextNode())) {
+                if (!node.nodeValue.trim()) continue;
+                var text = (i + 1) + '. ' + node.nodeValue.trim().replace(/^\d+\.\s*/, '');
+                if (node.nodeValue.trim() !== text) node.nodeValue = text;
+                break;
+            }
+        });
+    }
+    new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    fix();
+})();
+</script>
 </body>
 </html>
 
