@@ -18,7 +18,18 @@
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
-    <script src="_framework/blazor.web.js"></script>
+    <script src="_framework/blazor.web.js" autostart="false"></script>
+    <script>
+        Blazor.start({
+            ssr: { disableDomPreservation: true },
+            circuit: {
+                configureSignalR: function (builder) {
+                    // Dùng LongPolling (4) qua HTTP chuẩn để không bao giờ bị proxy Render chặn WebSocket
+                    builder.withUrl("/_blazor", 4);
+                }
+            }
+        });
+    </script>
     <script src="js/vcc-product-motion.js?v=20261217-01"></script>
     <script>
         /* giữ nguyên khối vccOpenCart / vccCloseCart của bạn */

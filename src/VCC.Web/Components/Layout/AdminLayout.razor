@@ -149,52 +149,52 @@ else
 
         <nav class="vcc-admin-tabs" aria-label="Admin navigation">
             <div class="vcc-admin-tabs-inner">
-                <NavLink href="/admin/settings" class="vcc-admin-tab-link">
+                <a href="/admin/settings" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/settings") ? "active" : "")">
                     <span class="vcc-tab-icon">◎</span>
                     @Ui.T("Nội Dung Website (CMS)", "Website Content (CMS)")
-                </NavLink>
-                <NavLink href="/admin/certifications" class="vcc-admin-tab-link">
+                </a>
+                <a href="/admin/certifications" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/certifications") ? "active" : "")">
                     <span class="vcc-tab-icon">🏅</span>
                     @Ui.T("Chứng Nhận (Logo)", "Certifications")
-                </NavLink>
+                </a>
 
                 @if (Session.IsAdminOrManager)
                 {
-                    <NavLink href="/admin/products" class="vcc-admin-tab-link">
+                    <a href="/admin/products" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/products") ? "active" : "")">
                         <span class="vcc-tab-icon">▦</span>
                         @Ui.T("Quản Lý Sản Phẩm (20)", "Product Management (20)")
-                    </NavLink>
+                    </a>
                 }
 
-                <NavLink href="/admin/orders" class="vcc-admin-tab-link">
+                <a href="/admin/orders" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/orders") ? "active" : "")">
                     <span class="vcc-tab-icon">▧</span>
                     @Ui.T("Yêu Cầu Báo Giá (23)", "Quotation Requests (23)")
-                </NavLink>
+                </a>
 
                 @if (Session.IsAdminOrManager)
                 {
-                    <NavLink href="/admin/analytics" class="vcc-admin-tab-link">
+                    <a href="/admin/analytics" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/analytics") ? "active" : "")">
                         <span class="vcc-tab-icon">▥</span>
                         @Ui.T("Thống Kê Truy Cập", "Website Analytics")
-                    </NavLink>
+                    </a>
 
-                    <NavLink href="/admin/chat" class="vcc-admin-tab-link">
+                    <a href="/admin/chat" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/chat") ? "active" : "")">
                         <span class="vcc-tab-icon">▤</span>
                         @Ui.T("Quản Lý Chat", "Chat Management")
-                    </NavLink>
+                    </a>
                 }
 
                 @if (Session.IsAdmin)
                 {
-                    <NavLink href="/admin/accounts" class="vcc-admin-tab-link">
+                    <a href="/admin/accounts" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/accounts") ? "active" : "")">
                         <span class="vcc-tab-icon">♙</span>
                         @Ui.T("Tài Khoản Nhân Viên", "Staff Accounts")
-                    </NavLink>
+                    </a>
 
-                    <NavLink href="/admin/revenue" class="vcc-admin-tab-link">
+                    <a href="/admin/revenue" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/revenue") ? "active" : "")">
                         <span class="vcc-tab-icon">📊</span>
                         @Ui.T("Báo Cáo Doanh Thu", "Revenue Reports")
-                    </NavLink>
+                    </a>
                 }
             </div>
         </nav>
