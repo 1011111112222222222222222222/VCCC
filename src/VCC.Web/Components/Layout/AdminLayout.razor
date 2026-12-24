@@ -686,4 +686,10 @@ else
         [Required(ErrorMessage = "Mật khẩu là bắt buộc.")]
         public string Password { get; set; } = "";
     }
+
+    private bool IsTabActive(string href)
+    {
+        var path = new Uri(Nav.Uri).AbsolutePath;
+        return path.StartsWith(href, StringComparison.OrdinalIgnoreCase);
+    }
 }
