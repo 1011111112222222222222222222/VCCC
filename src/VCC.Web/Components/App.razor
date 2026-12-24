@@ -20,7 +20,7 @@
     <Routes @rendermode="InteractiveServer" />
     <script src="_framework/blazor.web.js" autostart="false"></script>
     <script>
-        Blazor.start({
+        Blazor.start({ circuit: { reconnectionOptions: { maxRetries: 10, retryIntervalMilliseconds: 1000 } },
             reconnectionOptions: {
                 maxRetries: 10,
                 retryIntervalMilliseconds: 1000
