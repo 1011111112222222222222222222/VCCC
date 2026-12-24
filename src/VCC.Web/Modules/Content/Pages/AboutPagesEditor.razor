@@ -15,6 +15,8 @@
 <div class="vcc-page-panel" @key="_page.Slug">
     <div class="vcc-page-head">
         <h2>Đang sửa: @_page.Name</h2>
+        <button type="button" class="vcc-page-tab active vcc-top-save" style="margin-left:auto" disabled="@Busy" @onclick="OnSave">L&#432;u t&#7845;t c&#7843; n&#7897;i dung</button>
+        <span>@Message</span>
         <a href="@_page.Url" target="_blank">Xem trang ↗</a>
     </div>
 
