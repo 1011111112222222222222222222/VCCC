@@ -7,7 +7,6 @@
     var count = Products.Count;
     var looping = count > 1;
 
-    // Hai nửa giống hệt nhau để vòng lặp -50% liền mạch
     var halfCount = looping ? Math.Max(8, count) : count;
     var items = looping
         ? Enumerable.Range(0, halfCount * 2).Select(i => Products[i % halfCount % count]).ToList()
@@ -18,16 +17,13 @@
 
 @if (count > 0)
 {
-    <aside class="vpm-box" aria-labelledby="vpm-heading">
-        <header class="vpm-head">
-            <span class="vpm-star" aria-hidden="true">★</span>
-            <h2 id="vpm-heading">@Ui.T("Sản phẩm bán lẻ nổi bật", "Featured retail products")</h2>
-        </header>
+    <div class="vpm-unified-card" role="region" aria-label="@Ui.T("Sản phẩm bán lẻ nổi bật", "Featured retail products")">
+        <div class="vpm-unified-header">
+            <span class="vpm-unified-icon" aria-hidden="true">★</span>
+            <span class="vpm-unified-title">@Ui.T("Sản phẩm bán lẻ nổi bật", "Featured retail products")</span>
+        </div>
 
-        <div class="vpm-panel @(looping ? null : "is-static")"
-             role="region"
-             aria-label="@Ui.T("Sản phẩm nổi bật", "Featured products")">
-
+        <div class="vpm-unified-body @(looping ? null : "is-static")">
             <ul class="vpm-track" @ref="_track">
                 @for (var i = 0; i < items.Count; i++)
                 {
@@ -42,7 +38,7 @@
 
                         <a class="vpm-thumb" href="/products/@p.Slug" tabindex="-1" aria-hidden="true">
                             <img src="@p.Images[0]" alt="@(clone ? "" : name)"
-                                 width="84" height="84" loading="eager" decoding="async" />
+                                 width="80" height="80" loading="eager" decoding="async" />
                         </a>
 
                         <div class="vpm-info" data-nosnippet="@(clone ? "" : null)">
@@ -63,70 +59,68 @@
                 }
             </ul>
         </div>
-    </aside>
+    </div>
 }
 
 <style>
-    .vpm-box {
+    .vpm-unified-card {
         display: flex;
         flex-direction: column;
         width: 100%;
-        max-width: 440px;
+        max-width: 430px;
         margin-left: auto;
-        padding: 14px;
-        border-radius: 20px;
-        background: rgba(15, 23, 42, 0.72);
+        border-radius: 18px;
+        overflow: hidden;
+        background: rgba(15, 23, 42, 0.85);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 20px 45px rgba(2, 6, 23, 0.5);
     }
 
-    .vpm-head {
+    .vpm-unified-header {
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 2px 4px 12px;
-        margin-bottom: 10px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        padding: 13px 16px;
+        background: linear-gradient(90deg, rgba(234, 88, 12, 0.92), rgba(194, 65, 12, 0.92));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
     }
 
-    .vpm-star {
+    .vpm-unified-icon {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #f97316, #ea580c);
-        color: #fff;
-        font-size: 13px;
+        background: #fff;
+        color: #ea580c;
+        font-size: 12px;
+        font-weight: 900;
         flex: none;
-        box-shadow: 0 2px 8px rgba(234, 88, 12, 0.45);
     }
 
-    .vpm-head h2 {
-        margin: 0;
+    .vpm-unified-title {
         font-size: 15px;
         font-weight: 800;
-        letter-spacing: 0.01em;
         color: #fff;
-        line-height: 1.3;
+        letter-spacing: 0.01em;
     }
 
-    .vpm-panel {
+    .vpm-unified-body {
         position: relative;
-        height: 360px;
+        height: 365px;
+        padding: 12px 14px;
         overflow: hidden;
-        border-radius: 14px;
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
-        mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%);
     }
 
     .vpm-track {
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        margin: 0 !important;
+        padding: 0 !important;
+        list-style: none !important;
         will-change: transform;
     }
 
@@ -134,36 +128,19 @@
         position: relative;
         display: flex;
         align-items: center;
-        flex: none;
         gap: 12px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         padding: 10px;
-        overflow: hidden;
         background: #fff;
-        border-radius: 14px;
-        box-shadow: 0 4px 12px rgba(2, 6, 23, .24);
-        transition: transform .22s ease, box-shadow .22s ease, opacity .22s ease;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(2, 6, 23, 0.25);
+        transition: transform .2s ease, box-shadow .2s ease;
     }
 
-        .vpm-item::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(110deg, transparent 35%, rgba(251, 146, 60, .22) 50%, transparent 65%);
-            transform: translateX(-120%);
-            animation: vpm-shine 6s ease-in-out infinite;
-        }
-
     @@media (hover: hover) {
-        .vpm-panel:hover .vpm-item {
-            opacity: .85;
-        }
-
-        .vpm-panel .vpm-item:hover {
-            opacity: 1;
+        .vpm-item:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 16px rgba(2, 6, 23, .36);
+            box-shadow: 0 8px 18px rgba(2, 6, 23, 0.38);
         }
 
         .vpm-item:hover .vpm-thumb img {
@@ -173,10 +150,12 @@
 
     .vpm-thumb {
         position: relative;
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         flex: none;
-        width: 82px;
-        height: 82px;
+        width: 78px;
+        height: 78px;
         border-radius: 10px;
         overflow: hidden;
         background: #f8fafc;
@@ -184,13 +163,13 @@
     }
 
         .vpm-thumb img {
-            position: absolute;
-            inset: 0;
-            display: block;
+            position: static !important;
+            display: block !important;
             width: 100% !important;
             height: 100% !important;
             margin: 0 !important;
-            object-fit: cover;
+            padding: 0 !important;
+            object-fit: cover !important;
             transition: transform .3s ease;
         }
 
@@ -251,39 +230,13 @@
             background: #c2410c;
         }
 
-        .vpm-add:active {
-            transform: scale(.94);
-        }
-
-    @@keyframes vpm-shine {
-        0%, 70% {
-            transform: translateX(-120%);
-        }
-
-        100% {
-            transform: translateX(120%);
-        }
-    }
-
     @@media (max-width: 960px) {
-        .vpm-box {
+        .vpm-unified-card {
             max-width: 100%;
         }
 
-        .vpm-panel {
+        .vpm-unified-body {
             height: 320px;
-        }
-    }
-
-    @@media (prefers-reduced-motion: reduce) {
-        .vpm-panel {
-            overflow-y: auto;
-            -webkit-mask-image: none;
-            mask-image: none;
-        }
-
-        .vpm-item.is-clone {
-            display: none;
         }
     }
 </style>
