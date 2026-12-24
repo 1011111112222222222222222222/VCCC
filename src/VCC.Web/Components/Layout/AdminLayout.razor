@@ -14,7 +14,7 @@
 @inject SiteContentState Site
 @inject IJSRuntime JS
 
-@if (!Session.Initialized)
+@if (!Session.Initialized && !_forceLoaded)
 {
     <div class="vcc-login-page">
         <div class="vcc-login-loading">@Ui.T("Đang tải...", "Loading...")</div>
