@@ -3,6 +3,7 @@
 @using System.Globalization
 @using System.Text.Json
 @using System.Text.Json.Nodes
+@using Microsoft.JSInterop
 @using Microsoft.AspNetCore.Components.Forms
 @inject ContentApi Api
 @inject SiteContentState Site
@@ -137,7 +138,18 @@
             b.OpenElement(s++, "div");
             b.AddAttribute(s++, "class", "vcc-admin-field field");
             b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
-            if (_tab == "about" && IsRichTextKey(k)) { RenderTiptapEditor(b, ref s, k); } else { RenderNode(b, ref s, _data[k], v => _data[k] = v, k); }
+            if (_tab == "about" && (k == "aboutStoryP1" || k == "aboutStoryP2"))
+{
+    RenderStoryTiptap(b, ref s, k);
+}
+else if (_tab == "about" && k == "aboutMenuJson")
+{
+    RenderAboutMenuTiptap(b, ref s);
+}
+else
+{
+    RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
+}
             b.CloseElement();
         }
         b.CloseElement();
@@ -285,47 +297,119 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         if (_loaded && _tab == "about")
         {
             _tiptapRef ??= DotNetObjectReference.Create(this);
-            var keys = _data.Select(p => p.Key)
-                .Where(k => TabOf(k) == "about" && !k.StartsWith("aboutImg_") && IsRichTextKey(k))
-                .ToList();
-            foreach (var k in keys)
+            foreach (var sk in new[] { "aboutStoryP1", "aboutStoryP2" })
             {
-                var val = _data[k]?.ToString() ?? "";
-                await JS.InvokeVoidAsync("initVccTiptap", "tiptap-" + k, val, _tiptapRef, nameof(UpdateTiptapField));
+                if (_data[sk] is JsonObject obj)
+                {
+                    await JS.InvokeVoidAsync("initVccTiptap", $"tiptap-{sk}:vi", obj["vi"]?.ToString() ?? "", _tiptapRef, nameof(OnTiptapChanged));
+                    await JS.InvokeVoidAsync("initVccTiptap", $"tiptap-{sk}:en", obj["en"]?.ToString() ?? "", _tiptapRef, nameof(OnTiptapChanged));
+                }
+            }
+            var menuArr = ParseAboutMenuArray();
+            for (int idx = 0; idx < menuArr.Count; idx++)
+            {
+                if (menuArr[idx] is JsonObject item)
+                {
+                    await JS.InvokeVoidAsync("initVccTiptap", $"tiptap-menu:{idx}:HtmlVi", item["HtmlVi"]?.ToString() ?? "", _tiptapRef, nameof(OnTiptapChanged));
+                    await JS.InvokeVoidAsync("initVccTiptap", $"tiptap-menu:{idx}:HtmlEn", item["HtmlEn"]?.ToString() ?? "", _tiptapRef, nameof(OnTiptapChanged));
+                }
             }
         }
     }
 
-    private static bool IsRichTextKey(string key) =>
-        key.Contains("content", StringComparison.OrdinalIgnoreCase) ||
-        key.Contains("desc", StringComparison.OrdinalIgnoreCase) ||
-        key.Contains("body", StringComparison.OrdinalIgnoreCase) ||
-        key.Contains("detail", StringComparison.OrdinalIgnoreCase) ||
-        key.Contains("story", StringComparison.OrdinalIgnoreCase) ||
-        key.Contains("intro", StringComparison.OrdinalIgnoreCase);
-
-    [JSInvokable]
-    public void UpdateTiptapField(string key, string html)
+    private JsonArray ParseAboutMenuArray()
     {
-        _data[key] = html;
+        var node = _data["aboutMenuJson"];
+        if (node is JsonArray arr) return arr;
+        var raw = node?.ToString();
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            try { return JsonNode.Parse(raw) as JsonArray ?? new JsonArray(); } catch { }
+        }
+        return new JsonArray();
     }
 
-    private void RenderTiptapEditor(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s, string key)
+    [JSInvokable]
+    public void OnTiptapChanged(string targetKey, string html)
     {
-        var editorId = "tiptap-" + key;
+        var parts = targetKey.Split(':');
+        if (parts.Length == 2 && (parts[0] == "aboutStoryP1" || parts[0] == "aboutStoryP2"))
+        {
+            if (_data[parts[0]] is not JsonObject obj)
+            {
+                obj = new JsonObject();
+                _data[parts[0]] = obj;
+            }
+            obj[parts[1]] = html;
+        }
+        else if (parts.Length == 3 && parts[0] == "menu" && int.TryParse(parts[1], out int idx))
+        {
+            var arr = ParseAboutMenuArray();
+            if (idx >= 0 && idx < arr.Count && arr[idx] is JsonObject item)
+            {
+                item[parts[2]] = html;
+                _data["aboutMenuJson"] = arr.ToJsonString();
+            }
+        }
+    }
+
+    private void RenderStoryTiptap(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s, string key)
+    {
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "style", "grid-column: 1 / -1;");
+        b.OpenElement(s++, "label"); b.AddAttribute(s++, "style", "font-weight:700;color:#0f172a"); b.AddContent(s++, $"{key} (Tiếng Việt - Chuẩn SEO)"); b.CloseElement();
+        RenderWordTiptapBox(b, ref s, $"tiptap-{key}:vi");
+
+        b.OpenElement(s++, "label"); b.AddAttribute(s++, "style", "font-weight:700;color:#0f172a"); b.AddContent(s++, $"{key} (English - SEO)"); b.CloseElement();
+        RenderWordTiptapBox(b, ref s, $"tiptap-{key}:en");
+        b.CloseElement();
+    }
+
+    private void RenderAboutMenuTiptap(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s)
+    {
+        var arr = ParseAboutMenuArray();
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "style", "grid-column: 1 / -1;");
+        b.OpenElement(s++, "h3"); b.AddAttribute(s++, "style", "margin:8px 0;color:#0f172a"); b.AddContent(s++, "Soạn Bài Chi Tiết Các Trang Mục Về Chúng Tôi & Sản Phẩm"); b.CloseElement();
+
+        for (int i = 0; i < arr.Count; i++)
+        {
+            if (arr[i] is not JsonObject item) continue;
+            var nameVi = item["NameVi"]?.ToString() ?? item["Id"]?.ToString() ?? $"Mục {i + 1}";
+            var link = item["Link"]?.ToString() ?? "";
+
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "class", "vcc-subpage-editor-card");
+            b.OpenElement(s++, "h3"); b.AddContent(s++, $"{i + 1}. {nameVi} ({link})"); b.CloseElement();
+
+            b.OpenElement(s++, "label"); b.AddAttribute(s++, "style", "font-weight:600"); b.AddContent(s++, "Nội dung Tiếng Việt:"); b.CloseElement();
+            RenderWordTiptapBox(b, ref s, $"tiptap-menu:{i}:HtmlVi");
+
+            b.OpenElement(s++, "label"); b.AddAttribute(s++, "style", "font-weight:600"); b.AddContent(s++, "Nội dung Tiếng Anh (English):"); b.CloseElement();
+            RenderWordTiptapBox(b, ref s, $"tiptap-menu:{i}:HtmlEn");
+            b.CloseElement();
+        }
+        b.CloseElement();
+    }
+
+    private void RenderWordTiptapBox(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s, string editorId)
+    {
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-tiptap-wrapper");
-        b.AddAttribute(s++, "style", "grid-column: 1 / -1;");
 
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-tiptap-toolbar");
 
-        var tools = new (string Cmd, string Label)[] {
-            ("bold", "B"), ("italic", "I"), ("strike", "S"),
-            ("h2", "H2 Tiêu đề"), ("h3", "H3 Mục nhỏ"),
-            ("bulletList", "• Danh sách"), ("orderedList", "1. Đánh số"),
-            ("alignLeft", "Trái"), ("alignCenter", "Giữa"),
-            ("addLink", "🔗 Link"), ("addImage", "🖼️ Ảnh + ALT")
+        var tools = new (string Cmd, string Label, string Title)[] {
+            ("undo", "↶", "Hoàn tác"), ("redo", "↷", "Làm lại"),
+            ("paragraph", "P", "Đoạn văn thường"), ("h1", "H1", "Tiêu đề chính H1"), ("h2", "H2", "Tiêu đề mục H2"), ("h3", "H3", "Tiêu đề nhỏ H3"),
+            ("bold", "B", "In đậm"), ("italic", "I", "In nghiêng"), ("underline", "U", "Gạch chân"), ("strike", "S", "Gạch ngang"),
+            ("highlight", "🖍️", "Tô sáng chữ"),
+            ("alignLeft", "⬅", "Căn trái"), ("alignCenter", "⬌", "Căn giữa"), ("alignRight", "➡", "Căn phải"), ("alignJustify", "☰", "Căn đều 2 bên"),
+            ("bulletList", "• List", "Danh sách chấm"), ("orderedList", "1. List", "Danh sách số"),
+            ("blockquote", "❝", "Trích dẫn"), ("hr", "―", "Đường kẻ ngang"),
+            ("addLink", "🔗 Link", "Chèn liên kết"), ("addImage", "🖼️ Ảnh", "Chèn ảnh + ALT SEO"),
+            ("clear", "🧹", "Xóa định dạng")
         };
 
         foreach (var t in tools)
@@ -333,10 +417,20 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
             var cmd = t.Cmd;
             b.OpenElement(s++, "button");
             b.AddAttribute(s++, "type", "button");
+            b.AddAttribute(s++, "title", t.Title);
             b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => JS.InvokeVoidAsync("execVccTiptapCmd", editorId, cmd, null)));
             b.AddContent(s++, t.Label);
             b.CloseElement();
         }
+
+        // Bộ chọn màu chữ
+        b.OpenElement(s++, "input");
+        b.AddAttribute(s++, "type", "color");
+        b.AddAttribute(s++, "class", "vcc-tiptap-color");
+        b.AddAttribute(s++, "title", "Chọn màu chữ");
+        b.AddAttribute(s++, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => JS.InvokeVoidAsync("execVccTiptapCmd", editorId, "color", e.Value?.ToString())));
+        b.CloseElement();
+
         b.CloseElement();
 
         b.OpenElement(s++, "div");
