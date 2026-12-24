@@ -14,13 +14,7 @@
 @inject SiteContentState Site
 @inject IJSRuntime JS
 
-@if (!Session.Initialized && !_forceLoaded)
-{
-    <div class="vcc-login-page">
-        <div class="vcc-login-loading">@Ui.T("Đang tải...", "Loading...")</div>
-    </div>
-}
-else if (!Session.IsStaff)
+@if (!Session.IsStaff)
 {
     <div class="vcc-login-page">
         <section class="vcc-login-card" aria-labelledby="vcc-login-title">
