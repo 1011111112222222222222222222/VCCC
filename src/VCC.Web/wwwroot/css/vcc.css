@@ -5247,3 +5247,21 @@ grid-template-columns: 1fr !important;
     background: linear-gradient(135deg, #f97316, #ea580c) !important;
     border-color: #ea580c !important;
 }
+/* === FIX CHU TRANG TREN NEN TRANG SAN PHAM NOI BAT === */
+.vcc-shop-card,
+.vcc-home-motion-card,
+.vcc-product-card,
+.vcc-featured-card {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+.vcc-shop-card h1, .vcc-shop-card h2, .vcc-shop-card h3, .vcc-shop-card h4,
+.vcc-home-motion-card h1, .vcc-home-motion-card h2, .vcc-home-motion-card h3, .vcc-home-motion-card h4,
+.vcc-product-card h1, .vcc-product-card h2, .vcc-product-card h3, .vcc-product-card h4,
+.vcc-shop-card .vcc-card-title, .vcc-shop-card a {
+    color: #0f172a !important;
+}
+.vcc-shop-card p, .vcc-shop-card span:not(.badge):not([class*="price"]),
+.vcc-home-motion-card p, .vcc-product-card p {
+    color: #475569 !important;
+}

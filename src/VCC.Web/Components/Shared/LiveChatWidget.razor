@@ -244,7 +244,7 @@
 @code {
     private bool IsOpen = true;
     private bool _hasUnreadBot = true;
-    private bool _isTyping = true;
+    private bool _isTyping = false;
     private string _sessionId = Guid.NewGuid().ToString("N");
     private string _input = "";
     private string _phone = "";
@@ -333,7 +333,8 @@
                 }
                 // [FIXED DOUBLE TRACK] await CommApi.TrackVisitAsync(vid, path);
             }
-            catch { }
+            catch {
+            _isTyping = false; }
         }
 
         // [Optimized] Removed artificial delay
