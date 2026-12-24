@@ -77,7 +77,7 @@
             const origPushState = history.pushState;
             history.pushState = function () {
                 origPushState.apply(this, arguments);
-                setTimeout(trackPageVisit, 200);
+                trackPageVisit();
             };
             window.addEventListener("popstate", () => setTimeout(trackPageVisit, 200));
         })();

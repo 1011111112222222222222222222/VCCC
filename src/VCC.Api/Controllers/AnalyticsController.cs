@@ -27,7 +27,7 @@ public class AnalyticsController(
             }
             var vnNow = DateTime.UtcNow.AddHours(7);
             var today = vnNow.Date;
-            var limitTime = DateTime.UtcNow.AddMinutes(-1);
+            var limitTime = DateTime.UtcNow.AddSeconds(-5);
 
             var exists = await db.PageViews.AnyAsync(x =>
                 x.VisitorId == req.VisitorId && x.Path == req.Path && x.CreatedAt >= limitTime);
