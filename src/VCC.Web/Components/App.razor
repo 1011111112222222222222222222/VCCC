@@ -287,6 +287,70 @@
     }, true);
 })();
 </script>
+<script id="vcc-admin-login-helper">
+(function () {
+    if (window.__vccAdminLoginBound) return;
+    window.__vccAdminLoginBound = true;
+
+    async function doAdminLogin() {
+        var emailEl = document.getElementById('vcc-admin-email');
+        var passEl = document.getElementById('vcc-admin-password');
+        var btnEl = document.getElementById('vcc-admin-submit-btn');
+        if (!emailEl || !passEl) return;
+
+        var email = (emailEl.value || '').trim();
+        var password = passEl.value || '';
+        if (!email || !password) return;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.style.opacity = '0.7';
+        }
+
+        try {
+            var res = await fetch('/admin-login-proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: password })
+            });
+
+            if (res.ok) {
+                window.location.href = '/admin/settings';
+                return;
+            } else {
+                var errText = await res.text();
+                alert('Đăng nhập thất bại: ' + (errText || 'Sai email hoặc mật khẩu!'));
+            }
+        } catch (e) {
+            alert('Lỗi kết nối máy chủ: ' + e.message);
+        } finally {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.style.opacity = '1';
+            }
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest('#vcc-admin-submit-btn')) {
+            e.preventDefault();
+            doAdminLogin();
+        }
+        if (e.target && e.target.closest('.vcc-admin-logout')) {
+            fetch('/admin-logout-proxy', { method: 'POST' }).finally(function () {
+                window.location.href = '/admin';
+            });
+        }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target && (e.target.id === 'vcc-admin-email' || e.target.id === 'vcc-admin-password')) {
+            e.preventDefault();
+            doAdminLogin();
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
 

@@ -1,13 +1,34 @@
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
+using Microsoft.AspNetCore.Http;
 using VCC.Contracts.Identity;
 
 namespace VCC.Web.Services;
 
-/// <summary>Holds the JWT of the signed-in admin/customer for this circuit and persists it in protected local storage.</summary>
-public class AuthSession(ProtectedLocalStorage store)
+/// <summary>Holds the JWT of the signed-in admin/customer for this circuit and persists it in protected local storage & fallback cookie.</summary>
+public class AuthSession(ProtectedLocalStorage store, IHttpContextAccessor httpContextAccessor)
 {
     private const string Key = "vcc_auth";
-    public AuthResponse? Current { get; private set; }
+    public const string CookieName = "vcc_staff_auth";
+
+    private AuthResponse? _current;
+    public AuthResponse? Current
+    {
+        get
+        {
+            if (_current is { } c && c.ExpiresAt > DateTime.UtcNow) return c;
+            var fromCookie = TryReadFromCookie();
+            if (fromCookie is not null)
+            {
+                _current = fromCookie;
+                Initialized = true;
+            }
+            return _current;
+        }
+        private set => _current = value;
+    }
+
     public bool Initialized { get; private set; }
     public event Action? Changed;
 
@@ -19,10 +40,24 @@ public class AuthSession(ProtectedLocalStorage store)
     public bool IsAdminOrManager => IsSignedIn && (Role == Roles.Admin || Role == Roles.Manager);
     public bool IsCustomer => IsSignedIn && Role == Roles.Customer;
 
+    private AuthResponse? TryReadFromCookie()
+    {
+        try
+        {
+            var raw = httpContextAccessor.HttpContext?.Request.Cookies[CookieName];
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var json = Encoding.UTF8.GetString(Convert.FromBase64String(raw));
+            var auth = JsonSerializer.Deserialize<AuthResponse>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (auth is not null && auth.ExpiresAt > DateTime.UtcNow) return auth;
+        }
+        catch { }
+        return null;
+    }
+
     /// <summary>Call from OnAfterRenderAsync (needs JS interop).</summary>
     public async Task InitAsync()
     {
-        if (Initialized) return;
+        if (Initialized && Current is not null) return;
         try
         {
             var r = await store.GetAsync<AuthResponse>(Key);
@@ -36,7 +71,7 @@ public class AuthSession(ProtectedLocalStorage store)
     public async Task SignInAsync(AuthResponse r)
     {
         Current = r; Initialized = true;
-        await store.SetAsync(Key, r);
+        try { await store.SetAsync(Key, r); } catch { }
         Changed?.Invoke();
     }
 

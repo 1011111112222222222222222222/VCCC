@@ -30,6 +30,7 @@ builder.Services.AddRazorComponents()
         options.ClientTimeoutInterval = TimeSpan.FromMinutes(2);
     });
 
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped(typeof(AuthSession));
 builder.Services.AddScoped(typeof(UiState));
 builder.Services.AddSingleton(typeof(CatalogSyncBus));
@@ -150,6 +151,47 @@ app.MapGet("/intro-images/{name}", (string name) =>
     };
     return File.Exists(path) ? Results.File(path, type) : Results.NotFound();
 });
+
+app.MapPost("/admin-login-proxy", async (HttpContext ctx, IHttpClientFactory factory) =>
+{
+    try
+    {
+        using var reader = new StreamReader(ctx.Request.Body);
+        var body = await reader.ReadToEndAsync();
+        var client = factory.CreateClient();
+        var baseUrlStr = apiBase.ToString().TrimEnd('/') + "/";
+        var targetUri = new Uri(new Uri(baseUrlStr), "api/identity/admin/login");
+
+        var res = await client.PostAsync(targetUri, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+        var resBody = await res.Content.ReadAsStringAsync();
+
+        if (res.IsSuccessStatusCode && !string.IsNullOrWhiteSpace(resBody))
+        {
+            var b64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(resBody));
+            ctx.Response.Cookies.Append(VCC.Web.Services.AuthSession.CookieName, b64, new CookieOptions
+            {
+                HttpOnly = false,
+                SameSite = SameSiteMode.Lax,
+                Path = "/",
+                Expires = DateTimeOffset.UtcNow.AddDays(7)
+            });
+        }
+
+        return Results.Content(resBody, "application/json", statusCode: (int)res.StatusCode);
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(detail: ex.Message, statusCode: 500);
+    }
+})
+.DisableAntiforgery();
+
+app.MapPost("/admin-logout-proxy", (HttpContext ctx) =>
+{
+    ctx.Response.Cookies.Delete(VCC.Web.Services.AuthSession.CookieName, new CookieOptions { Path = "/" });
+    return Results.Ok(new { ok = true });
+})
+.DisableAntiforgery();
 
 app.Run();
 
