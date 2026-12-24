@@ -14,10 +14,10 @@
     <link rel="stylesheet" href="css/admin.css?v=20261217-01" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/responsive-base.css" />
-    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <HeadOutlet @rendermode="InteractiveServer" />
 </head>
 <body>
-    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <Routes @rendermode="InteractiveServer" />
     <script src="_framework/blazor.web.js" autostart="false"></script>
     <script>
         Blazor.start({
