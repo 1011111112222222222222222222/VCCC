@@ -248,6 +248,14 @@
         else
         {
         var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
+if (keys.Count == 0 && _tab != "about" && _tab != "certs")
+{
+    var kVi = $"{_tab}_ContentVi";
+    var kEn = $"{_tab}_ContentEn";
+    if (!_data.ContainsKey(kVi)) _data[kVi] = "";
+    if (!_data.ContainsKey(kEn)) _data[kEn] = "";
+    keys = new List<string> { kVi, kEn };
+}
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
         b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header");
@@ -324,6 +332,11 @@ _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nộ
 } catch (Exception ex) { _error = "Lỗi tải ảnh: " + ex.Message; }
 }
 private static string TabOf(string key) {
+    if (key.Contains("_ContentVi", StringComparison.OrdinalIgnoreCase) || key.Contains("_ContentEn", StringComparison.OrdinalIgnoreCase))
+    {
+        var prefix = key.Split('_')[0];
+        if (!string.IsNullOrWhiteSpace(prefix)) return prefix;
+    }
 bool Has(params string[] words) => words.Any(w => key.Contains(w, StringComparison.OrdinalIgnoreCase));
 if (Has("footer", "companyAddress", "workingHours", "googleMap")) return "footer";
 if (ContactKeys.Contains(key) || Has("shipping")) return "contact";
@@ -685,4 +698,5 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         catch { }
     }
 }
+
 
