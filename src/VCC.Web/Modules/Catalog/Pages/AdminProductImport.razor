@@ -24,8 +24,8 @@
         <h2>Bước 1. Chuẩn bị file Word (.docx), Excel (.xlsx, .xls, .csv) hoặc PDF (.pdf)</h2>
         <p>Tạo một bảng có các cột như mẫu dưới. Nhiều quy cách thì giá ghi cách nhau bằng dấu <b>/</b>, đúng thứ tự.</p>
         <table>
-            <tr><th>STT</th><th>Tên sản phẩm</th><th>Quy cách</th><th>Giá bán</th><th>File ảnh</th></tr>
-            <tr><td>1</td><td>Xoài sấy thăng hoa</td><td>Gói 40g / 20g</td><td>65.000 / 35.000</td><td>xoai-say.jpg</td></tr>
+            <tr><th>STT</th><th>Tên sản phẩm</th><th>Quy cách</th><th>Giá bán</th><th>Giá vốn</th><th>File ảnh</th></tr>
+            <tr><td>1</td><td>Xoài sấy thăng hoa</td><td>Gói 40g / 20g</td><td>65.000 / 35.000</td><td>40.000 / 22.000</td><td>xoai-say.jpg</td></tr>
         </table>
         <p>Ảnh cần chép sẵn vào <code>wwwroot/assets/images/products/</code>.</p>
     </div>
@@ -75,8 +75,7 @@
                             <td>@r.Name</td>
                             <td>@r.Spec</td>
                             <td>
-                                <input class="vcc-imp-price" @bind="r.Price" @bind:after="() => CheckRowAsync(r)"
-                                       disabled="@_busy" placeholder="VD: 65.000 / 35.000" />
+                                <input class="vcc-imp-price" @bind="r.Price" @bind:after="() => CheckRowAsync(r)" disabled="@_busy" placeholder="65.000" /></td><td><input class="vcc-imp-price" @bind="r.CostPrice" @bind:after="() => CheckRowAsync(r)" disabled="@_busy" placeholder="Giá vốn (tùy chọn)" />
                                 @if (problem is not null)
                                 {
                                     <div class="vcc-imp-error">@problem</div>
@@ -274,6 +273,7 @@
         public string Name = "", Spec = "", File = "", Short = "", Long = "";
         public string Status = "", StatusClass = "";
         public string Price { get; set; } = "";
+        public string CostPrice { get; set; } = "";
         public List<string> Highlights = new();
         public string? ExistingId;
         public bool DuplicateInFile;
@@ -839,6 +839,33 @@
                 priceChanged = true;
             }
 
+                    var costPrices = Prices(row.CostPrice);
+        if (costPrices.Count > 0)
+        {
+            var curCost = specs["costPrice"]?.GetValue<double>() ?? 0;
+            if (curCost <= 0 || _updatePrice)
+            {
+                specs["costPrice"] = costPrices[0];
+                specs["capital"] = costPrices[0];
+                changes.Add("giá vốn");
+            }
+            if (specs["options"] is JsonArray optArr)
+            {
+                for (int ci = 0; ci < optArr.Count; ci++)
+                {
+                    if (optArr[ci] is JsonObject oObj)
+                    {
+                        var cVal = ci < costPrices.Count ? costPrices[ci] : costPrices[0];
+                        if (PriceOf(oObj["costPrice"]) <= 0 || _updatePrice)
+                        {
+                            oObj["costPrice"] = cVal;
+                            oObj["capital"] = cVal;
+                        }
+                    }
+                }
+            }
+            specsChanged = true;
+        }
             var missingRetail = !(p.RetailPrice > 0) || !p.IsRetail;
             if (priceChanged || (missingRetail && options.Count > 0))
             {
