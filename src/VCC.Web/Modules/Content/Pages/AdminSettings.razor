@@ -167,6 +167,30 @@
         background: #ffffff !important;
         overflow: hidden !important;
     }
+    .vcc-tiptap-color {
+        width: 34px !important;
+        min-width: 34px !important;
+        max-width: 34px !important;
+        height: 30px !important;
+        padding: 2px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        cursor: pointer !important;
+        flex: 0 0 auto !important;
+    }
+    .vcc-tiptap-editor {
+        min-height: 220px !important;
+        padding: 14px !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 15px !important;
+        line-height: 1.65 !important;
+        outline: none !important;
+        cursor: text !important;
+    }
+    .vcc-tiptap-editor:focus {
+        box-shadow: inset 0 0 0 2px #fdba74 !important;
+    }
 </style>
 
 @((RenderFragment)(b => {
@@ -809,7 +833,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "id", editorId);
-        b.AddAttribute(s++, "class", "vcc-tiptap-editor");
+        b.AddAttribute(s++, "class", "vcc-tiptap-editor"); b.AddAttribute(s++, "contenteditable", "true");
         b.CloseElement();
         b.CloseElement();
     }
@@ -823,3 +847,4 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         await Task.CompletedTask;
     }
 }
+
