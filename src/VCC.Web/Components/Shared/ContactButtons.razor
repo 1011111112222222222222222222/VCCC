@@ -1,4 +1,5 @@
-﻿<details class="ct">
+﻿@inject NavigationManager Nav
+@if (!Nav.Uri.Contains("/admin", StringComparison.OrdinalIgnoreCase)) { <details class="ct">
     <summary aria-label="Liên hệ với chúng tôi">
         <span class="ct-icon">💬</span>
         <span>Liên hệ</span>
@@ -18,7 +19,7 @@
             }
         }
     </nav>
-</details>
+</details> }
 
 <style>
     .ct {
@@ -115,3 +116,4 @@
         ("💬 Messenger", MessengerUrl, "#7c3aed")
     };
 }
+
