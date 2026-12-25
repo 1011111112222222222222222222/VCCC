@@ -485,6 +485,7 @@ else _error = r.Error;
 private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
     private string _activeSubpage = "about";
+    private string _lastTiptapContext = "";
     private DotNetObjectReference<AdminSettings>? _tiptapRef;
 
         private static bool IsRichFieldKey(string key, object? val)
@@ -549,23 +550,42 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!_loaded || _tab == "certs") return;
-        _tiptapRef ??= DotNetObjectReference.Create(this);
+        var currentContext = $"{_tab}:{_activeSubpage}";
+        if (_lastTiptapContext == currentContext) return;
+        _lastTiptapContext = currentContext;
 
-        if (_activeSubpage == "about")
+        _tiptapRef ??= DotNetObjectReference.Create(this);
+        await Task.Delay(80);
+
+        if (_tab == "about")
         {
-            foreach (var p in _data.ToList())
+            if (_activeSubpage == "about")
             {
-                if (IsAboutRichKey(p.Key))
-                    await InitTiptap("tiptap-" + p.Key, p.Value?.ToString() ?? "");
+                foreach (var p in _data)
+                {
+                    if (IsAboutRichKey(p.Key))
+                        await InitTiptap("tiptap-" + p.Key, p.Value?.ToString() ?? "");
+                }
+            }
+            else
+            {
+                var slug = _activeSubpage;
+                await InitTiptap($"tiptap-sub:{slug}:HtmlVi", GetSubpageHtml(slug, "HtmlVi"));
+                await InitTiptap($"tiptap-sub:{slug}:HtmlEn", GetSubpageHtml(slug, "HtmlEn"));
             }
         }
         else
         {
-            var slug = _activeSubpage;
-            await InitTiptap($"tiptap-sub:{slug}:HtmlVi", GetSubpageHtml(slug, "HtmlVi"));
-            await InitTiptap($"tiptap-sub:{slug}:HtmlEn", GetSubpageHtml(slug, "HtmlEn"));
+            foreach (var p in _data.Where(x => TabOf(x.Key) == _tab))
+            {
+                if (IsAllTabRichKey(p.Key, p.Value))
+                    await InitTiptap("tiptap-" + p.Key, p.Value?.ToString() ?? "");
+            }
         }
     }
+
+
+
 
     private async Task InitTiptap(string id, string html)
     {
@@ -608,20 +628,34 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
     [JSInvokable]
     public void OnTiptapChanged(string targetKey, string html)
     {
-        var parts = targetKey.Split(':');
-        if (parts.Length == 3 && parts[0] == "sub")
+        if (string.IsNullOrWhiteSpace(targetKey)) return;
+
+        if (targetKey.StartsWith("tiptap-sub:"))
         {
-            var arr = ParseAboutMenuArray();
-            var item = FindSubpage(arr, parts[1]);
-            if (item != null)
+            var parts = targetKey.Split(':');
+            if (parts.Length >= 3)
             {
-                item[parts[2]] = html;
-                _data["aboutMenuJson"] = arr.ToJsonString();
+                var arr = ParseAboutMenuArray();
+                var item = FindSubpage(arr, parts[1]);
+                if (item != null)
+                {
+                    item[parts[2]] = html;
+                    _data["aboutMenuJson"] = arr.ToJsonString();
+                }
+                else
+                {
+                    _data[$"subpage_{parts[1]}_{parts[2]}"] = html;
+                }
             }
-            else _data[$"subpage_{parts[1]}_{parts[2]}"] = html;
+            return;
         }
-        else _data[targetKey] = html;
+
+        var dataKey = targetKey.StartsWith("tiptap-") ? targetKey["tiptap-".Length..] : targetKey;
+        _data[dataKey] = html;
     }
+
+
+
 
     private void RenderAboutSubpageWorkspace(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder b, ref int s)
     {
@@ -642,7 +676,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
             b.OpenElement(s++, "button");
             b.AddAttribute(s++, "type", "button");
             b.AddAttribute(s++, "class", "vcc-subpage-btn " + (_activeSubpage == subKey ? "active" : ""));
-            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, async () => { _activeSubpage = subKey; StateHasChanged(); await Task.Delay(50); StateHasChanged(); }));
+            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, async () => { _activeSubpage = subKey; _lastTiptapContext = ""; StateHasChanged(); }));
             b.AddContent(s++, item.Label);
             b.CloseElement();
         }
@@ -784,18 +818,8 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
     {
         if (_tab == nextTab) return;
         _tab = nextTab;
+        _lastTiptapContext = "";
         StateHasChanged();
-        await Task.Yield();
-        try
-        {
-            await JS.InvokeVoidAsync("eval", $"window.history.replaceState(null, '', '/admin/settings?tab={nextTab}'); if (window.initTiptapEditors) window.initTiptapEditors();");
-        }
-        catch { }
+        await Task.CompletedTask;
     }
 }
-
-
-
-
-
-
