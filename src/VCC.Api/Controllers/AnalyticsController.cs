@@ -1,6 +1,7 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System.Text;
 using System.Text.Json;
 using VCC.Domain.Analytics;
@@ -13,93 +14,108 @@ namespace VCC.Api.Controllers;
 public class AnalyticsController(
     VccDbContext db,
     IConfiguration config,
-    IHttpClientFactory httpClientFactory) : ControllerBase
+    IHttpClientFactory httpClientFactory,
+    IMemoryCache cache) : ControllerBase
 {
-
     [HttpPost("track")]
-        public async Task<IActionResult> Track([FromBody] TrackReq req)
+    public async Task<IActionResult> Track([FromBody] TrackReq req)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(req.VisitorId) || string.IsNullOrWhiteSpace(req.Path) || req.Path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
-            {
                 return Ok(new { ok = true, ignored = true });
-            }
-            var vnNow = DateTime.UtcNow.AddHours(7);
-            var today = vnNow.Date;
-            var limitTime = DateTime.UtcNow.AddSeconds(-5);
 
-            var exists = await db.PageViews.AnyAsync(x =>
-                x.VisitorId == req.VisitorId && x.Path == req.Path && x.CreatedAt >= limitTime);
+            var dedupKey = $"vcc_track_{req.VisitorId}_{req.Path}";
+            if (cache.TryGetValue(dedupKey, out _))
+                return Ok(new { ok = true, cached = true });
 
-            if (!exists)
+            db.PageViews.Add(new PageView
             {
-                db.PageViews.Add(new PageView
-                {
-                    Id = Guid.NewGuid().ToString("N"),
-                    VisitorId = req.VisitorId,
-                    Path = req.Path,
-                    VisitedDate = today,
-                    CreatedAt = DateTime.UtcNow
-                });
-                await db.SaveChangesAsync();
-            }
+                Id = Guid.NewGuid().ToString("N"),
+                VisitorId = req.VisitorId,
+                Path = req.Path,
+                VisitedDate = DateTime.UtcNow.AddHours(7).Date,
+                CreatedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+
+            cache.Set(dedupKey, true, TimeSpan.FromSeconds(10));
             return Ok(new { ok = true });
         }
         catch (Exception ex)
         {
-            var realError = ex.InnerException?.Message ?? ex.Message;
-            Console.WriteLine($"[API TRACK SQL ERROR] {realError}");
-            return StatusCode(500, new { message = realError });
+            Console.WriteLine($"[API TRACK SQL ERROR] {ex.InnerException?.Message ?? ex.Message}");
+            return Ok(new { ok = false });
         }
     }
+
     [HttpGet("daily")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Daily([FromQuery] int days = 14)
     {
-        var fromDate = DateTime.UtcNow.AddHours(7).Date.AddDays(-days + 1);
-        var data = await db.PageViews
-            .AsNoTracking()
-            .Where(x => x.VisitedDate >= fromDate)
-            .GroupBy(x => x.VisitedDate)
-            .Select(g => new DailyStatDto
-            {
-                Date = g.Key,
-                TotalViews = g.Count(),
-                UniqueVisitors = g.Select(x => x.VisitorId).Distinct().Count()
-            })
-            .OrderByDescending(x => x.Date)
-            .ToListAsync();
+        try
+        {
+            if (days <= 0 || days > 90) days = 14;
+            var cacheKey = $"vcc_analytics_daily_{days}";
 
-        return Ok(data);
+            if (cache.TryGetValue(cacheKey, out List<DailyStatDto>? cachedData) && cachedData != null)
+                return Ok(cachedData);
+
+            var fromDate = DateTime.UtcNow.AddHours(7).Date.AddDays(-days + 1);
+            var data = await db.PageViews
+                .AsNoTracking()
+                .Where(x => x.VisitedDate >= fromDate)
+                .GroupBy(x => x.VisitedDate)
+                .Select(g => new DailyStatDto
+                {
+                    Date = g.Key,
+                    TotalViews = g.Count(),
+                    UniqueVisitors = g.Select(x => x.VisitorId).Distinct().Count()
+                })
+                .OrderByDescending(x => x.Date)
+                .ToListAsync();
+
+            cache.Set(cacheKey, data, TimeSpan.FromMinutes(1));
+            return Ok(data);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[API DAILY ERROR] {ex.Message}");
+            return Ok(new List<DailyStatDto>());
+        }
     }
 
     [HttpPost("chat/send")]
     public async Task<IActionResult> SendChat([FromBody] ChatSendReq req, CancellationToken ct)
     {
-        // 1. Lưu tin nhắn của khách
-        var msg = new ChatMessage
+        if (string.IsNullOrWhiteSpace(req.SessionId) || string.IsNullOrWhiteSpace(req.Message) || req.Message.Length > 2000)
+            return BadRequest(new ChatSendRes { Ok = false });
+
+        var isCustomer = req.Sender == "Customer";
+        // Khách không được giả mạo tin nhắn của Bot hoặc nhân viên
+        if (!isCustomer && !IsStaff())
+            return Forbid();
+
+        try
         {
-            SessionId = req.SessionId,
-            CustomerName = req.CustomerName,
-            CustomerPhone = req.CustomerPhone,
-            Sender = req.Sender,
-            Message = req.Message,
-            IsRead = req.Sender != "Customer",
-            CreatedAt = DateTime.UtcNow
-        };
-        db.ChatMessages.Add(msg);
-        await db.SaveChangesAsync(ct);
-
-        string? botReply = null;
-
-        // 2. Nếu là khách nhắn (và không phải tin nhắn hệ thống tự động lưu SĐT) -> Gọi AI trả lời
-        if (req.Sender == "Customer" && !req.Message.StartsWith("Khách để lại SĐT/Zalo:"))
-        {
-            botReply = await GenerateGeminiReplyAsync(req.SessionId, req.Message, ct);
-
-            if (!string.IsNullOrWhiteSpace(botReply))
+            db.ChatMessages.Add(new ChatMessage
             {
+                SessionId = req.SessionId,
+                CustomerName = req.CustomerName,
+                CustomerPhone = req.CustomerPhone,
+                Sender = req.Sender,
+                Message = req.Message,
+                IsRead = !isCustomer,
+                CreatedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(ct);
+
+            string? botReply = null;
+
+            if (isCustomer && !req.Message.StartsWith("Khách để lại SĐT/Zalo:"))
+            {
+                botReply = await GenerateGeminiReplyAsync(req.SessionId, req.Message, ct);
+
                 db.ChatMessages.Add(new ChatMessage
                 {
                     SessionId = req.SessionId,
@@ -110,152 +126,201 @@ public class AnalyticsController(
                 });
                 await db.SaveChangesAsync(ct);
             }
-        }
 
-        return Ok(new ChatSendRes { Ok = true, BotReply = botReply });
+            return Ok(new ChatSendRes { Ok = true, BotReply = botReply });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[API CHAT SEND ERROR] {ex.InnerException?.Message ?? ex.Message}");
+            return Ok(new ChatSendRes
+            {
+                Ok = isCustomer,
+                BotReply = isCustomer ? GetFastLocalFallback(req.Message) : null
+            });
+        }
     }
 
     [HttpGet("chat/sessions")]
-
     [Authorize(Roles = "ADMIN,MANAGER,SALE")]
     public async Task<IActionResult> Sessions()
     {
-        var list = await db.ChatMessages
-            .GroupBy(x => x.SessionId)
-            .Select(g => new ChatSessionDto
-            {
-                SessionId = g.Key,
-                CustomerName = g.Where(x => !string.IsNullOrEmpty(x.CustomerName)).Select(x => x.CustomerName!).FirstOrDefault() ?? "Khách vãng lai",
-                CustomerPhone = g.Where(x => !string.IsNullOrEmpty(x.CustomerPhone)).Select(x => x.CustomerPhone!).FirstOrDefault() ?? "",
-                LastMessage = g.OrderByDescending(x => x.CreatedAt).Select(x => x.Message).FirstOrDefault() ?? "",
-                LastTime = g.Max(x => x.CreatedAt),
-                UnreadCount = g.Count(x => x.Sender == "Customer" && !x.IsRead)
-            })
-            .OrderByDescending(x => x.LastTime)
-            .ToListAsync();
+        try
+        {
+            var cutoff = DateTime.UtcNow.AddDays(-30);
+            var list = await db.ChatMessages
+                .AsNoTracking()
+                .Where(x => x.CreatedAt >= cutoff)
+                .GroupBy(x => x.SessionId)
+                .Select(g => new ChatSessionDto
+                {
+                    SessionId = g.Key,
+                    CustomerName = g.Where(x => !string.IsNullOrEmpty(x.CustomerName)).Select(x => x.CustomerName!).FirstOrDefault() ?? "Khách vãng lai",
+                    CustomerPhone = g.Where(x => !string.IsNullOrEmpty(x.CustomerPhone)).Select(x => x.CustomerPhone!).FirstOrDefault() ?? "",
+                    LastMessage = g.OrderByDescending(x => x.CreatedAt).Select(x => x.Message).FirstOrDefault() ?? "",
+                    LastTime = g.Max(x => x.CreatedAt),
+                    UnreadCount = g.Count(x => x.Sender == "Customer" && !x.IsRead)
+                })
+                .OrderByDescending(x => x.LastTime)
+                .Take(100)
+                .ToListAsync();
 
-        return Ok(list);
+            return Ok(list);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[API CHAT SESSIONS ERROR] {ex.Message}");
+            return Ok(new List<ChatSessionDto>());
+        }
     }
 
     [HttpGet("chat/{sessionId}")]
     public async Task<IActionResult> Messages(string sessionId)
     {
-        var msgs = await db.ChatMessages
-            .Where(x => x.SessionId == sessionId)
-            .OrderBy(x => x.CreatedAt)
-            .Select(x => new ChatMsgDto
-            {
-                Sender = x.Sender,
-                Message = x.Message,
-                CreatedAt = x.CreatedAt
-            })
-            .ToListAsync();
-
-        var unread = await db.ChatMessages.Where(x => x.SessionId == sessionId && x.Sender == "Customer" && !x.IsRead).ToListAsync();
-        if (unread.Count > 0)
+        try
         {
-            unread.ForEach(x => x.IsRead = true);
-            await db.SaveChangesAsync();
-        }
+            // Lấy 200 tin MỚI NHẤT rồi xếp lại theo thời gian
+            var msgs = await db.ChatMessages
+                .AsNoTracking()
+                .Where(x => x.SessionId == sessionId)
+                .OrderByDescending(x => x.CreatedAt)
+                .Take(200)
+                .Select(x => new ChatMsgDto
+                {
+                    Sender = x.Sender,
+                    Message = x.Message,
+                    CreatedAt = x.CreatedAt
+                })
+                .ToListAsync();
+            msgs.Reverse();
 
-        return Ok(msgs);
+            // Chỉ đánh dấu đã đọc khi nhân viên mở hội thoại
+            if (IsStaff())
+            {
+                await db.ChatMessages
+                    .Where(x => x.SessionId == sessionId && x.Sender == "Customer" && !x.IsRead)
+                    .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsRead, true));
+            }
+
+            return Ok(msgs);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[API CHAT MESSAGES ERROR] {ex.Message}");
+            return Ok(new List<ChatMsgDto>());
+        }
+    }
+
+    private bool IsStaff() =>
+        User.IsInRole("ADMIN") || User.IsInRole("MANAGER") || User.IsInRole("SALE");
+
+    private static string GetFastLocalFallback(string? q)
+    {
+        var lower = (q ?? "").ToLowerInvariant();
+        if (lower.Contains("cấp đông") || lower.Contains("cap dong") || lower.Contains("iqf") || lower.Contains("đông lạnh"))
+            return "Dạ công nghệ Cấp Đông Nhanh Rời Từng Phần (IQF) tại Vietcold Chain sử dụng dải nhiệt độ âm sâu (-35°C đến -45°C) giúp giữ trọn 98% cấu trúc tế bào, màu sắc và hương vị tươi ngon của nông sản/trái cây. Anh/chị để lại SĐT/Zalo hoặc gọi 0963.543.039 để nhận báo giá sỉ mặt hàng IQF nhé!";
+        if (lower.Contains("sấy thăng hoa") || lower.Contains("say thang hoa"))
+            return "Dạ công nghệ Sấy Thăng Hoa (Freeze Drying) của VCC giúp nông sản giòn xốp, giữ nguyên hình dáng và bảo toàn tới 97% dưỡng chất. Anh/chị đang quan tâm dòng trái cây hay sữa chua sấy thăng hoa ạ?";
+        if (lower.Contains("sấy giòn") || lower.Contains("sấy dẻo"))
+            return "Dạ VCC cung cấp đầy đủ nông sản Sấy Giòn chân không và Sấy Dẻo tự nhiên đạt chuẩn xuất khẩu FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo để nhận bảng giá chi tiết nhé!";
+        return "Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.";
     }
 
     private async Task<string> GenerateGeminiReplyAsync(string sessionId, string userMessage, CancellationToken ct)
     {
-        const string fallbackMsg = "Dạ hiện tại hệ thống tư vấn tự động đang bận một chút, anh/chị vui lòng để lại SĐT hoặc Zalo ở ô màu vàng phía dưới để chuyên viên kinh doanh Vietcold Chain báo giá chi tiết ngay ạ!";
+        var fallbackMsg = GetFastLocalFallback(userMessage);
         var apiKey = config["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
             return fallbackMsg;
 
-                try
+        try
         {
-            var products = await db.Products
-                .AsNoTracking()
-                .Where(p => p.IsActive)
-                .OrderBy(p => p.SortOrder)
-                .Select(p => new
-                {
-                    p.TitleVi,
-                    p.Category,
-                    p.RetailWeight,
-                    p.RetailPrice,
-                    p.IsRetail,
-                    p.Moq,
-                    p.Temperature,
-                    p.ShortDescVi
-                })
-                .ToListAsync(ct);
-
-            var sbCatalog = new StringBuilder();
-            foreach (var p in products)
+            // Cache danh sách sản phẩm trong RAM 30 phút
+            var catalogText = await cache.GetOrCreateAsync("vcc_bot_products_prompt", async entry =>
             {
-                var priceInfo = p.IsRetail && p.RetailPrice.HasValue
-                    ? $"Giá lẻ: {p.RetailPrice.Value:N0} VNĐ ({p.RetailWeight ?? "gói"})"
-                    : "Hàng sỉ / OEM xuất khẩu (Liên hệ báo giá)";
-                var moqInfo = !string.IsNullOrWhiteSpace(p.Moq) ? $" | MOQ sỉ: {p.Moq}" : "";
-                var tempInfo = !string.IsNullOrWhiteSpace(p.Temperature) ? $" | Bảo quản: {p.Temperature}" : "";
-                sbCatalog.AppendLine($"- {p.TitleVi} [Danh mục: {p.Category}]: {priceInfo}{moqInfo}{tempInfo}. Mô tả: {p.ShortDescVi}");
-            }
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                var products = await db.Products
+                    .AsNoTracking()
+                    .Where(p => p.IsActive)
+                    .OrderBy(p => p.SortOrder)
+                    .Select(p => new
+                    {
+                        p.TitleVi,
+                        p.Category,
+                        p.RetailWeight,
+                        p.RetailPrice,
+                        p.IsRetail,
+                        p.Moq,
+                        p.Temperature,
+                        p.ShortDescVi
+                    })
+                    .ToListAsync(ct);
 
-            var recentHistory = await db.ChatMessages
+                var sb = new StringBuilder();
+                foreach (var p in products)
+                {
+                    var priceInfo = p.IsRetail && p.RetailPrice.HasValue
+                        ? $"Giá lẻ: {p.RetailPrice.Value:N0} VNĐ ({p.RetailWeight ?? "gói"})"
+                        : "Hàng sỉ / OEM xuất khẩu (Liên hệ báo giá)";
+                    var moqInfo = !string.IsNullOrWhiteSpace(p.Moq) ? $" | MOQ sỉ: {p.Moq}" : "";
+                    var tempInfo = !string.IsNullOrWhiteSpace(p.Temperature) ? $" | Bảo quản: {p.Temperature}" : "";
+                    sb.AppendLine($"- {p.TitleVi} [Danh mục: {p.Category}]: {priceInfo}{moqInfo}{tempInfo}. Mô tả: {p.ShortDescVi}");
+                }
+                return sb.ToString();
+            });
+
+            // Lấy 7 tin mới nhất, bỏ tin vừa lưu để không lặp câu hỏi trong prompt
+            var recent = await db.ChatMessages
                 .AsNoTracking()
                 .Where(m => m.SessionId == sessionId)
                 .OrderByDescending(m => m.CreatedAt)
-                .Take(6)
-                .OrderBy(m => m.CreatedAt)
+                .Take(7)
                 .ToListAsync(ct);
 
             var sbHistory = new StringBuilder();
-            foreach (var h in recentHistory)
+            foreach (var h in recent.Skip(1).Reverse())
             {
                 var role = h.Sender == "Customer" ? "Khách hàng" : "Linh (VCC)";
                 sbHistory.AppendLine($"{role}: {h.Message}");
             }
 
             var systemPrompt = $"""
-                Bạn là Linh – Nhân viên tư vấn bán hàng của Vietcold Chain (VCC), chuyên cung cấp nông sản sấy thăng hoa, trái cây cấp đông IQF và gia công OEM xuất khẩu.
+                Bạn là Linh, nhân viên tư vấn bán hàng của Vietcold Chain (VCC), chuyên cung cấp nông sản sấy thăng hoa, sấy giòn, sấy dẻo, trái cây cấp đông IQF và gia công OEM xuất khẩu.
                 Quy tắc trả lời:
-                1. Xưng "em", gọi khách là "anh/chị". Giọng điệu thân thiện, chuyên nghiệp, ngắn gọn (tối đa 3-5 câu, dễ đọc trên khung chat nhỏ).
-                2. Chỉ tư vấn và báo giá dựa trên DANH SÁCH SẢN PHẨM dưới đây. Không tự bịa ra sản phẩm hoặc giá không có trong danh sách.
-                3. Nếu khách hỏi sản phẩm không có hoặc hỏi giá sỉ/OEM số lượng lớn, hãy báo hiện chưa có sẵn trên web/cần tính theo số lượng và mời khách để lại SĐT/Zalo ở ô màu vàng bên dưới để nhân viên kinh doanh gửi bảng giá sỉ tốt nhất.
+                1. Xưng "em", gọi khách là "anh/chị". Thân thiện, chuyên nghiệp, ngắn gọn (tối đa 3-4 câu).
+                2. Chỉ dựa trên DANH SÁCH SẢN PHẨM dưới đây, không tự bịa giá.
+                3. Nếu khách hỏi giá sỉ/OEM hoặc sản phẩm chưa niêm yết giá, mời khách để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline 0963.543.039.
                 4. Trả lời bằng tiếng Việt (nếu khách nhắn tiếng Anh thì trả lời bằng tiếng Anh).
-
                 DANH SÁCH SẢN PHẨM HIỆN CÓ CỦA VCC:
-                {sbCatalog}
-
+                {catalogText}
                 LỊCH SỬ TRÒ CHUYỆN GẦN ĐÂY:
                 {sbHistory}
                 """;
 
             var payload = new
             {
-                contents = new[]
-                {
-                    new
-                    {
-                        parts = new[]
-                        {
-                            new { text = $"{systemPrompt}\nKhách hàng vừa hỏi: {userMessage}\nLinh (VCC) trả lời:" }
-                        }
-                    }
-                },
+                systemInstruction = new { parts = new[] { new { text = systemPrompt } } },
+                contents = new[] { new { role = "user", parts = new[] { new { text = userMessage } } } },
                 generationConfig = new
                 {
-                    temperature = 0.4,
-                    maxOutputTokens = 350
+                    maxOutputTokens = 1024,
+                    thinkingConfig = new { thinkingLevel = "minimal" }
                 }
             };
 
+            var model = config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(8));
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, url);
+            request.Headers.Add("x-goog-api-key", apiKey.Trim());
+            request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+
             var client = httpClientFactory.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(15);
+            using var response = await client.SendAsync(request, timeoutCts.Token);
+            var json = await response.Content.ReadAsStringAsync(timeoutCts.Token);
 
-            var host = "generativelanguage" + ".googleapis" + ".com";
-            var url = $"https://{host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key={apiKey.Trim()}";
-            using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            using var response = await client.PostAsync(url, content, ct);
-
-            var json = await response.Content.ReadAsStringAsync(ct);
             if (!response.IsSuccessStatusCode)
             {
                 Console.WriteLine($"[GEMINI ERROR] Status: {response.StatusCode} | Body: {json}");
@@ -263,23 +328,25 @@ public class AnalyticsController(
             }
 
             using var doc = JsonDocument.Parse(json);
-            var reply = doc.RootElement
+            var parts = doc.RootElement
                 .GetProperty("candidates")[0]
                 .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
+                .GetProperty("parts");
+
+            var reply = string.Concat(parts.EnumerateArray()
+                .Where(p => !(p.TryGetProperty("thought", out var t) && t.ValueKind == JsonValueKind.True))
+                .Select(p => p.TryGetProperty("text", out var text) ? text.GetString() : ""));
 
             return string.IsNullOrWhiteSpace(reply) ? fallbackMsg : reply.Trim();
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[GEMINI EXCEPTION] {ex.Message}");
-          
-return fallbackMsg;
+            return fallbackMsg;
         }
     }
 }
+
 public record TrackReq(string VisitorId, string Path);
 public record ChatSendReq(string SessionId, string Sender, string Message, string? CustomerName, string? CustomerPhone);
 public class ChatSendRes { public bool Ok { get; set; } public string? BotReply { get; set; } }
