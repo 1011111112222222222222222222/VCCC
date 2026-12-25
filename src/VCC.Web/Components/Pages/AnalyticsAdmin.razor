@@ -1,4 +1,11 @@
 ﻿@page "/admin/analytics"
+
+<div class="vcc-analytics-top-nav" style="max-width:1200px; margin:16px auto 8px; padding:0 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <a href="/admin" data-enhance-nav="false" style="display:inline-flex !important; align-items:center !important; gap:8px !important; padding:10px 20px !important; border-radius:10px !important; background:#0f172a !important; color:#ffffff !important; font-weight:700 !important; font-size:14px !important; text-decoration:none !important; box-shadow:0 4px 12px rgba(15,23,42,0.18) !important;">
+        ← Quay lại Dashboard
+    </a>
+    <span style="font-size:13px; color:#64748b; font-weight:600;">Hệ thống thống kê lưu lượng truy cập thời gian thực</span>
+</div>
 @implements IDisposable
 @rendermode InteractiveServer
 @using VCC.Web.Modules.Communication
@@ -6,6 +13,13 @@
 @inject CommunicationApi CommApi
 @inject AuthSession Session
 @inject NavigationManager Nav
+
+<div class="vcc-analytics-top-nav" style="max-width:1200px; margin:16px auto 8px; padding:0 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <a href="/admin" data-enhance-nav="false" style="display:inline-flex !important; align-items:center !important; gap:8px !important; padding:10px 20px !important; border-radius:10px !important; background:#0f172a !important; color:#ffffff !important; font-weight:700 !important; font-size:14px !important; text-decoration:none !important; box-shadow:0 4px 12px rgba(15,23,42,0.18) !important;">
+        ← Quay lại Dashboard
+    </a>
+    <span style="font-size:13px; color:#64748b; font-weight:600;">Hệ thống thống kê lưu lượng truy cập thời gian thực</span>
+</div>
 
 <div class="vcc-analytics-wrap">
     <div class="analytics-header">
@@ -20,7 +34,7 @@
                 <option value="30">30 ngày gần nhất</option>
             </select>
             <button type="button" class="btn-refresh" @onclick="LoadStatsAsync">↻ Làm mới</button>
-            <a href="/admin" data-enhance-nav="false" style="display:inline-flex !important; align-items:center !important; gap:6px !important; padding:9px 18px !important; border-radius:10px !important; background:#0f172a !important; color:#ffffff !important; font-weight:700 !important; font-size:14px !important; text-decoration:none !important; box-shadow:0 2px 8px rgba(15,23,42,0.18) !important; visibility:visible !important; opacity:1 !important;">← Quay lại Dashboard</a>
+            
         </div>
     </div>
 
