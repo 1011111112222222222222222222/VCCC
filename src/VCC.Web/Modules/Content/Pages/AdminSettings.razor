@@ -248,22 +248,8 @@
         else
         {
         var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
-        if (keys.Count == 0 && _tab != "about" && _tab != "certs")
-        {
-            var kVi = $"{_tab}_ContentVi";
-            var kEn = $"{_tab}_ContentEn";
-            if (!_data.ContainsKey(kVi)) _data[kVi] = "";
-            if (!_data.ContainsKey(kEn)) _data[kEn] = "";
-            keys = new List<string> { kVi, kEn };
-        }
-if (keys.Count == 0 && _tab != "about" && _tab != "certs")
-{
-    var kVi = $"{_tab}_ContentVi";
-    var kEn = $"{_tab}_ContentEn";
-    if (!_data.ContainsKey(kVi)) _data[kVi] = "";
-    if (!_data.ContainsKey(kEn)) _data[kEn] = "";
-    keys = new List<string> { kVi, kEn };
-}
+        EnsureDefaultFieldsForTab(_tab);
+        keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
         b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header");
@@ -339,7 +325,30 @@ if (keys.Count == 0 && _tab != "about" && _tab != "certs")
 _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nội dung.";
 } catch (Exception ex) { _error = "Lỗi tải ảnh: " + ex.Message; }
 }
-private static string TabOf(string key) {
+    private void EnsureDefaultFieldsForTab(string tabId)
+    {
+        if (tabId == "about" || tabId == "certs") return;
+
+        string[] defaultKeys = tabId switch
+        {
+            "contact" => new[] { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" },
+            "banner"  => new[] { "heroTitleVi", "heroTitleEn", "heroSubtitleVi", "heroSubtitleEn", "heroBannerUrl" },
+            "kpi"     => new[] { "kpiColdStorageVi", "kpiColdStorageEn", "kpiCapacityVi", "kpiCapacityEn", "kpiMoistureVi", "kpiMoistureEn", "kpiResponseVi", "kpiResponseEn" },
+            "infra"   => new[] { "infraTitleVi", "infraTitleEn", "infraDescVi", "infraDescEn", "infraImageUrl" },
+            "footer"  => new[] { "footerAboutVi", "footerAboutEn", "companyAddressVi", "companyAddressEn", "workingHoursVi", "workingHoursEn", "googleMapQuery" },
+            _         => new[] { $"{tabId}_ContentVi", $"{tabId}_ContentEn" }
+        };
+
+        foreach (var dk in defaultKeys)
+        {
+            if (!_data.ContainsKey(dk))
+            {
+                _data[dk] = "";
+            }
+        }
+    }
+
+    private static string TabOf(string key) {
     if (key.Contains("_ContentVi", StringComparison.OrdinalIgnoreCase) || key.Contains("_ContentEn", StringComparison.OrdinalIgnoreCase))
     {
         var prefix = key.Split('_')[0];
@@ -734,6 +743,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         catch { }
     }
 }
+
 
 
 
