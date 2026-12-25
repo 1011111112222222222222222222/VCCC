@@ -3,52 +3,113 @@
 @inject UiState Ui
 
 <PageTitle>@Ui.T(c.TitleVi, c.TitleEn) | Vietcold Chain</PageTitle>
-<HeadContent>
-    <meta name="description" content="@Ui.T(c.IntroVi, c.IntroEn)" />
-</HeadContent>
 
-<article class="vcc-intro">
-    <header class="vcc-intro-hero">
-        <h1>@Ui.T(c.TitleVi, c.TitleEn)</h1>
-        <p style="white-space:pre-line">@Ui.T(c.IntroVi, c.IntroEn)</p>
-    </header>
-    @if (!string.IsNullOrEmpty(c.Image))
-    {
-        <img loading="lazy" decoding="async" src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" style="display:block;width:100%;height:auto;max-height:480px;object-fit:cover;border-radius:16px;margin-top:20px" />
-    }
+<div class="technology-detail-page">
+    <div class="container">
 
-    @if (!string.IsNullOrWhiteSpace(Ui.T(c.StepsVi, c.StepsEn)))
-    {
-        <h2>@Ui.T("Quy trình", "Process")</h2>
-        <ol class="vcc-intro-steps">
-            @foreach (var s in Ui.T(c.StepsVi, c.StepsEn).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        <div class="technology-intro">
+            <h1>@Ui.T(c.TitleVi, c.TitleEn)</h1>
+
+            <p>@Ui.T(c.IntroVi, c.IntroEn)</p>
+
+            @if (!string.IsNullOrEmpty(c.Image))
             {
-                <li>@s</li>
+                <div class="technology-image">
+                    <img src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" />
+                </div>
             }
-        </ol>
-    }
-    @if (!string.IsNullOrWhiteSpace(Ui.T(c.BenefitVi, c.BenefitEn)))
-    {
-        <h2>@Ui.T("Ưu điểm", "Benefits")</h2>
-        <p style="white-space:pre-line">@Ui.T(c.BenefitVi, c.BenefitEn)</p>
-    }
-    @if (!string.IsNullOrWhiteSpace(Ui.T(c.ItemsVi, c.ItemsEn)))
-    {
-        <h2>@Ui.T("Mặt hàng kinh doanh", "Our products")</h2>
-        <p style="white-space:pre-line">@Ui.T(c.ItemsVi, c.ItemsEn)</p>
-    }
+        </div>
 
-    <div class="vcc-intro-actions">
-        <a class="primary" href="/products">@Ui.T("Xem sản phẩm", "View products")</a>
-        <a href="/contact">@Ui.T("Liên hệ tư vấn", "Contact us")</a>
+        @if (!string.IsNullOrWhiteSpace(Ui.T(c.StepsVi, c.StepsEn)))
+        {
+            <section class="technology-section">
+                <h2>@Ui.T("Quy trình", "Process")</h2>
+
+                <ol class="technology-steps">
+                    @foreach (var s in Ui.T(c.StepsVi, c.StepsEn)
+                        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        <li>@s</li>
+                    }
+                </ol>
+            </section>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Ui.T(c.BenefitVi, c.BenefitEn)))
+        {
+            <section class="technology-section">
+                <h2>@Ui.T("Ưu điểm", "Benefits")</h2>
+
+                <ul class="technology-benefits">
+                    @foreach (var s in Ui.T(c.BenefitVi, c.BenefitEn)
+                        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        <li>@s.TrimStart('•', ' ')</li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Ui.T(c.ItemsVi, c.ItemsEn)))
+        {
+            <section class="technology-section">
+                <h2>@Ui.T("Mặt hàng kinh doanh", "Our Products")</h2>
+
+                <ul class="technology-products">
+                    @foreach (var s in Ui.T(c.ItemsVi, c.ItemsEn)
+                        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        <li>@s.TrimStart('•', ' ')</li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <div class="technology-actions">
+            <a class="btn btn-primary" href="@CategoryUrl">
+                @Ui.T("Xem sản phẩm", "View products")
+            </a>
+
+            <a class="btn btn-outline-primary" href="/contact">
+                @Ui.T("Liên hệ tư vấn", "Contact us")
+            </a>
+        </div>
+
     </div>
-</article>
+</div>
 
 @code {
-    [Parameter] public string Slug { get; set; } = "";
+    [Parameter]
+    public string Slug { get; set; } = "";
+
     private IntroContent c = new();
-    protected override void OnParametersSet() => c = IntroStore.Get(Slug);
-    protected override void OnInitialized() => Ui.Changed += Refresh;
-    private void Refresh() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Ui.Changed -= Refresh;
+
+    protected override void OnParametersSet()
+    {
+        c = IntroStore.Get(Slug);
+    }
+
+    protected override void OnInitialized()
+    {
+        Ui.Changed += Refresh;
+    }
+
+    private void Refresh()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Ui.Changed -= Refresh;
+    }
+
+    private string CategoryUrl => (Slug ?? "").Trim().ToLowerInvariant() switch
+    {
+        "say-thang-hoa" => "/products?category=freeze_dried",
+        "say-gion"      => "/products?category=say_gion",
+        "say-deo"       => "/products?category=say_deo",
+        "cap-dong"      => "/products?category=frozen",
+        _               => "/products"
+    };
 }
