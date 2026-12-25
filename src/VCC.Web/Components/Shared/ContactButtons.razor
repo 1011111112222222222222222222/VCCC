@@ -105,8 +105,7 @@
     private const string Phone = "0963543039";
     private const string MessengerUrl = "https://m.me";
 
-    private static string GmailUrl =>
-        $"https://google.com{Uri.EscapeDataString(Email)}";
+    private const string GmailUrl = "https://google.com";
 
     private static readonly (string Label, string Url, string Color)[] Items =
     {
@@ -116,4 +115,5 @@
         ("💬 Messenger", MessengerUrl, "#7c3aed")
     };
 }
+
 
