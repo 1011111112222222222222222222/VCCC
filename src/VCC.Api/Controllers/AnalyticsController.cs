@@ -159,7 +159,7 @@ public class AnalyticsController(
         }
     }
 
-    [HttpGet("chat/sessions")]
+    [HttpGet("chat/sessions")][ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [Authorize(Roles = "ADMIN,MANAGER,SALE")]
     public async Task<IActionResult> Sessions()
     {

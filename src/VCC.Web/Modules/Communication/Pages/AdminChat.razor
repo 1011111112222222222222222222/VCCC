@@ -1,4 +1,6 @@
 ﻿@page "/admin/chat"
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@rendermode InteractiveServer
 @using VCC.Web.Modules.Communication
 @using static VCC.Web.Modules.Communication.CommunicationApi
 @inject CommunicationApi CommApi
@@ -425,6 +427,40 @@
     }
 </style>
 @code {
+    private CancellationTokenSource? _realTimeCts;
+
+        private async Task ReloadChatSilentAsync()
+    {
+        try { await SilentRefreshAsync(); } catch { }
+    }
+
+    private void StartRealTimeChatSync()
+    {
+        if (_realTimeCts != null) return;
+        _realTimeCts = new CancellationTokenSource();
+        var token = _realTimeCts.Token;
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(2500));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token))
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        try
+                        {
+                            await ReloadChatSilentAsync();
+                            StateHasChanged();
+                        }
+                        catch { }
+                    });
+                }
+            }
+            catch (OperationCanceledException) { }
+        }, token);
+    }
+
     private List<CommunicationApi.ChatSessionDto> _sessions = new();
     private List<CommunicationApi.ChatMsgDto> _messages = new();
     private CommunicationApi.ChatSessionDto? _selectedSession;
@@ -447,6 +483,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender) StartRealTimeChatSync();
         if (!firstRender) return;
         try { await Session.InitAsync().WaitAsync(TimeSpan.FromSeconds(10)); }
         catch (Exception ex)
