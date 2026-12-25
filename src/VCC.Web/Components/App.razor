@@ -15,6 +15,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/responsive-base.css" />
     <HeadOutlet @rendermode="InteractiveServer" />
+<style id="vcc-floating-stack-fix">
+    #vcc-chat-launcher, .vcc-chat-launcher, [id*="chat-toggle"], [class*="chat-launcher"] {
+        position: fixed !important;
+        right: 20px !important;
+        bottom: 20px !important;
+        z-index: 99998 !important;
+    }
+    .ct {
+        position: fixed !important;
+        right: 20px !important;
+        bottom: 84px !important;
+        z-index: 99999 !important;
+    }
+</style>
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
@@ -887,6 +901,7 @@
 
 </body>
 </html>
+
 
 
 
