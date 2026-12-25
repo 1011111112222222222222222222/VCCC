@@ -1,0 +1,131 @@
+﻿using System.Text.Json;
+
+namespace VCC.Web.Services;
+
+public sealed record IntroContent
+{
+    public string TitleVi { get; set; } = "";
+    public string TitleEn { get; set; } = "";
+    public string IntroVi { get; set; } = "";
+    public string IntroEn { get; set; } = "";
+    public string StepsVi { get; set; } = "";
+    public string StepsEn { get; set; } = "";
+    public string BenefitVi { get; set; } = "";
+    public string BenefitEn { get; set; } = "";
+    public string ItemsVi { get; set; } = "";
+    public string ItemsEn { get; set; } = "";
+    public string Image { get; set; } = "";
+}
+
+public static class IntroStore
+{
+    private static readonly object Gate = new();
+    private static string Dir => Environment.GetEnvironmentVariable("INTRO_DATA_DIR")
+        ?? Path.Combine(AppContext.BaseDirectory, "App_Data");
+    public static string ImageDir => Path.Combine(Dir, "images");
+    private static string FilePath => Path.Combine(Dir, "intro.json");
+
+    private static Dictionary<string, IntroContent> Defaults() => new()
+    {
+        ["say-thang-hoa"] = new()
+        {
+            TitleVi = "Công Nghệ Sấy Thăng Hoa (-40°C)",
+            TitleEn = "Freeze Drying Technology (-40°C)",
+            IntroVi = "Sấy thăng hoa (Freeze Drying) là công nghệ tách ẩm tiên tiến nhất hiện nay: nông sản tươi được cấp đông sâu ở -40°C, sau đó đưa vào buồng chân không để nước đá thăng hoa trực tiếp từ thể rắn sang thể khí mà không qua pha lỏng.",
+            IntroEn = "Freeze drying freezes fresh produce at -40°C and sublimates ice directly into vapor under deep vacuum, preserving cellular structure and up to 97% of nutrients.",
+            StepsVi = "Tuyển chọn nguyên liệu đạt chuẩn chín tự nhiên\nSơ chế & cắt định hình trong phòng sạch Class 100.000\nCấp đông sâu ở -40°C kết tinh nước hoàn toàn\nSấy thăng hoa chân không tách ẩm xuống dưới 4.5%\nĐóng gói túi nhôm chống ẩm / thùng sỉ xuất khẩu",
+            StepsEn = "Select naturally ripened raw materials\nPre-process & slice in Class 100,000 cleanroom\nDeep freeze at -40°C\nVacuum sublimation drying below 4.5% moisture\nMoisture-barrier retail & bulk OEM packaging",
+            BenefitVi = "• Giữ nguyên 97% vitamin, enzyme, màu sắc và hình dáng ban đầu.\n• Giòn xốp tan ngay trong miệng, không chiên dầu, không chất bảo quản.\n• Thời hạn bảo quản lên tới 18–24 tháng ở nhiệt độ thường.",
+            BenefitEn = "• Retains up to 97% of vitamins, natural color, and original shape.\n• Light, crispy texture with zero oil and zero preservatives.\n• Shelf life up to 18–24 months at ambient temperature.",
+            ItemsVi = "• Sầu riêng Ri6 sấy thăng hoa nguyên múi\n• Xoài Cát Chu, Thanh long ruột đỏ, Chuối Cavendish sấy thăng hoa\n• Sữa chua sấy thăng hoa vị trái cây nhiệt đới",
+            ItemsEn = "• Freeze-dried Ri6 Durian segments\n• Freeze-dried Cat Chu Mango, Red Dragon Fruit & Cavendish Banana\n• Freeze-dried Tropical Fruit Yogurt bites"
+        },
+        ["say-gion"] = new()
+        {
+            TitleVi = "Công Nghệ Sấy Giòn Chân Không",
+            TitleEn = "Vacuum Crispy Drying Technology",
+            IntroVi = "Sấy giòn chân không giúp tách ẩm nhanh ở áp suất thấp và nhiệt độ kiểm soát, tạo độ giòn rụm tự nhiên cho trái cây, rau củ mà không gây cháy khét hay thấm dầu.",
+            IntroEn = "Vacuum crispy drying removes moisture under low pressure and controlled heat for a light, crunchy texture without oil absorption.",
+            StepsVi = "Phân loại & rửa sạch nông sản tươi\nThái lát đồng đều theo quy cách tiêu chuẩn\nSấy giòn chân không nhiệt độ thấp\nLy tâm tách ẩm & làm nguội nhanh\nĐóng gói kín khí chống ỉu",
+            StepsEn = "Sort and wash fresh produce\nUniform precision slicing\nLow-temperature vacuum crispy drying\nCentrifugal de-oiling and rapid cooling\nAirtight moisture-proof packaging",
+            BenefitVi = "• Độ giòn rụm hấp dẫn, giữ trọn hương thơm đặc trưng của nông sản.\n• Hàm lượng dầu cực thấp, không gây ngấy, phù hợp làm snack lành mạnh.\n• Dễ vận chuyển và phân phối kênh siêu thị, xuất khẩu.",
+            BenefitEn = "• Irresistible crunch with authentic natural aroma.\n• Ultra-low oil content for healthy daily snacking.\n• Ideal for retail chains and international export.",
+            ItemsVi = "• Mít nghệ sấy giòn chân không\n• Chuối sứ, Khoai lang vàng/tím, Khoai môn sấy giòn\n• Thập cẩm rau củ quả sấy giòn xuất khẩu",
+            ItemsEn = "• Vacuum Crispy Jackfruit\n• Crispy Banana, Yellow/Purple Sweet Potato & Taro\n• Mixed Tropical Vegetable & Fruit Chips"
+        },
+        ["say-deo"] = new()
+        {
+            TitleVi = "Công Nghệ Sấy Dẻo Nhiệt Độ Thấp",
+            TitleEn = "Low-Temperature Soft Drying",
+            IntroVi = "Sấy dẻo bơm nhiệt kiểm soát độ ẩm hồi lưu ở dải nhiệt độ thấp (40°C – 55°C), giúp giữ lại 15–20% độ ẩm tự nhiên, tạo kết cấu mềm dẻo và vị ngọt thanh nguyên bản.",
+            IntroEn = "Low-temperature heat-pump drying (40°C–55°C) retains 15–20% natural moisture for a tender, chewy texture and rich fruit flavor.",
+            StepsVi = "Chọn trái cây chín mọng đạt độ Brix chuẩn\nSơ chế, tách hạt và xếp khay inox\nSấy dẻo tuần hoàn khí nóng nhiệt độ thấp\nỦ hồi ẩm cân bằng độ mềm dẻo\nĐóng gói túi zip hoặc thùng Bulk OEM",
+            StepsEn = "Select ripe fruits at optimal Brix level\nPeel, pit, and arrange on stainless trays\nLow-temperature closed-loop air drying\nMoisture equilibration conditioning\nResealable retail pouches or Bulk OEM cartons",
+            BenefitVi = "• Miếng trái cây mềm dẻo, không bị khô cứng hay sậm màu.\n• Giữ được vị chua ngọt tự nhiên và chất xơ hòa tan.\n• Phù hợp ăn liền, làm topping trà trái cây và nguyên liệu bánh kẹo.",
+            BenefitEn = "• Soft, chewy slices without hardening or darkening.\n• Preserves natural sweet-tart balance and dietary fiber.\n• Great for direct snacking, beverage toppings, and bakery.",
+            ItemsVi = "• Xoài sấy dẻo nguyên miếng (ít đường / không đường)\n• Dứa (thơm) sấy dẻo, Thanh long sấy dẻo, Chanh dây sấy dẻo\n• Vỏ bưởi sấy dẻo, Đu đủ sấy dẻo",
+            ItemsEn = "• Soft Dried Mango slices (low-sugar / no-sugar)\n• Soft Dried Pineapple, Dragon Fruit & Passion Fruit\n• Soft Dried Pomelo Peel & Papaya"
+        },
+        ["cap-dong"] = new()
+        {
+            TitleVi = "Công Nghệ Cấp Đông Nhanh IQF",
+            TitleEn = "IQF Quick Freezing Technology",
+            IntroVi = "Cấp đông nhanh rời từng phần (IQF) hạ nhiệt độ tâm sản phẩm xuống -35°C đến -45°C trong thời gian cực ngắn, ngăn hình thành tinh thể đá lớn phá vỡ tế bào, giữ nguyên độ tươi như vừa thu hoạch.",
+            IntroEn = "Individual Quick Freezing (IQF) rapidly drops core temperature to -35°C to -45°C, locking in freshness, color, and cellular integrity.",
+            StepsVi = "Thu mua vùng trồng & kiểm tra dư lượng\nRửa sạch, gọt vỏ, cắt hạt lựu hoặc nguyên múi\nChạy băng chuyền cấp đông siêu tốc IQF (-40°C)\nDò kim loại & đóng gói PE/Carton xuất khẩu\nLưu trữ kho lạnh âm sâu 15.000m²",
+            StepsEn = "Farm-gate sourcing & residue testing\nWashing, peeling, dicing or segmenting\nIQF tunnel belt freezing (-40°C)\nMetal detection & export PE/Carton packing\nStorage in 15,000m² deep-cold warehouse",
+            BenefitVi = "• Các miếng sản phẩm rời rạc, không dính cục, dễ định lượng khi chế biến.\n• Không chảy nước nhiều khi rã đông, giữ nguyên độ tươi ngon.\n• Đáp ứng tiêu chuẩn xuất khẩu khắt khe vào Mỹ, EU, Nhật Bản.",
+            BenefitEn = "• Free-flowing individual pieces, easy to portion without clumping.\n• Minimal drip loss upon thawing, preserving fresh taste.\n• Meets strict export standards for US, EU, and Japan.",
+            ItemsVi = "• Sầu riêng Ri6 / Monthong cấp đông IQF (múi, cơm, xay nhuyễn)\n• Xoài cắt hạt lựu IQF, Thanh long đỏ/trắng cắt khối IQF\n• Chanh dây cấp đông, Khoai lang & rau củ quả IQF",
+            ItemsEn = "• IQF Ri6 / Monthong Durian (segments, pulp, puree)\n• IQF Diced Mango, Red/White Dragon Fruit cubes\n• Frozen Passion Fruit, Sweet Potato & Vegetables"
+        }
+    };
+
+    private static Dictionary<string, IntroContent> Load()
+    {
+        var defs = Defaults();
+        if (File.Exists(FilePath))
+        {
+            var saved = JsonSerializer.Deserialize<Dictionary<string, IntroContent>>(File.ReadAllText(FilePath)) ?? new();
+            foreach (var kv in saved)
+            {
+                if (defs.TryGetValue(kv.Key, out var d))
+                {
+                    defs[kv.Key] = kv.Value with
+                    {
+                        TitleVi = string.IsNullOrWhiteSpace(kv.Value.TitleVi) ? d.TitleVi : kv.Value.TitleVi,
+                        TitleEn = string.IsNullOrWhiteSpace(kv.Value.TitleEn) ? d.TitleEn : kv.Value.TitleEn,
+                        IntroVi = string.IsNullOrWhiteSpace(kv.Value.IntroVi) ? d.IntroVi : kv.Value.IntroVi,
+                        IntroEn = string.IsNullOrWhiteSpace(kv.Value.IntroEn) ? d.IntroEn : kv.Value.IntroEn,
+                        StepsVi = string.IsNullOrWhiteSpace(kv.Value.StepsVi) ? d.StepsVi : kv.Value.StepsVi,
+                        StepsEn = string.IsNullOrWhiteSpace(kv.Value.StepsEn) ? d.StepsEn : kv.Value.StepsEn,
+                        BenefitVi = string.IsNullOrWhiteSpace(kv.Value.BenefitVi) ? d.BenefitVi : kv.Value.BenefitVi,
+                        BenefitEn = string.IsNullOrWhiteSpace(kv.Value.BenefitEn) ? d.BenefitEn : kv.Value.BenefitEn,
+                        ItemsVi = string.IsNullOrWhiteSpace(kv.Value.ItemsVi) ? d.ItemsVi : kv.Value.ItemsVi,
+                        ItemsEn = string.IsNullOrWhiteSpace(kv.Value.ItemsEn) ? d.ItemsEn : kv.Value.ItemsEn
+                    };
+                }
+                else
+                {
+                    defs[kv.Key] = kv.Value;
+                }
+            }
+        }
+return defs;
+}
+public static IntroContent Get(string slug)
+{
+lock (Gate) return Load().TryGetValue(slug, out var c) ? c with { } : new();
+}
+public static void Save(string slug, IntroContent content)
+{
+lock (Gate)
+{
+var all = Load();
+all[slug] = content with { };
+Directory.CreateDirectory(Dir);
+File.WriteAllText(FilePath + ".tmp", JsonSerializer.Serialize(all));
+File.Move(FilePath + ".tmp", FilePath, true);
+}
+}
+}

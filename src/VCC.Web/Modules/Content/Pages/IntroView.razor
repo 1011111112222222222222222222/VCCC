@@ -1,115 +1,253 @@
 ﻿@implements IDisposable
 @using VCC.Web.Services
 @inject UiState Ui
+@inject SiteContentState Site
 
-<PageTitle>@Ui.T(c.TitleVi, c.TitleEn) | Vietcold Chain</PageTitle>
+<PageTitle>@Ui.T(PageTitleVi, PageTitleEn) | Vietcold Chain</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Ui.T(LeadVi, LeadEn)" />
+</HeadContent>
 
-<div class="technology-detail-page">
-    <div class="container">
+<article class="vcc-tech-page">
+    <header class="vcc-tech-hero-grid">
+        <div class="vcc-tech-hero-text">
+            <span class="vcc-tech-kicker">FDA • HACCP • ISO 22000 • HALAL</span>
+            <h1>@Ui.T(PageTitleVi, PageTitleEn)</h1>
+            <p class="vcc-tech-lead">@Ui.T(LeadVi, LeadEn)</p>
+            <p class="vcc-tech-sublead">@Ui.T(SubLeadVi, SubLeadEn)</p>
+            <div class="vcc-tech-cta">
+                <a class="vcc-btn-orange" href="@CategoryUrl">@Ui.T("Xem danh mục sản phẩm", "Explore Products") →</a>
+                <a class="vcc-btn-ghost" href="/contact">@Ui.T("Nhận báo giá sỉ / OEM", "Request Bulk / OEM Quote")</a>
+            </div>
+        </div>
+        <div class="vcc-tech-hero-media">
+            <img loading="lazy" decoding="async" src="@HeroImageUrl" alt="@Ui.T(PageTitleVi, PageTitleEn)" />
+        </div>
+    </header>
 
-        <div class="technology-intro">
-            <h1>@Ui.T(c.TitleVi, c.TitleEn)</h1>
-
-            <p>@Ui.T(c.IntroVi, c.IntroEn)</p>
-
-            @if (!string.IsNullOrEmpty(c.Image))
-            {
-                <div class="technology-image">
-                    <img src="@c.Image" alt="@Ui.T(c.TitleVi, c.TitleEn)" />
+    <section class="vcc-tech-body-card">
+        @if (!string.IsNullOrWhiteSpace(AdminCustomHtml))
+        {
+            <div class="vcc-cms-rich-content">
+                @((MarkupString)AdminCustomHtml)
+            </div>
+        }
+        else
+        {
+            <div class="vcc-tech-two-col">
+                <div class="vcc-tech-box">
+                    <h2>@Ui.T("Ưu điểm nổi bật", "Key Advantages")</h2>
+                    <ul class="vcc-check-list">
+                        @foreach (var item in Ui.T(HighlightsVi, HighlightsEn).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
                 </div>
-            }
-        </div>
 
-        @if (!string.IsNullOrWhiteSpace(Ui.T(c.StepsVi, c.StepsEn)))
-        {
-            <section class="technology-section">
-                <h2>@Ui.T("Quy trình", "Process")</h2>
-
-                <ol class="technology-steps">
-                    @foreach (var s in Ui.T(c.StepsVi, c.StepsEn)
-                        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    {
-                        <li>@s</li>
-                    }
-                </ol>
-            </section>
+                <div class="vcc-tech-box vcc-tech-box-accent">
+                    <h2>@Ui.T("Danh mục sản phẩm chủ lực", "Core Product Portfolio")</h2>
+                    <ul class="vcc-bullet-list">
+                        @foreach (var prod in Ui.T(ProductsVi, ProductsEn).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            <li>@prod</li>
+                        }
+                    </ul>
+                    <div class="vcc-tech-brand-note">
+                        <strong>VCC – Vietcold Chain:</strong> @Ui.T("Mang hương vị nông sản Việt đạt chuẩn xuất khẩu quốc tế đến gần hơn với người tiêu dùng.", "Bringing export-grade Vietnamese agricultural flavors closer to global consumers.")
+                    </div>
+                </div>
+            </div>
         }
+    </section>
+</article>
 
-        @if (!string.IsNullOrWhiteSpace(Ui.T(c.BenefitVi, c.BenefitEn)))
-        {
-            <section class="technology-section">
-                <h2>@Ui.T("Ưu điểm", "Benefits")</h2>
-
-                <ul class="technology-benefits">
-                    @foreach (var s in Ui.T(c.BenefitVi, c.BenefitEn)
-                        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    {
-                        <li>@s.TrimStart('•', ' ')</li>
-                    }
-                </ul>
-            </section>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(Ui.T(c.ItemsVi, c.ItemsEn)))
-        {
-            <section class="technology-section">
-                <h2>@Ui.T("Mặt hàng kinh doanh", "Our Products")</h2>
-
-                <ul class="technology-products">
-                    @foreach (var s in Ui.T(c.ItemsVi, c.ItemsEn)
-                        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    {
-                        <li>@s.TrimStart('•', ' ')</li>
-                    }
-                </ul>
-            </section>
-        }
-
-        <div class="technology-actions">
-            <a class="btn btn-primary" href="@CategoryUrl">
-                @Ui.T("Xem sản phẩm", "View products")
-            </a>
-
-            <a class="btn btn-outline-primary" href="/contact">
-                @Ui.T("Liên hệ tư vấn", "Contact us")
-            </a>
-        </div>
-
-    </div>
-</div>
+<style>
+    .vcc-tech-page { max-width: 1180px; margin: 28px auto 36px; padding: 0 16px; }
+    .vcc-tech-hero-grid {
+        display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 32px; align-items: center;
+        background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
+        border: 1px solid #fed7aa; border-radius: 22px; padding: 32px; margin-bottom: 28px;
+    }
+    .vcc-tech-kicker {
+        display: inline-block; font-size: 12px; font-weight: 800; color: #ea580c; background: #ffedd5;
+        padding: 5px 14px; border-radius: 999px; margin-bottom: 12px; letter-spacing: 0.4px;
+    }
+    .vcc-tech-hero-text h1 { margin: 0 0 14px; font-size: clamp(25px, 3vw, 34px); line-height: 1.25; color: #0f172a; }
+    .vcc-tech-lead { margin: 0 0 12px; font-size: 15.5px; line-height: 1.65; color: #1e293b; font-weight: 500; }
+    .vcc-tech-sublead { margin: 0 0 22px; font-size: 14.5px; line-height: 1.65; color: #475569; }
+    .vcc-tech-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .vcc-btn-orange, .vcc-btn-ghost {
+        display: inline-flex; align-items: center; padding: 11px 20px; border-radius: 10px;
+        font-weight: 700; font-size: 14.5px; text-decoration: none !important;
+    }
+    .vcc-btn-orange {
+        background: linear-gradient(135deg, #f97316, #ea580c); color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+    }
+    .vcc-btn-ghost { background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a !important; }
+    .vcc-tech-hero-media {
+        border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; background: #f1f5f9;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    .vcc-tech-hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .vcc-tech-body-card {
+        background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 30px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+    }
+    .vcc-tech-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+    .vcc-tech-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; }
+    .vcc-tech-box-accent { background: #fffaf5; border-color: #fed7aa; }
+    .vcc-tech-box h2 { margin: 0 0 16px; font-size: 20px; color: #0f172a; }
+    .vcc-check-list, .vcc-bullet-list {
+        margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px;
+        color: #334155; font-size: 15px; line-height: 1.6;
+    }
+    .vcc-tech-brand-note {
+        margin-top: 18px; padding-top: 14px; border-top: 1px dashed #fdba74;
+        font-size: 14px; color: #9a3412; line-height: 1.55;
+    }
+    .vcc-cms-rich-content { color: #1e293b; font-size: 15.5px; line-height: 1.75; }
+    .vcc-cms-rich-content img { max-width: 100%; height: auto; border-radius: 12px; margin: 12px 0; }
+    @@media (max-width: 860px) {
+        .vcc-tech-hero-grid, .vcc-tech-two-col { grid-template-columns: 1fr; }
+    }
+</style>
 
 @code {
-    [Parameter]
-    public string Slug { get; set; } = "";
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public string CmsKey { get; set; } = "";
 
     private IntroContent c = new();
 
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => c = IntroStore.Get(Slug);
+    protected override void OnInitialized() { Ui.Changed += Refresh; Site.Changed += Refresh; }
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() { Ui.Changed -= Refresh; Site.Changed -= Refresh; }
+
+    private string NormalizedSlug => (Slug ?? "").Trim().ToLowerInvariant();
+
+    private string AdminCustomHtml
     {
-        c = IntroStore.Get(Slug);
+        get
+        {
+            if (string.IsNullOrWhiteSpace(CmsKey)) return "";
+            var raw = Ui.Lang == "en"
+                ? Site.Text($"{CmsKey}HtmlEn")
+                : Site.Text($"{CmsKey}HtmlVi");
+            if (string.IsNullOrWhiteSpace(raw))
+                raw = Site.Text($"{CmsKey}HtmlVi");
+            return raw?.Trim() ?? "";
+        }
     }
 
-    protected override void OnInitialized()
+    private string HeroImageUrl
     {
-        Ui.Changed += Refresh;
+        get
+        {
+            var adminImg = Site.Text("aboutImg_" + NormalizedSlug);
+            if (!string.IsNullOrWhiteSpace(adminImg)) return adminImg;
+            if (!string.IsNullOrWhiteSpace(c.Image)) return c.Image;
+            return "/assets/images/hero/hero_about_banner.webp";
+        }
     }
 
-    private void Refresh()
-    {
-        InvokeAsync(StateHasChanged);
-    }
-
-    public void Dispose()
-    {
-        Ui.Changed -= Refresh;
-    }
-
-    private string CategoryUrl => (Slug ?? "").Trim().ToLowerInvariant() switch
+    private string CategoryUrl => NormalizedSlug switch
     {
         "say-thang-hoa" => "/products?category=freeze_dried",
         "say-gion"      => "/products?category=say_gion",
         "say-deo"       => "/products?category=say_deo",
         "cap-dong"      => "/products?category=frozen",
         _               => "/products"
+    };
+
+    private string PageTitleVi => NormalizedSlug switch
+    {
+        "say-gion"      => "Giới Thiệu Sản Phẩm Sấy Giòn VCC",
+        "say-thang-hoa" => "Giới Thiệu Sản Phẩm Sấy Thăng Hoa (-40°C)",
+        "say-deo"       => "Giới Thiệu Sản Phẩm Sấy Dẻo Tự Nhiên",
+        "cap-dong"      => "Giới Thiệu Nông Sản Cấp Đông Nhanh (IQF)",
+        _               => c.TitleVi
+    };
+
+    private string PageTitleEn => NormalizedSlug switch
+    {
+        "say-gion"      => "VCC Vacuum Crispy-Dried Products",
+        "say-thang-hoa" => "VCC Freeze-Dried Products (-40°C)",
+        "say-deo"       => "VCC Low-Temperature Soft-Dried Products",
+        "cap-dong"      => "VCC IQF Quick-Frozen Produce",
+        _               => c.TitleEn
+    };
+
+    private string LeadVi => NormalizedSlug switch
+    {
+        "say-gion"      => "Sản phẩm trái cây sấy giòn VCC mang đến trải nghiệm thưởng thức trái cây tự nhiên với hương vị thơm ngon, độ giòn hấp dẫn và màu sắc bắt mắt. Được chế biến từ nguồn nguyên liệu tuyển chọn, sản phẩm trải qua quy trình xử lý và sấy hiện đại nhằm giữ lại hương vị đặc trưng của từng loại trái cây.",
+        "say-thang-hoa" => "Sản phẩm sấy thăng hoa VCC ứng dụng công nghệ cấp đông sâu -40°C kết hợp thăng hoa chân không hiện đại, giúp giữ nguyên 97% dưỡng chất, màu sắc tươi sáng, hương thơm nguyên bản và độ giòn xốp tan ngay trong miệng.",
+        "say-deo"       => "Sản phẩm trái cây sấy dẻo VCC được chế biến bằng công nghệ sấy bơm nhiệt kiểm soát nhiệt độ thấp (40°C – 55°C), giữ lại độ ẩm tự nhiên lý tưởng giúp miếng trái cây mềm dẻo, dẻo thơm và đậm vị ngọt thanh.",
+        "cap-dong"      => "Nông sản cấp đông IQF của VCC sử dụng hệ thống băng chuyền cấp đông siêu tốc (-35°C đến -45°C), khóa trọn độ tươi ngon, cấu trúc tế bào và giá trị dinh dưỡng như vừa thu hoạch tại vườn.",
+        _               => c.IntroVi
+    };
+
+    private string LeadEn => NormalizedSlug switch
+    {
+        "say-gion"      => "VCC crispy-dried fruits deliver an authentic snacking experience with natural aroma, satisfying crunch, and vibrant color from carefully selected tropical produce.",
+        "say-thang-hoa" => "VCC freeze-dried products utilize -40°C deep freezing and vacuum sublimation to preserve up to 97% of nutrients, natural color, and crisp texture.",
+        "say-deo"       => "VCC soft-dried fruits are gently dehydrated at low temperatures (40°C–55°C) to retain ideal natural moisture for a tender, chewy texture.",
+        "cap-dong"      => "VCC IQF frozen produce is rapidly frozen at -35°C to -45°C, locking in harvest-fresh taste, cellular structure, and export-grade quality.",
+        _               => c.IntroEn
+    };
+
+    private string SubLeadVi => NormalizedSlug switch
+    {
+        "say-gion"      => "Với kết cấu giòn tan, vị ngọt tự nhiên và sự tiện lợi khi sử dụng, trái cây sấy giòn là lựa chọn phù hợp cho những bữa ăn nhẹ, giờ giải lao, văn phòng, trường học hoặc làm quà tặng xuất khẩu.",
+        "say-thang-hoa" => "Không chiên dầu, không chất bảo quản, phù hợp cho tiêu dùng lành mạnh hằng ngày, làm nguyên liệu ngành bánh kẹo, sữa chua hoặc đóng gói nhãn riêng (OEM/ODM) xuất khẩu.",
+        "say-deo"       => "Quy trình sản xuất khép kín đạt chuẩn FDA, HACCP, ISO 22000 và HALAL, đáp ứng linh hoạt từ túi bán lẻ tiện lợi đến thùng sỉ (Bulk) cho đối tác thương mại.",
+        "cap-dong"      => "Các miếng sản phẩm cấp đông rời từng phần không dính cục, dễ dàng định lượng chế biến và lưu trữ ổn định trong hệ thống kho lạnh công nghiệp 15.000m² của VCC.",
+        _               => ""
+    };
+
+    private string SubLeadEn => NormalizedSlug switch
+    {
+        "say-gion"      => "Crunchy, naturally sweet, and convenient—ideal for healthy snacks, offices, schools, retail distribution, and gift packaging.",
+        "say-thang-hoa" => "Zero oil, zero preservatives—ideal for healthy snacking, bakery/dairy ingredients, and international OEM/ODM private label supply.",
+        "say-deo"       => "Produced under FDA, HACCP, ISO 22000, and HALAL standards, available in retail pouches and bulk export cartons.",
+        "cap-dong"      => "Free-flowing individual pieces prevent clumping and ensure seamless portioning from our 15,000m² industrial cold storage facility.",
+        _               => ""
+    };
+
+    private string HighlightsVi => NormalizedSlug switch
+    {
+        "say-gion"      => "Giòn tan hấp dẫn: Kết cấu giòn rụm, tạo cảm giác thú vị khi thưởng thức.\nHương vị tự nhiên: Giữ nét đặc trưng của từng loại trái cây.\nTiện lợi: Dễ dàng bảo quản, mang theo và sử dụng mọi lúc.\nĐa dạng sản phẩm: Nhiều loại trái cây với hương vị và màu sắc khác nhau.\nPhù hợp nhiều đối tượng: Dùng làm món ăn nhẹ hoặc kết hợp trong các bữa tiệc.",
+        "say-thang-hoa" => "Bảo toàn 97% dưỡng chất: Giữ nguyên vitamin, enzyme và cấu trúc tế bào tự nhiên.\nGiòn xốp tan ngay: Không chiên qua dầu, không ngấy, giữ trọn hương thơm nguyên bản.\nThời hạn bảo quản dài: Lên tới 18–24 tháng ở nhiệt độ thường khi bao bì kín.\nTiêu chuẩn xuất khẩu: Đạt chứng nhận FDA, HACCP, ISO 22000 và HALAL kèm COA từng lô.",
+        "say-deo"       => "Mềm dẻo tự nhiên: Kiểm soát độ ẩm 15–20%, không bị khô cứng hay sậm màu.\nVị ngọt thanh hài hòa: Giữ trọn vị chua ngọt đặc trưng và chất xơ hòa tan của trái cây chín.\nĐa dạng ứng dụng: Thích hợp ăn liền, làm topping trà trái cây, granola và bánh kẹo.\nAn toàn vệ sinh tuyệt đối: Chế biến trong phòng sạch Class 100.000 khép kín.",
+        "cap-dong"      => "Tươi ngon như mới hái: Cấp đông siêu tốc ở -40°C ngăn tinh thể đá phá vỡ tế bào.\nRời từng phần (IQF): Không đóng tảng, dễ dàng lấy đúng định lượng cần sử dụng.\nKhông chảy nước khi rã đông: Giữ nguyên màu sắc, độ săn chắc và hàm lượng dinh dưỡng.\nChuỗi lạnh khép kín: Lưu trữ và xuất container trực tiếp từ kho lạnh 15.000m² của VCC.",
+        _               => c.BenefitVi
+    };
+
+    private string HighlightsEn => NormalizedSlug switch
+    {
+        "say-gion"      => "Irresistible crunch: Light, crispy texture for an enjoyable bite.\nNatural flavor: Preserves the signature aroma and taste of each fruit.\nConvenient: Easy to store, carry, and enjoy anytime.\nWide variety: Diverse tropical fruits and vegetables in vibrant natural colors.\nVersatile: Great for daily snacking, offices, parties, and gifting.",
+        "say-thang-hoa" => "97% nutrient retention: Preserves natural vitamins, enzymes, and cellular shape.\nOil-free crispness: Melts in the mouth with zero frying oil.\nExtended shelf life: Up to 18–24 months at ambient temperature.\nExport certified: FDA, HACCP, ISO 22000, and HALAL with full batch COA.",
+        "say-deo"       => "Tender & chewy: Controlled 15–20% moisture without hardening.\nBalanced natural sweetness: Retains authentic sweet-tart fruit notes and fiber.\nVersatile usage: Ideal for snacking, beverage toppings, granola, and bakery.\nCleanroom hygiene: Processed in certified Class 100,000 facilities.",
+        "cap-dong"      => "Harvest freshness: Rapid -40°C freezing prevents cellular ice damage.\nIndividual Quick Frozen: Free-flowing pieces with zero clumping.\nMinimal drip loss: Maintains firmness, color, and nutrients upon thawing.\nIntegrated cold chain: Stored and loaded directly from VCC's 15,000m² cold warehouse.",
+        _               => c.BenefitEn
+    };
+
+    private string ProductsVi => NormalizedSlug switch
+    {
+        "say-gion"      => "Chuối sấy giòn chân không.\nMít nghệ sấy giòn.\nKhoai lang vàng / khoai lang tím sấy giòn.\nKhoai môn sấy giòn.\nCác loại rau củ và trái cây sấy giòn xuất khẩu khác.",
+        "say-thang-hoa" => "Sầu riêng Ri6 sấy thăng hoa nguyên múi.\nXoài Cát Chu sấy thăng hoa.\nThanh long ruột đỏ & Chuối Cavendish sấy thăng hoa.\nSữa chua sấy thăng hoa vị trái cây nhiệt đới.",
+        "say-deo"       => "Xoài sấy dẻo nguyên miếng (ít đường / không đường).\nDứa (thơm) sấy dẻo & Thanh long sấy dẻo.\nChanh dây sấy dẻo & Vỏ bưởi sấy dẻo.\nĐu đủ sấy dẻo xuất khẩu.",
+        "cap-dong"      => "Sầu riêng Ri6 / Monthong cấp đông IQF (nguyên múi, cơm sầu riêng, puree).\nXoài Cát Chu cắt hạt lựu IQF.\nThanh long ruột đỏ / ruột trắng cắt khối IQF.\nChanh dây cấp đông & Nông sản rau củ IQF theo yêu cầu OEM.",
+        _               => c.ItemsVi
+    };
+
+    private string ProductsEn => NormalizedSlug switch
+    {
+        "say-gion"      => "Vacuum crispy-dried banana chips.\nCrispy-dried jackfruit.\nYellow & purple sweet potato chips.\nCrispy-dried taro.\nAssorted export-grade crispy vegetables and fruits.",
+        "say-thang-hoa" => "Freeze-dried Ri6 durian segments.\nFreeze-dried Cat Chu mango.\nFreeze-dried red dragon fruit & Cavendish banana.\nFreeze-dried tropical fruit yogurt bites.",
+        "say-deo"       => "Soft-dried mango slices (low-sugar / no-sugar).\nSoft-dried pineapple & red dragon fruit.\nSoft-dried passion fruit & pomelo peel.\nExport-grade soft-dried papaya.",
+        "cap-dong"      => "IQF Ri6 / Monthong durian (segments, pulp, puree).\nIQF diced Cat Chu mango.\nIQF red & white dragon fruit cubes.\nFrozen passion fruit & custom OEM IQF produce.",
+        _               => c.ItemsEn
     };
 }

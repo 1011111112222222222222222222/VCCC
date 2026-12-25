@@ -1,0 +1,304 @@
+﻿@implements IDisposable
+@using System.Net.Http.Json
+@using VCC.Web.Services
+@inject UiState Ui
+@inject HttpClient Http
+
+<PageTitle>@Ui.T(c.TitleVi, c.TitleEn) | Vietcold Chain</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Ui.T(c.IntroVi, c.IntroEn)" />
+</HeadContent>
+
+<section class="vcc-tech-showcase">
+    <div class="vcc-tech-header">
+        <div>
+            <span class="vcc-tech-badge">FDA • HACCP • ISO 22000 • HALAL</span>
+            <h1>@Ui.T(c.TitleVi, c.TitleEn)</h1>
+            <p class="vcc-tech-lead">@Ui.T(c.IntroVi, c.IntroEn)</p>
+        </div>
+        <a class="kfm-more-pill" href="@CategoryUrl">
+            @Ui.T("Xem tất cả", "See all") →
+        </a>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="vcc-tech-empty">@Ui.T("Đang tải danh mục sản phẩm...", "Loading products...")</div>
+    }
+    else if (_items.Count == 0)
+    {
+        <div class="vcc-tech-empty">
+            @Ui.T("Danh mục sản phẩm thuộc công nghệ này đang được cập nhật. Quý khách vui lòng liên hệ trực tiếp để nhận mẫu thử & báo giá.", "Products for this technology are being updated. Please contact us for samples & quotes.")
+        </div>
+    }
+    else
+    {
+        <div class="vcc-tech-grid">
+            @foreach (var p in _items)
+            {
+                <a class="vcc-tech-card" href="/products/@p.Slug">
+                    <div class="vcc-tech-card-img">
+                        <span class="vcc-tech-cat-tag">@TechTagLabel</span>
+                        <img loading="lazy" decoding="async"
+                             src="@(p.Images?.FirstOrDefault() ?? "/assets/images/branding/logo_vcc_header.webp")"
+                             alt="@Ui.T(p.TitleVi, p.TitleEn)" />
+                        <div class="vcc-tech-certs">
+                            <span>FDA</span>
+                            <span>HACCP</span>
+                            <span>ISO 22000</span>
+                            <span>HALAL</span>
+                        </div>
+                    </div>
+                    <div class="vcc-tech-card-body">
+                        <h3>@Ui.T(p.TitleVi, p.TitleEn)</h3>
+                        @if (!string.IsNullOrWhiteSpace(Ui.T(p.ShortDescVi, p.ShortDescEn)))
+                        {
+                            <p>@Ui.T(p.ShortDescVi, p.ShortDescEn)</p>
+                        }
+                        <div class="vcc-tech-card-foot">
+                            @if (p.IsRetail && p.RetailPrice is > 0)
+                            {
+                                <strong class="vcc-price">@($"{p.RetailPrice.Value:N0} đ")</strong>
+                            }
+                            else
+                            {
+                                <span class="vcc-b2b">@Ui.T("Liên hệ báo giá sỉ / OEM", "Contact for Bulk / OEM")</span>
+                            }
+                            <span class="vcc-detail-link">@Ui.T("Chi tiết →", "Details →")</span>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+<style>
+    .vcc-tech-showcase {
+        max-width: 1200px;
+        margin: 24px auto 12px;
+        padding: 0 16px;
+    }
+    .vcc-tech-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+    .vcc-tech-badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #ea580c;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 8px;
+    }
+    .vcc-tech-header h1 {
+        margin: 0 0 8px;
+        font-size: clamp(24px, 3vw, 32px);
+        color: #0f172a;
+    }
+    .vcc-tech-lead {
+        margin: 0;
+        max-width: 780px;
+        color: #475569;
+        line-height: 1.6;
+        font-size: 15.5px;
+    }
+    .vcc-tech-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 22px;
+    }
+    .vcc-tech-card {
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        overflow: hidden;
+        text-decoration: none !important;
+        color: inherit;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .vcc-tech-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+        border-color: #fdba74;
+    }
+    .vcc-tech-card-img {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        background: #f8fafc;
+        overflow: hidden;
+    }
+    .vcc-tech-card-img img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .vcc-tech-cat-tag {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        background: linear-gradient(90deg, #f97316, #ea580c);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        padding: 5px 12px;
+        border-radius: 999px;
+        letter-spacing: 0.4px;
+        box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3);
+    }
+    .vcc-tech-certs {
+        position: absolute;
+        bottom: 10px;
+        left: 12px;
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+    .vcc-tech-certs span {
+        background: rgba(15, 23, 42, 0.78);
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 7px;
+        border-radius: 6px;
+    }
+    .vcc-tech-card-body {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+    .vcc-tech-card-body h3 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        color: #0f172a;
+        line-height: 1.4;
+    }
+    .vcc-tech-card-body p {
+        margin: 0 0 14px;
+        font-size: 13.5px;
+        color: #64748b;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .vcc-tech-card-foot {
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .vcc-price {
+        color: #ea580c;
+        font-size: 16px;
+    }
+    .vcc-b2b {
+        color: #15803d;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .vcc-detail-link {
+        color: #ea580c;
+        font-size: 13px;
+        font-weight: 700;
+    }
+    .vcc-tech-empty {
+        padding: 28px;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
+        color: #475569;
+        text-align: center;
+    }
+</style>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    private IntroContent c = new();
+    private List<TechProductDto> _items = new();
+    private bool _loading = true;
+    private string _loadedSlug = "";
+
+    protected override void OnInitialized() => Ui.Changed += Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Ui.Changed -= Refresh;
+
+    private string NormalizedSlug => (Slug ?? "").Trim().ToLowerInvariant();
+
+    private string TargetCategory => NormalizedSlug switch
+    {
+        "say-thang-hoa" => "freeze_dried",
+        "say-gion"      => "say_gion",
+        "say-deo"       => "say_deo",
+        "cap-dong"      => "frozen",
+        _               => ""
+    };
+
+    private string TechTagLabel => NormalizedSlug switch
+    {
+        "say-thang-hoa" => Ui.T("SẢN PHẨM SẤY THĂNG HOA", "FREEZE-DRIED PRODUCE"),
+        "say-gion"      => Ui.T("SẢN PHẨM SẤY GIÒN", "CRISPY-DRIED PRODUCE"),
+        "say-deo"       => Ui.T("SẢN PHẨM SẤY DẺO", "SOFT-DRIED PRODUCE"),
+        "cap-dong"      => Ui.T("NÔNG SẢN CẤP ĐÔNG (IQF)", "IQF FROZEN PRODUCE"),
+        _               => Ui.T("SẢN PHẨM VIETCOLD CHAIN", "VIETCOLD CHAIN PRODUCE")
+    };
+
+    private string CategoryUrl => string.IsNullOrEmpty(TargetCategory)
+        ? "/products"
+        : $"/products?category={TargetCategory}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        c = IntroStore.Get(Slug);
+        if (_loadedSlug == NormalizedSlug) return;
+        _loadedSlug = NormalizedSlug;
+        _loading = true;
+
+        try
+        {
+            var all = await Http.GetFromJsonAsync<List<TechProductDto>>("api/catalog/products") ?? new();
+            _items = all
+                .Where(p => p.IsActive && (string.IsNullOrEmpty(TargetCategory) ||
+                    string.Equals(p.Category, TargetCategory, StringComparison.OrdinalIgnoreCase)))
+                .Take(6)
+                .ToList();
+        }
+        catch
+        {
+            _items = new();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private sealed class TechProductDto
+    {
+        public string Slug { get; set; } = "";
+        public string TitleVi { get; set; } = "";
+        public string TitleEn { get; set; } = "";
+        public string Category { get; set; } = "";
+        public string ShortDescVi { get; set; } = "";
+        public string ShortDescEn { get; set; } = "";
+        public bool IsActive { get; set; }
+        public bool IsRetail { get; set; }
+        public decimal? RetailPrice { get; set; }
+        public List<string>? Images { get; set; }
+    }
+}
