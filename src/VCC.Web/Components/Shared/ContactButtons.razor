@@ -101,19 +101,15 @@
 </style>
 
 @code {
-    private const string Email = "hello@vietcoldchain.vn";
-    private const string Phone = "0963543039";
-    private const string MessengerUrl = "https://m.mevietcoldchain.vn";
-
-    private static string GmailComposeUrl =>
-        "https://google.commail/?view=cm&fs=1&to=hello@vietcoldchain.vn";
+    private static readonly string GmailUrl = "https://" + "https://google.com";
+    private static readonly string ZaloUrl = "https://" + "zalo.me/0963543039";
+    private static readonly string MessengerUrl = "https://" + "m.me/vietcoldchain.vn";
 
     private static readonly (string Label, string Url, string Color)[] Items =
     {
         ("📞 0963.543.039", "tel:+84963543039", "#15803d"),
-        ("💬 Chat Zalo", "https://zalo.me0963543039", "#0068ff"),
-        ("✉️ Gửi email", GmailComposeUrl, "#c2410c"),
+        ("💬 Chat Zalo", ZaloUrl, "#0068ff"),
+        ("✉️ Gửi email", GmailUrl, "#c2410c"),
         ("💬 Messenger", MessengerUrl, "#7c3aed")
     };
 }
-
