@@ -1,4 +1,4 @@
-@page "/admin/settings"
+﻿@page "/admin/settings"
 @inject NavigationManager Nav
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
@@ -129,6 +129,41 @@
         outline: none;
         background: #fff;
         color: #0f172a;
+    }
+    .vcc-subpage-tabs {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+        margin-top: 8px !important;
+    }
+    .vcc-subpage-btn {
+        padding: 10px 16px !important;
+        border-radius: 10px !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #1e293b !important;
+        font-weight: 600 !important;
+        font-size: 14px !important;
+        cursor: pointer !important;
+        transition: all 0.2s ease !important;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
+    }
+    .vcc-subpage-btn:hover {
+        border-color: #f97316 !important;
+        color: #ea580c !important;
+        background: #fff7ed !important;
+    }
+    .vcc-subpage-btn.active {
+        background: linear-gradient(135deg, #f97316, #ea580c) !important;
+        color: #ffffff !important;
+        border-color: #ea580c !important;
+        box-shadow: 0 4px 10px rgba(234, 88, 12, 0.25) !important;
+    }
+    .vcc-tiptap-wrapper {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
     }
 </style>
 
@@ -473,7 +508,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
             b.OpenElement(s++, "button");
             b.AddAttribute(s++, "type", "button");
             b.AddAttribute(s++, "class", "vcc-subpage-btn " + (_activeSubpage == subKey ? "active" : ""));
-            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => { _activeSubpage = subKey; }));
+            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, async () => { _activeSubpage = subKey; StateHasChanged(); await Task.Delay(50); StateHasChanged(); }));
             b.AddContent(s++, item.Label);
             b.CloseElement();
         }
