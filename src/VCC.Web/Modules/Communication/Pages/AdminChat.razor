@@ -40,6 +40,10 @@
             {
                 <div class="state-box">Đang tải dữ liệu lịch sử chat...</div>
             }
+            else if (_error != "")
+            {
+                <div class="state-box">Kh&#244;ng t&#7843;i &#273;&#432;&#7907;c d&#7919; li&#7879;u: @_error</div>
+            }
             else if (!FilteredSessions.Any())
             {
                 <div class="state-box">Không tìm thấy lịch sử chat nào phù hợp.</div>
@@ -428,6 +432,7 @@
     private string _keyword = "";
     private bool _loading = true;
     private bool _loadingMsgs;
+    private string _error = "";
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
     private DateTime _latestSeenTime = DateTime.MinValue;
@@ -441,20 +446,15 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(400);
-                if (_loading)
-                {
-                    _loading = false;
-                    await InvokeAsync(StateHasChanged);
-                }
-            });
-        }
         if (!firstRender) return;
-        await Session.InitAsync();
+        try { await Session.InitAsync().WaitAsync(TimeSpan.FromSeconds(10)); }
+        catch (Exception ex)
+        {
+            _error = "Session: " + ex.Message;
+            _loading = false;
+            StateHasChanged();
+            return;
+        }
         if (!Session.IsStaff)
         {
             Nav.NavigateTo("/account");
@@ -468,7 +468,7 @@
     private void StartAutoRefresh()
     {
         _cts = new CancellationTokenSource();
-        _timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1500)); // Cập nhật mỗi 1.5 giây
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(5)); // Cập nhật mỗi 1.5 giây
 
         _ = Task.Run(async () =>
         {
@@ -537,23 +537,25 @@
     private async Task LoadSessions()
     {
         _loading = true;
+        _error = "";
         StateHasChanged();
 
-        var res = await CommApi.ChatSessionsAsync();
-        if (res.Ok && res.Data is not null)
+        try
         {
-            _sessions = res.Data;
-            if (_sessions.Count > 0)
-            {
-                _latestSeenTime = _sessions[0].LastTime;
-                if (_selectedSession is null)
-                {
-                    await ViewLog(_sessions[0]);
-                }
-            }
+            var res = await CommApi.ChatSessionsAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            if (res.Ok && res.Data is not null) _sessions = res.Data;
+            else _error = "API chat sessions: not OK";
         }
+        catch (Exception ex) { _error = ex.Message; }
+
         _loading = false;
         StateHasChanged();
+
+        if (_error == "" && _sessions.Count > 0)
+        {
+            _latestSeenTime = _sessions[0].LastTime;
+            if (_selectedSession is null) await ViewLog(_sessions[0]);
+        }
     }
 
     private async Task ViewLog(CommunicationApi.ChatSessionDto session, bool silent = false)
@@ -568,12 +570,16 @@
             StateHasChanged();
         }
 
-        var res = await CommApi.ChatMessagesAsync(session.SessionId);
-        if (res.Ok && res.Data is not null)
+        try
         {
-            _messages = res.Data;
-            session.UnreadCount = 0;
+            var res = await CommApi.ChatMessagesAsync(session.SessionId).WaitAsync(TimeSpan.FromSeconds(10));
+            if (res.Ok && res.Data is not null)
+            {
+                _messages = res.Data;
+                session.UnreadCount = 0;
+            }
         }
+        catch (Exception ex) { _messages = new(); _error = ex.Message; }
 
         _loadingMsgs = false;
         StateHasChanged();
