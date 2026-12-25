@@ -40,7 +40,7 @@
             {
                 <div class="state-box">Đang tải dữ liệu lịch sử chat...</div>
             }
-            else if (_error != "")
+            else if (_error != "" && _sessions.Count == 0)
             {
                 <div class="state-box">Kh&#244;ng t&#7843;i &#273;&#432;&#7907;c d&#7919; li&#7879;u: @_error</div>
             }
@@ -432,6 +432,7 @@
     private string _keyword = "";
     private bool _loading = true;
     private bool _loadingMsgs;
+    private static List<CommunicationApi.ChatSessionDto>? _cache;
     private string _error = "";
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
@@ -461,6 +462,7 @@
             return;
         }
 
+        if (_cache is not null) { _sessions = _cache; _loading = false; StateHasChanged(); }
         await LoadSessions();
         StartAutoRefresh();
     }
@@ -492,7 +494,7 @@
         var res = await CommApi.ChatSessionsAsync();
         if (!res.Ok || res.Data is null) return;
 
-        _sessions = res.Data;
+        { _sessions = _cache = res.Data; }
         if (_sessions.Count == 0) return;
 
         var newest = _sessions[0];
@@ -536,14 +538,14 @@
 
     private async Task LoadSessions()
     {
-        _loading = true;
+        _loading = _sessions.Count == 0;
         _error = "";
         StateHasChanged();
 
         try
         {
             var res = await CommApi.ChatSessionsAsync().WaitAsync(TimeSpan.FromSeconds(10));
-            if (res.Ok && res.Data is not null) _sessions = res.Data;
+            if (res.Ok && res.Data is not null) { _sessions = _cache = res.Data; }
             else _error = "API chat sessions: not OK";
         }
         catch (Exception ex) { _error = ex.Message; }
