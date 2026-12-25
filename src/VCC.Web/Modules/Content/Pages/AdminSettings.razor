@@ -854,17 +854,17 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         if (galleryList.Count > 0)
         {
             b.OpenElement(s++, "div");
-            b.AddAttribute(s++, "class", "vcc-admin-gallery-grid");
+            b.AddAttribute(s++, "class", "vcc-admin-gallery-grid"); b.AddAttribute(s++, "style", "display:flex !important; flex-wrap:wrap !important; gap:14px !important; margin-top:14px !important;");
             for (int gi = 0; gi < galleryList.Count; gi++)
             {
                 int idxCopy = gi;
                 var imgSrc = galleryList[gi];
                 b.OpenElement(s++, "div");
-                b.AddAttribute(s++, "class", "vcc-admin-gallery-item");
+                b.AddAttribute(s++, "class", "vcc-admin-gallery-item"); b.AddAttribute(s++, "style", "width:175px !important; max-width:175px !important; flex:0 0 175px !important; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:8px; box-shadow:0 2px 6px rgba(0,0,0,0.05);");
 
                 b.OpenElement(s++, "img");
                 b.AddAttribute(s++, "src", imgSrc);
-                b.AddAttribute(s++, "style", "width:100% !important; height:115px !important; max-height:115px !important; object-fit:cover !important; border-radius:8px !important; display:block !important;");
+                b.AddAttribute(s++, "style", "width:157px !important; max-width:157px !important; height:110px !important; max-height:110px !important; object-fit:cover !important; border-radius:8px !important; display:block !important; margin:0 !important;");
                 b.CloseElement();
 
                 b.OpenElement(s++, "button");
@@ -978,6 +978,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         await Task.CompletedTask;
     }
 }
+
 
 
 
