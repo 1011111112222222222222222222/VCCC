@@ -21,45 +21,36 @@
             </div>
         </div>
         <div class="vcc-tech-hero-media">
-            <img loading="lazy" decoding="async" src="@HeroImageUrl" alt="@Ui.T(PageTitleVi, PageTitleEn)" />
+            @if (HeroImageUrl != "")
+            {
+                <img loading="lazy" decoding="async" src="@HeroImageUrl" alt="@Ui.T(PageTitleVi, PageTitleEn)" />
+            }
         </div>
     </header>
 
-    <section class="vcc-tech-body-card">
-        @if (!string.IsNullOrWhiteSpace(AdminCustomHtml))
-        {
-            <div class="vcc-cms-rich-content">
-                @((MarkupString)AdminCustomHtml)
-            </div>
-        }
-        else
-        {
-            <div class="vcc-tech-two-col">
+    @if (BodyHtml != "")
+    {
+        <section class="vcc-tech-body-card">
+            <div class="vcc-cms-rich-content">@((MarkupString)BodyHtml)</div>
+        </section>
+    }
+    else
+    {
+        <div class="vcc-tech-two-col">
+            @foreach (var box in Boxes)
+            {
                 <div class="vcc-tech-box">
-                    <h2>@Ui.T("Ưu điểm nổi bật", "Key Advantages")</h2>
+                    <h2>@box.Title</h2>
                     <ul class="vcc-check-list">
-                        @foreach (var item in Ui.T(HighlightsVi, HighlightsEn).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        @foreach (var line in box.Lines)
                         {
-                            <li>@item</li>
+                            <li>@line</li>
                         }
                     </ul>
                 </div>
-
-                <div class="vcc-tech-box vcc-tech-box-accent">
-                    <h2>@Ui.T("Danh mục sản phẩm chủ lực", "Core Product Portfolio")</h2>
-                    <ul class="vcc-bullet-list">
-                        @foreach (var prod in Ui.T(ProductsVi, ProductsEn).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                        {
-                            <li>@prod</li>
-                        }
-                    </ul>
-                    <div class="vcc-tech-brand-note">
-                        <strong>VCC – Vietcold Chain:</strong> @Ui.T("Mang hương vị nông sản Việt đạt chuẩn xuất khẩu quốc tế đến gần hơn với người tiêu dùng.", "Bringing export-grade Vietnamese agricultural flavors closer to global consumers.")
-                    </div>
-                </div>
-            </div>
-        }
-    </section>
+            }
+        </div>
+    }
 </article>
 
 <style>
@@ -127,7 +118,7 @@
 
     private string NormalizedSlug => (Slug ?? "").Trim().ToLowerInvariant();
 
-    private string AdminCustomHtml
+    private string OldCmsHtml
     {
         get
         {
@@ -141,7 +132,7 @@
         }
     }
 
-    private string HeroImageUrl
+    private string OldHeroImageUrl
     {
         get
         {
@@ -161,7 +152,7 @@
         _               => "/products"
     };
 
-    private string PageTitleVi => NormalizedSlug switch
+    private string DefPageTitleVi => NormalizedSlug switch
     {
         "say-gion"      => "Giới Thiệu Sản Phẩm Sấy Giòn VCC",
         "say-thang-hoa" => "Giới Thiệu Sản Phẩm Sấy Thăng Hoa (-40°C)",
@@ -170,7 +161,7 @@
         _               => c.TitleVi
     };
 
-    private string PageTitleEn => NormalizedSlug switch
+    private string DefPageTitleEn => NormalizedSlug switch
     {
         "say-gion"      => "VCC Vacuum Crispy-Dried Products",
         "say-thang-hoa" => "VCC Freeze-Dried Products (-40°C)",
@@ -179,7 +170,7 @@
         _               => c.TitleEn
     };
 
-    private string LeadVi => NormalizedSlug switch
+    private string DefLeadVi => NormalizedSlug switch
     {
         "say-gion"      => "Sản phẩm trái cây sấy giòn VCC mang đến trải nghiệm thưởng thức trái cây tự nhiên với hương vị thơm ngon, độ giòn hấp dẫn và màu sắc bắt mắt. Được chế biến từ nguồn nguyên liệu tuyển chọn, sản phẩm trải qua quy trình xử lý và sấy hiện đại nhằm giữ lại hương vị đặc trưng của từng loại trái cây.",
         "say-thang-hoa" => "Sản phẩm sấy thăng hoa VCC ứng dụng công nghệ cấp đông sâu -40°C kết hợp thăng hoa chân không hiện đại, giúp giữ nguyên 97% dưỡng chất, màu sắc tươi sáng, hương thơm nguyên bản và độ giòn xốp tan ngay trong miệng.",
@@ -188,7 +179,7 @@
         _               => c.IntroVi
     };
 
-    private string LeadEn => NormalizedSlug switch
+    private string DefLeadEn => NormalizedSlug switch
     {
         "say-gion"      => "VCC crispy-dried fruits deliver an authentic snacking experience with natural aroma, satisfying crunch, and vibrant color from carefully selected tropical produce.",
         "say-thang-hoa" => "VCC freeze-dried products utilize -40°C deep freezing and vacuum sublimation to preserve up to 97% of nutrients, natural color, and crisp texture.",
@@ -197,7 +188,7 @@
         _               => c.IntroEn
     };
 
-    private string SubLeadVi => NormalizedSlug switch
+    private string DefSubLeadVi => NormalizedSlug switch
     {
         "say-gion"      => "Với kết cấu giòn tan, vị ngọt tự nhiên và sự tiện lợi khi sử dụng, trái cây sấy giòn là lựa chọn phù hợp cho những bữa ăn nhẹ, giờ giải lao, văn phòng, trường học hoặc làm quà tặng xuất khẩu.",
         "say-thang-hoa" => "Không chiên dầu, không chất bảo quản, phù hợp cho tiêu dùng lành mạnh hằng ngày, làm nguyên liệu ngành bánh kẹo, sữa chua hoặc đóng gói nhãn riêng (OEM/ODM) xuất khẩu.",
@@ -206,7 +197,7 @@
         _               => ""
     };
 
-    private string SubLeadEn => NormalizedSlug switch
+    private string DefSubLeadEn => NormalizedSlug switch
     {
         "say-gion"      => "Crunchy, naturally sweet, and convenient—ideal for healthy snacks, offices, schools, retail distribution, and gift packaging.",
         "say-thang-hoa" => "Zero oil, zero preservatives—ideal for healthy snacking, bakery/dairy ingredients, and international OEM/ODM private label supply.",
@@ -215,7 +206,7 @@
         _               => ""
     };
 
-    private string HighlightsVi => NormalizedSlug switch
+    private string DefHighlightsVi => NormalizedSlug switch
     {
         "say-gion"      => "Giòn tan hấp dẫn: Kết cấu giòn rụm, tạo cảm giác thú vị khi thưởng thức.\nHương vị tự nhiên: Giữ nét đặc trưng của từng loại trái cây.\nTiện lợi: Dễ dàng bảo quản, mang theo và sử dụng mọi lúc.\nĐa dạng sản phẩm: Nhiều loại trái cây với hương vị và màu sắc khác nhau.\nPhù hợp nhiều đối tượng: Dùng làm món ăn nhẹ hoặc kết hợp trong các bữa tiệc.",
         "say-thang-hoa" => "Bảo toàn 97% dưỡng chất: Giữ nguyên vitamin, enzyme và cấu trúc tế bào tự nhiên.\nGiòn xốp tan ngay: Không chiên qua dầu, không ngấy, giữ trọn hương thơm nguyên bản.\nThời hạn bảo quản dài: Lên tới 18–24 tháng ở nhiệt độ thường khi bao bì kín.\nTiêu chuẩn xuất khẩu: Đạt chứng nhận FDA, HACCP, ISO 22000 và HALAL kèm COA từng lô.",
@@ -224,7 +215,7 @@
         _               => c.BenefitVi
     };
 
-    private string HighlightsEn => NormalizedSlug switch
+    private string DefHighlightsEn => NormalizedSlug switch
     {
         "say-gion"      => "Irresistible crunch: Light, crispy texture for an enjoyable bite.\nNatural flavor: Preserves the signature aroma and taste of each fruit.\nConvenient: Easy to store, carry, and enjoy anytime.\nWide variety: Diverse tropical fruits and vegetables in vibrant natural colors.\nVersatile: Great for daily snacking, offices, parties, and gifting.",
         "say-thang-hoa" => "97% nutrient retention: Preserves natural vitamins, enzymes, and cellular shape.\nOil-free crispness: Melts in the mouth with zero frying oil.\nExtended shelf life: Up to 18–24 months at ambient temperature.\nExport certified: FDA, HACCP, ISO 22000, and HALAL with full batch COA.",
@@ -233,7 +224,7 @@
         _               => c.BenefitEn
     };
 
-    private string ProductsVi => NormalizedSlug switch
+    private string DefProductsVi => NormalizedSlug switch
     {
         "say-gion"      => "Chuối sấy giòn chân không.\nMít nghệ sấy giòn.\nKhoai lang vàng / khoai lang tím sấy giòn.\nKhoai môn sấy giòn.\nCác loại rau củ và trái cây sấy giòn xuất khẩu khác.",
         "say-thang-hoa" => "Sầu riêng Ri6 sấy thăng hoa nguyên múi.\nXoài Cát Chu sấy thăng hoa.\nThanh long ruột đỏ & Chuối Cavendish sấy thăng hoa.\nSữa chua sấy thăng hoa vị trái cây nhiệt đới.",
@@ -242,7 +233,7 @@
         _               => c.ItemsVi
     };
 
-    private string ProductsEn => NormalizedSlug switch
+    private string DefProductsEn => NormalizedSlug switch
     {
         "say-gion"      => "Vacuum crispy-dried banana chips.\nCrispy-dried jackfruit.\nYellow & purple sweet potato chips.\nCrispy-dried taro.\nAssorted export-grade crispy vegetables and fruits.",
         "say-thang-hoa" => "Freeze-dried Ri6 durian segments.\nFreeze-dried Cat Chu mango.\nFreeze-dried red dragon fruit & Cavendish banana.\nFreeze-dried tropical fruit yogurt bites.",
@@ -250,4 +241,42 @@
         "cap-dong"      => "IQF Ri6 / Monthong durian (segments, pulp, puree).\nIQF diced Cat Chu mango.\nIQF red & white dragon fruit cubes.\nFrozen passion fruit & custom OEM IQF produce.",
         _               => c.ItemsEn
     };
+
+    // Uu tien: du lieu Admin -> noi dung soan san -> de trong
+    private static string Pick(string? admin, string? fallback) =>
+        !string.IsNullOrWhiteSpace(admin) ? admin : fallback ?? "";
+
+    private string PageTitleVi => Pick(c.TitleVi, DefPageTitleVi);
+    private string PageTitleEn => Pick(c.TitleEn, DefPageTitleEn);
+    private string LeadVi => Pick(c.IntroVi, DefLeadVi);
+    private string LeadEn => Pick(c.IntroEn, DefLeadEn);
+    private string SubLeadVi => string.IsNullOrWhiteSpace(c.IntroVi) ? DefSubLeadVi : "";
+    private string SubLeadEn => string.IsNullOrWhiteSpace(c.IntroEn) ? DefSubLeadEn : "";
+
+    private string HeroImageUrl => Pick(c.Image, Site.Text("aboutImg_" + NormalizedSlug, ""));
+
+    // Bai viet o /admin/about-menu, sau do den /admin/settings
+    private string BodyHtml
+    {
+        get
+        {
+            var item = AboutMenu.Parse(Site.Text(AboutMenu.Key, ""))
+                .FirstOrDefault(x => x.Slug == NormalizedSlug);
+            if (item is not null && AboutItem.Has(item.HtmlVi))
+                return Ui.T(item.HtmlVi, AboutItem.Has(item.HtmlEn) ? item.HtmlEn : item.HtmlVi);
+            return AboutItem.Has(OldCmsHtml) ? OldCmsHtml : "";
+        }
+    }
+
+    private IEnumerable<(string Title, string[] Lines)> Boxes => new[]
+    {
+        (Ui.T("Quy trình", "Process"), Split(Ui.T(c.StepsVi ?? "", Pick(c.StepsEn, c.StepsVi)))),
+        (Ui.T("Ưu điểm nổi bật", "Key Advantages"), Split(Ui.T(Pick(c.BenefitVi, DefHighlightsVi), Pick(c.BenefitEn, DefHighlightsEn)))),
+        (Ui.T("Danh mục sản phẩm", "Products"), Split(Ui.T(Pick(c.ItemsVi, DefProductsVi), Pick(c.ItemsEn, DefProductsEn))))
+    }.Where(b => b.Item2.Length > 0);
+
+    private static string[] Split(string text) =>
+        text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    protected override async Task OnInitializedAsync() => await Site.EnsureAsync();
 }
