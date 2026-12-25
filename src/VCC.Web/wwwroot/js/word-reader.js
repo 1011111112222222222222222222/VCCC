@@ -6,7 +6,6 @@ async function inflateRaw(bytes) {
     return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// Đọc 1 mục trong file zip mà không cần tải cả file
 async function readEntry(file, name) {
     const tailSize = Math.min(file.size, 65557);
     const tail = new DataView(await file.slice(file.size - tailSize).arrayBuffer());
@@ -71,9 +70,82 @@ function walk(parent, out) {
     }
 }
 
-// Trả về độ dài chuỗi, Blazor lấy từng đoạn nhỏ qua hàm chunk (tránh giới hạn 32KB của SignalR)
+function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("Không tải được thư viện đọc tệp: " + src));
+        document.head.appendChild(s);
+    });
+}
+
+async function readExcelAsTabText(file) {
+    if (!window.XLSX) {
+        await loadScriptOnce("https://jsdelivr.net");
+    }
+    const buf = await file.arrayBuffer();
+    const wb = window.XLSX.read(buf, { type: "array" });
+    const lines = [];
+    for (const sheetName of wb.SheetNames) {
+        const sheet = wb.Sheets[sheetName];
+        const rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        for (const row of rows) {
+            if (!Array.isArray(row)) continue;
+            const cells = row.map(c => String(c ?? "").replace(/[\r\n\t]+/g, " ").trim());
+            if (cells.some(c => c.length > 0)) {
+                lines.push(cells.join("\t") + "\n");
+            }
+        }
+    }
+    return lines.join("");
+}
+
+async function readPdfAsTabText(file) {
+    if (!window.pdfjsLib) {
+        await loadScriptOnce("https://cloudflare.com");
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cloudflare.com";
+    }
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const lines = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        // Gom các đoạn text cùng hàng (tọa độ Y gần nhau) thành cột phân tách bằng Tab
+        const rowMap = new Map();
+        for (const item of tc.items) {
+            const str = (item.str || "").trim();
+            if (!str) continue;
+            const yKey = Math.round((item.transform[5] || 0) / 6) * 6;
+            if (!rowMap.has(yKey)) rowMap.set(yKey, []);
+            rowMap.get(yKey).push({ x: item.transform[4] || 0, text: str });
+        }
+        const sortedYs = Array.from(rowMap.keys()).sort((a, b) => b - a);
+        for (const y of sortedYs) {
+            const cols = rowMap.get(y).sort((a, b) => a.x - b.x).map(c => c.text);
+            lines.push(cols.join("\t") + "\n");
+        }
+    }
+    return lines.join("");
+}
+
+// Hỗ trợ đọc đa định dạng: Word (.docx), Excel (.xlsx, .xls, .csv) và PDF (.pdf)
 export async function readDocx(input) {
     const file = input.files[0];
+    if (!file) return 0;
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+
+    if (ext === "xlsx" || ext === "xls" || ext === "csv") {
+        lastText = await readExcelAsTabText(file);
+        return lastText.length;
+    }
+    if (ext === "pdf") {
+        lastText = await readPdfAsTabText(file);
+        return lastText.length;
+    }
+
     const bytes = await readEntry(file, "word/document.xml");
     const xml = new DOMParser().parseFromString(new TextDecoder().decode(bytes), "application/xml");
     const body = xml.getElementsByTagNameNS(W, "body")[0];

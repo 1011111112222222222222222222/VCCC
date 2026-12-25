@@ -1,4 +1,4 @@
-@page "/admin/products/import"
+﻿@page "/admin/products/import"
 @layout AdminLayout
 @using System.Diagnostics
 @using System.Globalization
@@ -32,7 +32,7 @@
 
     <div class="vcc-imp-card">
         <h2>Bước 2. Chọn file Word (.docx)</h2>
-        <InputFile @ref="_input" OnChange="OnWordSelected" accept=".docx" disabled="@_busy" />
+        <InputFile @ref="_input" OnChange="OnWordSelected" accept=".docx,.xlsx,.xls,.csv,.pdf" disabled="@_busy" />
         <details>
             <summary>Hoặc dán nội dung Word vào đây</summary>
             <textarea rows="10" @bind="_text" disabled="@_busy"></textarea>
@@ -95,7 +95,7 @@
 
             <div class="vcc-imp-row">
                 <label><input type="checkbox" @bind="_show" /> Hiển thị sản phẩm mới ngay trên website</label>
-                <label><input type="checkbox" @bind="_updatePrice" @bind:after="RecheckAllInMemory" disabled="@_busy" /> Đổi giá nếu file khác giá đang có</label>
+                <label><input type="checkbox" @bind="_updatePrice" @bind:after="RecheckAllInMemory" disabled="@_busy" /> Ghi đè giá mới nếu file khác giá đang có (Tắt = Giữ nguyên giá, tên & hình ảnh đã có)</label>
             </div>
 
             <div class="vcc-imp-row">
@@ -259,7 +259,7 @@
 
     private string _text = "";
     private string _catFreeze = "freeze_dried", _catCrispy = "say_gion", _catSoft = "say_deo";
-    private bool _show, _busy, _checked, _updatePrice = true;
+    private bool _show, _busy, _checked, _updatePrice = false;
     private string _message = "";
     private List<Row> _rows = new();
     private Dictionary<string, ProductDto> _byId = new();
