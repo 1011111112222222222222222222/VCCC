@@ -201,12 +201,13 @@ static string? ExtractBearerToken(HttpContext ctx)
     return null;
 }
 
-async Task<IResult> ForwardToApi(HttpContext ctx, IHttpClientFactory factory, HttpMethod method, string path, string? body)
+async Task<IResult> ForwardToApi(HttpContext ctx, IHttpClientFactory factory, HttpMethod method, string path, string? body, bool requireAuth = true)
 {
     var token = ExtractBearerToken(ctx);
-    if (string.IsNullOrEmpty(token)) return Results.Unauthorized();
+    if (requireAuth && string.IsNullOrEmpty(token)) return Results.Unauthorized();
     var req = new HttpRequestMessage(method, new Uri(new Uri(apiBase.ToString()!.TrimEnd('/') + "/"), path));
-    req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+    if (!string.IsNullOrEmpty(token))
+        req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
     if (body != null) req.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
     var res = await factory.CreateClient().SendAsync(req);
     return Results.Content(await res.Content.ReadAsStringAsync(), "application/json", statusCode: (int)res.StatusCode);
@@ -217,12 +218,40 @@ app.MapGet("/admin-api/reports/sales", (int year, HttpContext ctx, IHttpClientFa
 
 app.MapPost("/admin-api/products", async (HttpContext ctx, IHttpClientFactory factory) =>
 {
-    // Chi nhan JSON de han che request gia mao tu trang khac
     if (!ctx.Request.HasJsonContentType()) return Results.StatusCode(415);
     using var reader = new StreamReader(ctx.Request.Body);
     return await ForwardToApi(ctx, factory, HttpMethod.Post, "api/catalog/products", await reader.ReadToEndAsync());
 }).DisableAntiforgery();
 
+// 1. Proxy cho /admin-api/products/proxy?method=...&path=... (Sửa lỗi 404 trong App.razor dòng 820)
+app.Map("/admin-api/products/proxy", async (HttpContext ctx, IHttpClientFactory factory) =>
+{
+    var method = ctx.Request.Query["method"].ToString();
+    var path = ctx.Request.Query["path"].ToString().TrimStart('/');
+    if (string.IsNullOrEmpty(method)) method = "GET";
+    using var reader = new StreamReader(ctx.Request.Body);
+    var body = await reader.ReadToEndAsync();
+    return await ForwardToApi(ctx, factory, new HttpMethod(method), path, string.IsNullOrEmpty(body) ? null : body);
+}).DisableAntiforgery();
+
+// 2. Proxy cho /api/catalog/products và các route con (Sửa lỗi 404 trong App.razor dòng 207)
+app.Map("/api/catalog/products/{**catchAll}", async (HttpContext ctx, IHttpClientFactory factory) =>
+{
+    var path = ctx.Request.Path.Value?.TrimStart('/') + ctx.Request.QueryString;
+    using var reader = new StreamReader(ctx.Request.Body);
+    var body = await reader.ReadToEndAsync();
+    var isRead = HttpMethods.IsGet(ctx.Request.Method);
+    return await ForwardToApi(ctx, factory, new HttpMethod(ctx.Request.Method), path, string.IsNullOrEmpty(body) ? null : body, requireAuth: !isRead);
+}).DisableAntiforgery();
+
+// 3. Proxy dự phòng cho các request /api/analytics/... từ trang admin/analytics
+app.Map("/api/analytics/{**catchAll}", async (HttpContext ctx, IHttpClientFactory factory) =>
+{
+    var path = ctx.Request.Path.Value?.TrimStart('/') + ctx.Request.QueryString;
+    using var reader = new StreamReader(ctx.Request.Body);
+    var body = await reader.ReadToEndAsync();
+    return await ForwardToApi(ctx, factory, new HttpMethod(ctx.Request.Method), path, string.IsNullOrEmpty(body) ? null : body, requireAuth: false);
+}).DisableAntiforgery();
 app.MapMethods("/admin-api/content/settings", new[] { "GET", "PUT" }, async (HttpContext ctx, IHttpClientFactory factory) =>
 {
     try
@@ -237,7 +266,6 @@ app.MapMethods("/admin-api/content/settings", new[] { "GET", "PUT" }, async (Htt
         var token = ExtractBearerToken(ctx);
         if (!string.IsNullOrEmpty(token))
             req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-
         var res = await factory.CreateClient().SendAsync(req);
         return Results.Content(await res.Content.ReadAsStringAsync(), "application/json", statusCode: (int)res.StatusCode);
     }
@@ -246,6 +274,4 @@ app.MapMethods("/admin-api/content/settings", new[] { "GET", "PUT" }, async (Htt
         return Results.Problem(detail: ex.Message, statusCode: 500);
     }
 }).DisableAntiforgery();
-
 app.Run();
-
