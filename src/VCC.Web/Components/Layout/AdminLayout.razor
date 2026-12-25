@@ -213,18 +213,6 @@ else
                     }
                     @if (Session.IsAdminOrManager)
                     {
-                        <a href="/admin/categories" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/categories") ? "active" : "")">
-                            <span class="vcc-tab-icon">🗂️</span>
-                            @Ui.T("Danh Mục Sản Phẩm", "Categories")
-                        </a>
-                        <a href="/admin/costs" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/costs") ? "active" : "")">
-                            <span class="vcc-tab-icon">💰</span>
-                            @Ui.T("Quản Lý Chi Phí", "Cost Management")
-                        </a>
-                        <a href="/admin/emails" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/emails") ? "active" : "")">
-                            <span class="vcc-tab-icon">✉️</span>
-                            @Ui.T("Hộp Thư Email", "Email Logs")
-                        </a>
                     }
                 }
             </div>
@@ -273,7 +261,7 @@ else
         align-items: center;
         gap: 8px;
         padding-block: 12px;
-        min-width: max-content;
+        flex-wrap: wrap !important; min-width: 0 !important;
     }
 
     .vcc-admin-tab-link {
