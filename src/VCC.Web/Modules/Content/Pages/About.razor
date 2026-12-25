@@ -1179,55 +1179,45 @@
 <AboutExtra />
 
 
+
 <style id="vcc-about-cards-fix">
-    /* Khắc phục lỗi cắt nửa chữ ở nhãn trên thẻ sản phẩm trang /about */
-    #about-products-heading ~ div article,
-    .about-product-card,
-    .vcc-about-prod-card {
+    .vcc-lineup-tag {
         overflow: visible !important;
-        padding: 24px 22px 22px !important;
-        margin-top: 12px !important;
+        position: relative !important;
+        top: 0 !important;
+        margin-top: 0 !important;
+    }
+    section:has(#about-products-heading) div,
+    section:has(#about-products-heading) article,
+    section:has(#about-products-heading) span {
+        overflow: visible !important;
+    }
+    section:has(#about-products-heading) [class*="card"],
+    section:has(#about-products-heading) [class*="item"],
+    section:has(#about-products-heading) [class*="box"] {
+        padding: 22px 22px 20px !important;
+        border-radius: 16px !important;
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
-        border-radius: 16px !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: space-between !important;
     }
-
-    #about-products-heading ~ div article > span:first-child,
-    .about-product-card > span:first-child,
-    .vcc-about-prod-card > span:first-child {
+    section:has(#about-products-heading) [class*="badge"],
+    section:has(#about-products-heading) [class*="tag"],
+    section:has(#about-products-heading) [class*="pill"],
+    section:has(#about-products-heading) [class*="kicker"],
+    section:has(#about-products-heading) [class*="label"] {
         position: static !important;
+        transform: none !important;
+        top: auto !important;
+        left: auto !important;
         display: inline-block !important;
-        align-self: flex-start !important;
         margin: 0 0 12px 0 !important;
-        padding: 4px 12px !important;
+        padding: 5px 12px !important;
         border-radius: 999px !important;
         background: #fff7ed !important;
-        border: 1px solid #fed7aa !important;
+        border: 1px solid #fdba74 !important;
         color: #ea580c !important;
         font-size: 12px !important;
         font-weight: 700 !important;
-        line-height: 1.4 !important;
-    }
-
-    #about-products-heading ~ div article h3,
-    .about-product-card h3,
-    .vcc-about-prod-card h3 {
-        margin: 0 0 10px 0 !important;
-        font-size: 18px !important;
-        line-height: 1.4 !important;
-        color: #0f172a !important;
-    }
-
-    #about-products-heading ~ div article p,
-    .about-product-card p,
-    .vcc-about-prod-card p {
-        margin: 0 0 16px 0 !important;
-        font-size: 14.5px !important;
-        line-height: 1.6 !important;
-        color: #475569 !important;
+        line-height: 1.35 !important;
     }
 </style>
