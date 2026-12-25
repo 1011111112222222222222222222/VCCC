@@ -1,4 +1,4 @@
-@page "/admin/settings"
+﻿@page "/admin/settings"
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
 @layout AdminLayout
@@ -317,7 +317,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
     [JSInvokable]
     public void OnTiptapChanged(string targetKey, string html)
     {
-        var parts = targetKey.Split(':');
+        var parts = targetKey.Contains(':') ? targetKey.Split(':') : targetKey.Split('-');
         if (parts.Length == 3 && parts[0] == "sub")
         {
             var arr = ParseAboutMenuArray();
