@@ -158,8 +158,66 @@
         return bubble;
     }
 
+    var _vccCachedProducts = null;
+    async function ensureVccProducts() {
+        if (_vccCachedProducts !== null) return _vccCachedProducts;
+        try {
+            var r = await fetch('/api/catalog/products');
+            if (r.ok) {
+                var list = await r.json();
+                _vccCachedProducts = Array.isArray(list) ? list.filter(function(p) { return p.isActive; }) : [];
+                return _vccCachedProducts;
+            }
+        } catch (e) {}
+        _vccCachedProducts = [];
+        return _vccCachedProducts;
+    }
+    ensureVccProducts();
+
+    function normalizeVi(str) {
+        return (str || '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd').replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ').trim();
+    }
+
+    function findMatchingProducts(q) {
+        if (!_vccCachedProducts || _vccCachedProducts.length === 0) return [];
+        var cleanQ = normalizeVi(q);
+        if (!cleanQ) return [];
+
+        var stopWords = ['co', 'khong', 'ban', 'gia', 'bao', 'nhieu', 'san', 'pham', 'tu', 'van', 'cho', 'em', 'anh', 'chi', 'xin', 'hoi', 'loai', 'nao', 'the', 'la', 'gi', 'mua', 'dat', 'hang', 'vcc', 'cua'];
+        var tokens = cleanQ.split(' ').filter(function(t) { return t.length >= 2 && stopWords.indexOf(t) === -1; });
+        if (tokens.length === 0) return [];
+
+        var scored = [];
+        for (var i = 0; i < _vccCachedProducts.length; i++) {
+            var p = _vccCachedProducts[i];
+            var titleNorm = normalizeVi(p.titleVi + ' ' + (p.titleEn || '') + ' ' + (p.category || ''));
+            var score = 0;
+            if (titleNorm.indexOf(cleanQ) !== -1) score += 10;
+            for (var j = 0; j < tokens.length; j++) {
+                if (titleNorm.indexOf(tokens[j]) !== -1) score += 3;
+            }
+            if (score > 0) scored.push({ product: p, score: score });
+        }
+        scored.sort(function(a, b) { return b.score - a.score; });
+        return scored.slice(0, 3).map(function(x) { return x.product; });
+    }
+
     function getSmartReply(q) {
         var lower = (q || '').toLowerCase();
+        var matches = findMatchingProducts(q);
+        if (matches.length > 0) {
+            var lines = matches.map(function(p) {
+                var priceTxt = (p.isRetail && p.retailPrice > 0)
+                    ? ('Giá lẻ: ' + Number(p.retailPrice).toLocaleString('vi-VN') + 'đ' + (p.retailWeight ? '/' + p.retailWeight : ''))
+                    : ('Hàng sỉ/OEM' + (p.moq ? ' (MOQ: ' + p.moq + ')' : ''));
+                return '• ' + p.titleVi + ' (' + priceTxt + ')';
+            });
+            return 'Dạ VCC đang có các sản phẩm phù hợp với nhu cầu của anh/chị:\n' + lines.join('\n') + '\nAnh/chị đang cần mua lẻ dùng thử hay nhập sỉ/OEM số lượng lớn để em báo giá chi tiết ạ?';
+        }
+
         if (lower.includes('cấp đông') || lower.includes('cap dong') || lower.includes('iqf') || lower.includes('đông lạnh') || lower.includes('dong lanh')) {
             return 'Dạ công nghệ Cấp Đông Nhanh Rời Từng Phần (IQF) tại Vietcold Chain sử dụng dải nhiệt độ âm sâu (-35°C đến -45°C) giúp kết tinh nước siêu nhanh, giữ trọn 98% cấu trúc tế bào, màu sắc và hương vị tươi ngon của nông sản/trái cây (sầu riêng, xoài, thanh long, chanh dây...). Anh/chị cần báo giá sỉ hoặc quy cách đóng gói mặt hàng IQF nào ạ?';
         }
@@ -176,7 +234,7 @@
             return 'Dạ VCC giao hàng toàn quốc từ 24–48h. Đơn nội thành TP.HCM & Tây Ninh giao nhanh trong ngày, hàng được đóng gói chuẩn chống ẩm giữ trọn độ giòn xốp ạ!';
         }
         if (lower.includes('giá') || lower.includes('bán lẻ') || lower.includes('mua')) {
-            return 'Dạ các dòng trái cây & sữa chua sấy thăng hoa đang có giá bán lẻ từ 39.000đ – 79.000đ/gói. Anh/chị có thể bấm "+ Giỏ hàng" ngay trên trang hoặc nhắn tên sản phẩm em báo giá chi tiết ạ!';
+            return 'Dạ các dòng trái cây & sữa chua sấy thăng hoa đang có giá bán lẻ từ 39.000đ – 79.000đ/gói. Anh/chị có thể bấm "+ Giỏ hàng" ngay trên trang hoặc nhắn tên sản phẩm (ví dụ: sầu riêng, xoài, sữa chua...) em báo giá chi tiết ạ!';
         }
         if (lower.includes('kho lạnh') || lower.includes('bảo quản')) {
             return 'Dạ hệ thống kho lạnh công nghiệp 15.000m² của VCC tại Tây Ninh và TP.HCM đạt chuẩn nhiệt độ âm sâu (-40°C đến +15°C). Anh/chị liên hệ Hotline/Zalo 0963.543.039 để khảo sát và nhận báo giá thuê kho nhé!';
@@ -186,6 +244,7 @@
         }
         return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
     }
+
 
     async function askBot(text) {
         text = (text || '').trim();
