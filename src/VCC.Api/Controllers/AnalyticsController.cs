@@ -36,7 +36,7 @@ public class AnalyticsController(
             {
                 return Ok(new { ok = true, deduplicated = true });
             }
-            cache.Set(dedupKey, true, TimeSpan.FromSeconds(15));
+            cache.Set(dedupKey, true, TimeSpan.FromMilliseconds(1500));
 
             var vnNow = DateTime.UtcNow.AddHours(7);
             var today = vnNow.Date;

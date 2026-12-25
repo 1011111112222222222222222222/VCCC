@@ -5,18 +5,18 @@
     (function () {
         var origFetch = window.fetch;
         if (!origFetch) return;
-        window.__vccTrackedUrls = window.__vccTrackedUrls || {};
+        window.__vccTrackedThisLoad = {};
         window.fetch = function (input, init) {
             var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
             if (url.indexOf('/api/analytics/track') !== -1) {
-                var pageKey = location.pathname + '_' + Math.floor(Date.now() / 10000);
-                if (window.__vccTrackedUrls[pageKey]) {
+                var key = location.pathname;
+                if (window.__vccTrackedThisLoad[key]) {
                     return Promise.resolve(new Response('{"ok":true,"deduplicated":true}', {
                         status: 200,
                         headers: { 'Content-Type': 'application/json' }
                     }));
                 }
-                window.__vccTrackedUrls[pageKey] = true;
+                window.__vccTrackedThisLoad[key] = true;
             }
             return origFetch.apply(this, arguments);
         };
@@ -40,18 +40,18 @@
     (function () {
         var origFetch = window.fetch;
         if (!origFetch) return;
-        window.__vccTrackedUrls = window.__vccTrackedUrls || {};
+        window.__vccTrackedThisLoad = {};
         window.fetch = function (input, init) {
             var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
             if (url.indexOf('/api/analytics/track') !== -1) {
-                var pageKey = location.pathname + '_' + Math.floor(Date.now() / 10000);
-                if (window.__vccTrackedUrls[pageKey]) {
+                var key = location.pathname;
+                if (window.__vccTrackedThisLoad[key]) {
                     return Promise.resolve(new Response('{"ok":true,"deduplicated":true}', {
                         status: 200,
                         headers: { 'Content-Type': 'application/json' }
                     }));
                 }
-                window.__vccTrackedUrls[pageKey] = true;
+                window.__vccTrackedThisLoad[key] = true;
             }
             return origFetch.apply(this, arguments);
         };
