@@ -1,5 +1,5 @@
 ﻿let lastText = "";
-const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const W = "http://openxmlformats.org";
 
 async function inflateRaw(bytes) {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
@@ -72,7 +72,7 @@ function walk(parent, out) {
 
 function loadScriptOnce(src) {
     return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        if (document.querySelector('script[src="' + src + '"]')) return resolve();
         const s = document.createElement("script");
         s.src = src;
         s.onload = () => resolve();
@@ -83,7 +83,7 @@ function loadScriptOnce(src) {
 
 async function readExcelAsTabText(file) {
     if (!window.XLSX) {
-        await loadScriptOnce("https://jsdelivr.net");
+        await loadScriptOnce("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
     }
     const buf = await file.arrayBuffer();
     const wb = window.XLSX.read(buf, { type: "array" });
@@ -104,8 +104,8 @@ async function readExcelAsTabText(file) {
 
 async function readPdfAsTabText(file) {
     if (!window.pdfjsLib) {
-        await loadScriptOnce("https://cloudflare.com");
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cloudflare.com";
+        await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
     const buf = await file.arrayBuffer();
     const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
@@ -113,7 +113,6 @@ async function readPdfAsTabText(file) {
     for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
         const tc = await page.getTextContent();
-        // Gom các đoạn text cùng hàng (tọa độ Y gần nhau) thành cột phân tách bằng Tab
         const rowMap = new Map();
         for (const item of tc.items) {
             const str = (item.str || "").trim();
@@ -131,7 +130,6 @@ async function readPdfAsTabText(file) {
     return lines.join("");
 }
 
-// Hỗ trợ đọc đa định dạng: Word (.docx), Excel (.xlsx, .xls, .csv) và PDF (.pdf)
 export async function readDocx(input) {
     const file = input.files[0];
     if (!file) return 0;

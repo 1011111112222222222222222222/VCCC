@@ -18,10 +18,10 @@
 
 <section class="vcc-imp">
     <p><a href="/admin/products">← Về danh sách sản phẩm</a></p>
-    <h1>Thêm nhiều sản phẩm từ file Word</h1>
+    <h1>Thêm nhiều sản phẩm từ file Word, Excel hoặc PDF</h1>
 
     <div class="vcc-imp-card">
-        <h2>Bước 1. Chuẩn bị file Word</h2>
+        <h2>Bước 1. Chuẩn bị file Word (.docx), Excel (.xlsx, .xls, .csv) hoặc PDF (.pdf)</h2>
         <p>Tạo một bảng có các cột như mẫu dưới. Nhiều quy cách thì giá ghi cách nhau bằng dấu <b>/</b>, đúng thứ tự.</p>
         <table>
             <tr><th>STT</th><th>Tên sản phẩm</th><th>Quy cách</th><th>Giá bán</th><th>File ảnh</th></tr>
@@ -31,10 +31,10 @@
     </div>
 
     <div class="vcc-imp-card">
-        <h2>Bước 2. Chọn file Word (.docx)</h2>
+        <h2>Bước 2. Chọn file dữ liệu (.docx, .xlsx, .xls, .csv, .pdf)</h2>
         <InputFile @ref="_input" OnChange="OnWordSelected" accept=".docx,.xlsx,.xls,.csv,.pdf" disabled="@_busy" />
         <details>
-            <summary>Hoặc dán nội dung Word vào đây</summary>
+            <summary>Hoặc dán trực tiếp bảng nội dung từ Word / Excel / PDF vào đây</summary>
             <textarea rows="10" @bind="_text" disabled="@_busy"></textarea>
             <button type="button" @onclick="PreviewTextAsync" disabled="@_busy">Xem trước</button>
         </details>
@@ -352,7 +352,7 @@
 
     private async Task<string> ReadDocxInBrowserAsync()
     {
-        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/word-reader.js");
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/word-reader.js?v=20261225");
         var length = await module.InvokeAsync<int>("readDocx", _input!.Element);
 
         var sb = new StringBuilder(length);
