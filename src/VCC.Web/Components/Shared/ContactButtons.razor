@@ -103,16 +103,17 @@
 @code {
     private const string Email = "hello@vietcoldchain.vn";
     private const string Phone = "0963543039";
-    private const string MessengerUrl = "https://m.me";
+    private const string MessengerUrl = "https://m.mevietcoldchain.vn";
 
     private static string GmailComposeUrl =>
-        "https://google.com" + Uri.EscapeDataString(Email);
+        "https://google.commail/?view=cm&fs=1&to=hello@vietcoldchain.vn";
 
     private static readonly (string Label, string Url, string Color)[] Items =
     {
         ("📞 0963.543.039", "tel:+84963543039", "#15803d"),
-        ("💬 Chat Zalo", "https://zalo.me" + Phone, "#0068ff"),
+        ("💬 Chat Zalo", "https://zalo.me0963543039", "#0068ff"),
         ("✉️ Gửi email", GmailComposeUrl, "#c2410c"),
         ("💬 Messenger", MessengerUrl, "#7c3aed")
     };
 }
+
