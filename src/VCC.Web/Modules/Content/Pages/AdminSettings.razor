@@ -820,7 +820,19 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         b.CloseElement();
 
         // Khu vực chỉnh sửa của trang đang chọn
-        var currentSub = AboutSubPages.First(x => x.Key == _activeSubpage);
+                var currentSub = AboutSubPages.First(x => x.Key == _activeSubpage);
+        b.OpenElement(s++, "div");
+        b.SetKey("workspace-" + _activeSubpage);
+        b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-card-header");
+        b.OpenElement(s++, "h2");
+        b.AddContent(s++, "Đang chỉnh sửa: " + currentSub.Label);
+        b.CloseElement();
+        b.CloseElement();
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
+
         var galleryList = GetSubpageGallery(_activeSubpage);
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-field field");
@@ -966,6 +978,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         await Task.CompletedTask;
     }
 }
+
 
 
 
