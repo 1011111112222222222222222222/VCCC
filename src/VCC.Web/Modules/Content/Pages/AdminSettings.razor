@@ -370,6 +370,82 @@
 }))
 
 @code {
+    private List<string> GetSubpageGallery(string slug)
+    {
+        var list = new List<string>();
+        var gKey = "aboutGallery_" + slug;
+        if (_data.TryGetPropertyValue(gKey, out var gNode) && gNode != null)
+        {
+            try
+            {
+                var arr = System.Text.Json.Nodes.JsonNode.Parse(gNode.ToString()) as System.Text.Json.Nodes.JsonArray;
+                if (arr != null)
+                {
+                    foreach (var item in arr)
+                    {
+                        var u = item?.ToString();
+                        if (!string.IsNullOrWhiteSpace(u) && !list.Contains(u)) list.Add(u);
+                    }
+                }
+            }
+            catch { }
+        }
+        var mainKey = "aboutImg_" + slug;
+        if (_data.TryGetPropertyValue(mainKey, out var mNode) && mNode != null)
+        {
+            var mUrl = mNode.ToString();
+            if (!string.IsNullOrWhiteSpace(mUrl) && !list.Contains(mUrl))
+                list.Insert(0, mUrl);
+        }
+        return list;
+    }
+
+    private void SaveSubpageGallery(string slug, List<string> images)
+    {
+        var arr = new System.Text.Json.Nodes.JsonArray();
+        foreach (var img in images) arr.Add(img);
+        _data["aboutGallery_" + slug] = arr.ToJsonString();
+        if (images.Count > 0)
+            _data["aboutImg_" + slug] = images[0];
+        else
+            _data.Remove("aboutImg_" + slug);
+    }
+
+    private async Task HandleMultiAboutImageUpload(InputFileChangeEventArgs e, string slug)
+    {
+        _error = null;
+        var files = e.GetMultipleFiles(4);
+        if (files == null || files.Count == 0) return;
+
+        try
+        {
+            var currentList = GetSubpageGallery(slug);
+            foreach (var file in files)
+            {
+                if (currentList.Count >= 4) { _ok = "Đã đạt tối đa 4 ảnh chuẩn bố cục."; break; }
+                var resized = await file.RequestImageFileAsync("image/webp", 1000, 750);
+                using var stream = resized.OpenReadStream(maxAllowedSize: 6 * 1024 * 1024);
+                using var ms = new System.IO.MemoryStream();
+                await stream.CopyToAsync(ms);
+                var dataUrl = "data:image/webp;base64," + Convert.ToBase64String(ms.ToArray());
+                currentList.Add(dataUrl);
+            }
+            SaveSubpageGallery(slug, currentList);
+            _ok = $"Đã tải lên hình ảnh cho mục {slug}. Hãy bấm Lưu tất cả nội dung.";
+        }
+        catch (Exception ex) { _error = "Lỗi tải ảnh: " + ex.Message; }
+    }
+
+    private void RemoveSubpageGalleryImage(string slug, int index)
+    {
+        var currentList = GetSubpageGallery(slug);
+        if (index >= 0 && index < currentList.Count)
+        {
+            currentList.RemoveAt(index);
+            SaveSubpageGallery(slug, currentList);
+        }
+    }
+
     private static readonly (string Key, string Label)[] AboutSubPages = {
         ("about", "1. Giới Thiệu Chung (/about)"),
         ("infrastructure", "2. Hạ Tầng Chuỗi Lạnh (/infrastructure)"),
@@ -732,47 +808,54 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
         // Khu vực chỉnh sửa của trang đang chọn
         var currentSub = AboutSubPages.First(x => x.Key == _activeSubpage);
-        var imgKey = "aboutImg_" + _activeSubpage;
-        var currentImg = _data[imgKey]?.ToString() ?? "";
-
-        b.OpenElement(s++, "div");
-        b.SetKey("workspace-" + _activeSubpage);
-        b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
-        b.OpenElement(s++, "div");
-        b.AddAttribute(s++, "class", "vcc-admin-card-header");
-        b.OpenElement(s++, "h2");
-        b.AddContent(s++, "Đang chỉnh sửa: " + currentSub.Label);
-        b.CloseElement();
-        b.CloseElement();
-        b.OpenElement(s++, "div");
-        b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
-
-        // Ảnh đại diện
+        var galleryList = GetSubpageGallery(_activeSubpage);
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-field field");
-        b.AddAttribute(s++, "style", "grid-column:1 / -1");
+        b.AddAttribute(s++, "style", "grid-column:1 / -1; background:#f8fafc; padding:16px; border-radius:14px; border:1px dashed #cbd5e1; margin-bottom:14px;");
         b.OpenElement(s++, "label");
-        b.AddContent(s++, "Ảnh đại diện trang (" + currentSub.Label + ")");
+        b.AddAttribute(s++, "style", "font-weight:700; color:#0f172a; margin-bottom:8px; display:block;");
+        b.AddContent(s++, $"Bộ sưu tập hình ảnh ({currentSub.Label}) — Tối đa 4 ảnh (1 ảnh chính + 3 ảnh minh họa) — Đang có {galleryList.Count}/4 ảnh:");
         b.CloseElement();
-        b.OpenComponent<InputFile>(s++);
+
+        b.OpenElement(s++, "div");
+        b.AddAttribute(s++, "style", "display:flex; flex-wrap:wrap; gap:12px; align-items:center;");
+        b.OpenComponent(s++, typeof(InputFile));
         b.AddAttribute(s++, "accept", "image/*");
-        b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create<InputFileChangeEventArgs>(this,
-            (InputFileChangeEventArgs e) => HandleAboutImageUpload(e, imgKey)));
+        b.AddAttribute(s++, "multiple", true);
+        b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create<InputFileChangeEventArgs>(this, e => HandleMultiAboutImageUpload(e, _activeSubpage)));
         b.CloseComponent();
-        if (!string.IsNullOrEmpty(currentImg))
+        b.CloseElement();
+
+        if (galleryList.Count > 0)
         {
-            b.OpenElement(s++, "img");
-            b.AddAttribute(s++, "src", currentImg);
-            b.AddAttribute(s++, "style", "max-height:140px;border-radius:8px;display:block;margin:10px 0 6px");
-            b.CloseElement();
-            b.OpenElement(s++, "button");
-            b.AddAttribute(s++, "type", "button");
-            b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-secondary");
-            b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => { _data.Remove(imgKey); }));
-            b.AddContent(s++, "Xóa ảnh");
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "class", "vcc-admin-gallery-grid");
+            for (int gi = 0; gi < galleryList.Count; gi++)
+            {
+                int idxCopy = gi;
+                var imgSrc = galleryList[gi];
+                b.OpenElement(s++, "div");
+                b.AddAttribute(s++, "class", "vcc-admin-gallery-item");
+
+                b.OpenElement(s++, "img");
+                b.AddAttribute(s++, "src", imgSrc);
+                b.AddAttribute(s++, "style", "width:100% !important; height:115px !important; max-height:115px !important; object-fit:cover !important; border-radius:8px !important; display:block !important;");
+                b.CloseElement();
+
+                b.OpenElement(s++, "button");
+                b.AddAttribute(s++, "type", "button");
+                b.AddAttribute(s++, "class", "vcc-admin-gallery-del");
+                b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => RemoveSubpageGalleryImage(_activeSubpage, idxCopy)));
+                b.AddContent(s++, idxCopy == 0 ? "★ Ảnh chính (Xóa)" : $"Xóa ảnh #{idxCopy + 1}");
+                b.CloseElement();
+
+                b.CloseElement();
+            }
             b.CloseElement();
         }
         b.CloseElement();
+
+        
 
         if (_activeSubpage == "about")
         {
@@ -870,6 +953,8 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         await Task.CompletedTask;
     }
 }
+
+
 
 
 
