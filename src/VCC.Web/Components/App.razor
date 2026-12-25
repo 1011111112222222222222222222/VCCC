@@ -15,18 +15,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/responsive-base.css" />
     <HeadOutlet @rendermode="InteractiveServer" />
+
 <style id="vcc-floating-stack-fix">
-    #vcc-chat-launcher, .vcc-chat-launcher, [id*="chat-toggle"], [class*="chat-launcher"] {
+    /* Nút Tư vấn trực tuyến nằm dưới cùng góc phải */
+    #vcc-chat-btn, #vcc-chat-launcher, .vcc-chat-btn, .vcc-chat-launcher, button[aria-label*="Tư vấn"] {
         position: fixed !important;
         right: 20px !important;
         bottom: 20px !important;
         z-index: 99998 !important;
+        margin: 0 !important;
     }
-    .ct {
+
+    /* Nút Liên hệ nằm tách biệt phía trên nút Tư vấn trực tuyến */
+    details.ct, .ct {
         position: fixed !important;
         right: 20px !important;
-        bottom: 84px !important;
+        bottom: 20px !important;
         z-index: 99999 !important;
+        margin: 0 !important;
     }
 </style>
 </head>
