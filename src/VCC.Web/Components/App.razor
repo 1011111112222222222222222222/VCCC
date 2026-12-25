@@ -16,25 +16,7 @@
     <link rel="stylesheet" href="css/responsive-base.css" />
     <HeadOutlet @rendermode="InteractiveServer" />
 
-<style id="vcc-floating-stack-fix">
-    /* Nút Tư vấn trực tuyến nằm dưới cùng góc phải */
-    #vcc-chat-btn, #vcc-chat-launcher, .vcc-chat-btn, .vcc-chat-launcher, button[aria-label*="Tư vấn"] {
-        position: fixed !important;
-        right: 20px !important;
-        bottom: 20px !important;
-        z-index: 99998 !important;
-        margin: 0 !important;
-    }
 
-    /* Nút Liên hệ nằm tách biệt phía trên nút Tư vấn trực tuyến */
-    details.ct, .ct {
-        position: fixed !important;
-        right: 20px !important;
-        bottom: 20px !important;
-        z-index: 99999 !important;
-        margin: 0 !important;
-    }
-</style>
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
@@ -905,6 +887,55 @@
 })();
 </script>
 
+<style id="vcc-floating-stack-fix">
+    #vcc-chat-btn, #vcc-chat-launcher, .vcc-chat-btn, .vcc-chat-launcher {
+        position: fixed !important;
+        right: 20px !important;
+        bottom: 20px !important;
+        z-index: 99998 !important;
+        margin: 0 !important;
+    }
+    details.ct, .ct {
+        position: fixed !important;
+        right: 20px !important;
+        bottom: 88px !important;
+        z-index: 99999 !important;
+        margin: 0 !important;
+    }
+</style>
+<script id="vcc-floating-stack-js">
+    (function fixFloatingButtons() {
+        function adjust() {
+            var contactEl = document.querySelector('details.ct, .ct');
+            if (contactEl) {
+                contactEl.style.setProperty('position', 'fixed', 'important');
+                contactEl.style.setProperty('right', '20px', 'important');
+                contactEl.style.setProperty('bottom', '88px', 'important');
+                contactEl.style.setProperty('z-index', '99999', 'important');
+            }
+            var candidates = document.querySelectorAll('button, a, div');
+            for (var i = 0; i < candidates.length; i++) {
+                var el = candidates[i];
+                if (el.closest('.ct')) continue;
+                var txt = (el.textContent || '').trim();
+                if (txt === 'Tư vấn trực tuyến' || txt === 'Live Chat') {
+                    var target = el.closest('[style*="fixed"]') || el;
+                    target.style.setProperty('position', 'fixed', 'important');
+                    target.style.setProperty('right', '20px', 'important');
+                    target.style.setProperty('bottom', '20px', 'important');
+                    target.style.setProperty('z-index', '99998', 'important');
+                    break;
+                }
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', adjust);
+        } else {
+            adjust();
+        }
+        setInterval(adjust, 1000);
+    })();
+</script>
 </body>
 </html>
 
