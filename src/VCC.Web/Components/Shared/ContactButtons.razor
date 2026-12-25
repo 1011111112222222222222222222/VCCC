@@ -1,14 +1,15 @@
 ﻿@inject NavigationManager Nav
-@if (!Nav.Uri.Contains("/admin", StringComparison.OrdinalIgnoreCase)) { <details class="ct">
-    <summary aria-label="Liên hệ với chúng tôi">
-        <span class="ct-icon">💬</span>
-        <span>Liên hệ</span>
-    </summary>
 
-    <nav aria-label="Kênh liên hệ nhanh">
-        @foreach (var item in Items)
-        {
-            if (!string.IsNullOrWhiteSpace(item.Url))
+@if (!Nav.Uri.Contains("/admin", StringComparison.OrdinalIgnoreCase))
+{
+    <details class="ct">
+        <summary aria-label="Liên hệ với chúng tôi">
+            <span class="ct-icon">💬</span>
+            <span>Liên hệ</span>
+        </summary>
+
+        <nav aria-label="Kênh liên hệ nhanh">
+            @foreach (var item in Items)
             {
                 <a href="@item.Url"
                    target="@(item.Url.StartsWith("tel:") ? "_self" : "_blank")"
@@ -17,9 +18,9 @@
                     @item.Label
                 </a>
             }
-        }
-    </nav>
-</details> }
+        </nav>
+    </details>
+}
 
 <style>
     .ct {
@@ -68,7 +69,6 @@
         font-size: 14px;
     }
 
-    /* Danh sách nút liên hệ xếp dọc phía trên */
     .ct nav {
         position: absolute;
         right: 0;
@@ -105,15 +105,14 @@
     private const string Phone = "0963543039";
     private const string MessengerUrl = "https://m.me";
 
-    private const string GmailUrl = "https://google.com";
+    private static string GmailComposeUrl =>
+        "https://google.com" + Uri.EscapeDataString(Email);
 
     private static readonly (string Label, string Url, string Color)[] Items =
     {
         ("📞 0963.543.039", "tel:+84963543039", "#15803d"),
-        ("💬 Chat Zalo", $"https://zalo.me/{Phone}", "#0068ff"),
-        ("✉️ Gửi email", GmailUrl, "#c2410c"),
+        ("💬 Chat Zalo", "https://zalo.me" + Phone, "#0068ff"),
+        ("✉️ Gửi email", GmailComposeUrl, "#c2410c"),
         ("💬 Messenger", MessengerUrl, "#7c3aed")
     };
 }
-
-
