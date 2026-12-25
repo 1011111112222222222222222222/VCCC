@@ -1,4 +1,6 @@
 ﻿@page "/admin/settings"
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@rendermode InteractiveServer
 @inject NavigationManager Nav
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
@@ -352,11 +354,12 @@
     };
 
     private JsonObject _data = new();
+    [SupplyParameterFromQuery(Name = "tab")] public string? QueryTab { get; set; }
     private string _tab = "contact";
     private string? _error, _ok;
     private bool _busy, _loaded;
 
-    protected override Task OnInitializedAsync() => LoadSettingsAsync();
+    protected override Task OnInitializedAsync() { if (!string.IsNullOrWhiteSpace(QueryTab)) _tab = QueryTab; return LoadSettingsAsync(); }
 
     private async Task HandleAboutImageUpload(InputFileChangeEventArgs e, string imgKey)
     {
@@ -790,6 +793,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         catch { }
     }
 }
+
 
 
 
