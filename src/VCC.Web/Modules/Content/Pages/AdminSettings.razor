@@ -309,46 +309,63 @@
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
 
-        // Khu vực Upload hình ảnh tương ứng cho từng tab (trừ tab 1 Liên hệ)
+        // Bộ sưu tập tối đa 4 hình ảnh nhỏ gọn cho từng tab (trừ tab 1 Liên hệ)
         if (_tab != "contact")
         {
-            var tabImgKey = $"tabImg_{_tab}";
-            var tabImgVal = _data.TryGetPropertyValue(tabImgKey, out var imgNode) ? (imgNode?.ToString() ?? "") : "";
+            var tabSlug = "tab_" + _tab;
+            var tabGallery = GetSubpageGallery(tabSlug);
+            var tabTitle = Tabs.First(t => t.Id == _tab).Title;
+
             b.OpenElement(s++, "div");
             b.AddAttribute(s++, "class", "vcc-admin-field field");
-            b.AddAttribute(s++, "style", "grid-column:1 / -1; background:#f8fafc; padding:14px; border-radius:12px; border:1px dashed #cbd5e1;");
+            b.AddAttribute(s++, "style", "grid-column:1 / -1; background:#f8fafc; padding:16px; border-radius:14px; border:1px dashed #cbd5e1; margin-bottom:10px;");
             b.OpenElement(s++, "label");
             b.AddAttribute(s++, "style", "font-weight:700; color:#0f172a; margin-bottom:8px; display:block;");
-            b.AddContent(s++, $"Hình ảnh đại diện / minh họa cho mục: {Tabs.First(t => t.Id == _tab).Title}");
+            b.AddContent(s++, $"Bộ sưu tập hình ảnh ({tabTitle}) — Tối đa 4 ảnh (1 ảnh chính + 3 ảnh minh họa) — Đang có {tabGallery.Count}/4 ảnh:");
             b.CloseElement();
 
             b.OpenElement(s++, "div");
             b.AddAttribute(s++, "style", "display:flex; flex-wrap:wrap; gap:12px; align-items:center;");
             b.OpenComponent(s++, typeof(InputFile));
             b.AddAttribute(s++, "accept", "image/*");
-            b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create<InputFileChangeEventArgs>(this, e => HandleAboutImageUpload(e, tabImgKey)));
+            b.AddAttribute(s++, "multiple", true);
+            b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create<InputFileChangeEventArgs>(this, e => HandleMultiAboutImageUpload(e, tabSlug)));
             b.CloseComponent();
-
-            if (!string.IsNullOrWhiteSpace(tabImgVal))
-            {
-                b.OpenElement(s++, "button");
-                b.AddAttribute(s++, "type", "button");
-                b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-secondary");
-                b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => { _data.Remove(tabImgKey); }));
-                b.AddContent(s++, "Xóa ảnh này");
-                b.CloseElement();
-            }
             b.CloseElement();
 
-            if (!string.IsNullOrWhiteSpace(tabImgVal))
+            if (tabGallery.Count > 0)
             {
-                b.OpenElement(s++, "img");
-                b.AddAttribute(s++, "src", tabImgVal);
-                b.AddAttribute(s++, "style", "margin-top:10px; max-height:180px; border-radius:10px; border:1px solid #e2e8f0; display:block;");
+                b.OpenElement(s++, "div");
+                b.AddAttribute(s++, "class", "vcc-admin-gallery-grid");
+                b.AddAttribute(s++, "style", "display:flex !important; flex-wrap:wrap !important; gap:14px !important; margin-top:14px !important;");
+                for (int gi = 0; gi < tabGallery.Count; gi++)
+                {
+                    int idxCopy = gi;
+                    var imgSrc = tabGallery[gi];
+                    b.OpenElement(s++, "div");
+                    b.AddAttribute(s++, "class", "vcc-admin-gallery-item");
+                    b.AddAttribute(s++, "style", "width:175px !important; max-width:175px !important; flex:0 0 175px !important; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:8px; box-shadow:0 2px 6px rgba(0,0,0,0.05);");
+
+                    b.OpenElement(s++, "img");
+                    b.AddAttribute(s++, "src", imgSrc);
+                    b.AddAttribute(s++, "style", "width:157px !important; max-width:157px !important; height:110px !important; max-height:110px !important; object-fit:cover !important; border-radius:8px !important; display:block !important; margin:0 !important;");
+                    b.CloseElement();
+
+                    b.OpenElement(s++, "button");
+                    b.AddAttribute(s++, "type", "button");
+                    b.AddAttribute(s++, "class", "vcc-admin-gallery-del");
+                    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => RemoveSubpageGalleryImage(tabSlug, idxCopy)));
+                    b.AddContent(s++, idxCopy == 0 ? "★ Ảnh chính (Xóa)" : $"Xóa ảnh #{idxCopy + 1}");
+                    b.CloseElement();
+
+                    b.CloseElement();
+                }
                 b.CloseElement();
             }
             b.CloseElement();
         }
+
+        
 
         foreach (var key in keys)
         {
@@ -375,7 +392,10 @@
         var list = new List<string>();
         try
         {
-            if (_data != null && _data.TryGetPropertyValue("aboutGallery_" + slug, out var gNode) && gNode != null)
+            var gKey = slug.StartsWith("tab_") ? $"tabGallery_{slug[4..]}" : $"aboutGallery_{slug}";
+            var mainKey = slug.StartsWith("tab_") ? $"tabImg_{slug[4..]}" : $"aboutImg_{slug}";
+
+            if (_data != null && _data.TryGetPropertyValue(gKey, out var gNode) && gNode != null)
             {
                 var raw = gNode.GetValueKind() == System.Text.Json.JsonValueKind.String
                     ? gNode.GetValue<string>()
@@ -395,7 +415,7 @@
                     }
                 }
             }
-            if (_data != null && _data.TryGetPropertyValue("aboutImg_" + slug, out var mNode) && mNode != null)
+            if (_data != null && _data.TryGetPropertyValue(mainKey, out var mNode) && mNode != null)
             {
                 var mUrl = mNode.GetValueKind() == System.Text.Json.JsonValueKind.String
                     ? mNode.GetValue<string>()
@@ -411,17 +431,18 @@
         return list;
     }
 
-    
-
     private void SaveSubpageGallery(string slug, List<string> images)
     {
+        var gKey = slug.StartsWith("tab_") ? $"tabGallery_{slug[4..]}" : $"aboutGallery_{slug}";
+        var mainKey = slug.StartsWith("tab_") ? $"tabImg_{slug[4..]}" : $"aboutImg_{slug}";
+
         var arr = new System.Text.Json.Nodes.JsonArray();
         foreach (var img in images) arr.Add(img);
-        _data["aboutGallery_" + slug] = arr.ToJsonString();
+        _data[gKey] = arr.ToJsonString();
         if (images.Count > 0)
-            _data["aboutImg_" + slug] = images[0];
+            _data[mainKey] = images[0];
         else
-            _data.Remove("aboutImg_" + slug);
+            _data.Remove(mainKey);
     }
 
     private async Task HandleMultiAboutImageUpload(InputFileChangeEventArgs e, string slug)
@@ -444,7 +465,7 @@
                 currentList.Add(dataUrl);
             }
             SaveSubpageGallery(slug, currentList);
-            _ok = $"Đã tải lên hình ảnh cho mục {slug}. Hãy bấm Lưu tất cả nội dung.";
+            _ok = "Đã tải lên hình ảnh. Hãy bấm Lưu tất cả nội dung.";
         }
         catch (Exception ex) { _error = "Lỗi tải ảnh: " + ex.Message; }
     }
@@ -978,6 +999,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         await Task.CompletedTask;
     }
 }
+
 
 
 
