@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.HttpOverrides;
+﻿using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using System.Reflection;
 using VCC.Web.Components;
@@ -57,7 +57,7 @@ foreach (var clientType in apiClients)
     {
         var factory = sp.GetRequiredService(typeof(IHttpClientFactory)) as IHttpClientFactory;
         var client = factory!.CreateClient();
-        client.BaseAddress = apiBase;
+        client.BaseAddress = apiBase; client.Timeout = TimeSpan.FromSeconds(60);
         return ActivatorUtilities.CreateInstance(sp, clientType, client);
     });
 }

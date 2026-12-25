@@ -49,6 +49,10 @@
     </div>
 
     @* Bảng thống kê chi tiết từng ngày kèm thanh trực quan *@
+    @if (_error != "")
+    {
+        <p style="color:red">@_error</p>
+    }
     <div class="table-card">
         @if (_loading)
         {
@@ -322,22 +326,27 @@
     }
 
     // Dùng cho @onclick và @bind:after (không có tham số)
+    private string _error = "";
+
     private async Task LoadStatsAsync()
     {
         _loading = true;
+        _error = "";
         StateHasChanged();
-
-        var res = await CommApi.DailyStatsAsync(_days);
-        if (res.Ok && res.Data is not null)
+        try
         {
-            _stats = res.Data;
+            var res = await CommApi.DailyStatsAsync(_days);
+            if (res.Ok && res.Data is not null) _stats = res.Data;
+            else _error = res.Error ?? "API error";
         }
-
-        _loading = false;
-        StateHasChanged();
+        catch (Exception ex) { _error = ex.Message; }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
     }
 
-    // Dùng cho tự động làm mới: không hiện "Đang tải..." để tránh nhấp nháy
     private async Task RefreshSilentAsync()
     {
         var res = await CommApi.DailyStatsAsync(_days);
@@ -351,7 +360,7 @@
     private void StartAutoRefresh()
     {
         _cts = new CancellationTokenSource();
-        _timer = new PeriodicTimer(TimeSpan.FromSeconds(2)); // Cập nhật mỗi 2 giây
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(30)); // Cập nhật mỗi 2 giây
 
         _ = Task.Run(async () =>
         {
