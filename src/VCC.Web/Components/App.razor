@@ -1,6 +1,27 @@
 ﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
+<script id="vcc-single-track-guard">
+    (function () {
+        var origFetch = window.fetch;
+        if (!origFetch) return;
+        window.__vccTrackedUrls = window.__vccTrackedUrls || {};
+        window.fetch = function (input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            if (url.indexOf('/api/analytics/track') !== -1) {
+                var pageKey = location.pathname + '_' + Math.floor(Date.now() / 10000);
+                if (window.__vccTrackedUrls[pageKey]) {
+                    return Promise.resolve(new Response('{"ok":true,"deduplicated":true}', {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' }
+                    }));
+                }
+                window.__vccTrackedUrls[pageKey] = true;
+            }
+            return origFetch.apply(this, arguments);
+        };
+    })();
+</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <meta name="description" content="Vietcold Chain (VCC) - Nông sản sấy thăng hoa và chuỗi kho lạnh công nghiệp tại Việt Nam." />
@@ -15,6 +36,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/responsive-base.css" />
     <HeadOutlet @rendermode="InteractiveServer" />
+<script id="vcc-single-track-guard">
+    (function () {
+        var origFetch = window.fetch;
+        if (!origFetch) return;
+        window.__vccTrackedUrls = window.__vccTrackedUrls || {};
+        window.fetch = function (input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            if (url.indexOf('/api/analytics/track') !== -1) {
+                var pageKey = location.pathname + '_' + Math.floor(Date.now() / 10000);
+                if (window.__vccTrackedUrls[pageKey]) {
+                    return Promise.resolve(new Response('{"ok":true,"deduplicated":true}', {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' }
+                    }));
+                }
+                window.__vccTrackedUrls[pageKey] = true;
+            }
+            return origFetch.apply(this, arguments);
+        };
+    })();
+</script>
 
 
 </head>

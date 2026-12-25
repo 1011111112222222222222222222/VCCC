@@ -23,31 +23,50 @@ public class AnalyticsController(
         try
         {
             if (string.IsNullOrWhiteSpace(req.VisitorId) || string.IsNullOrWhiteSpace(req.Path) || req.Path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
+            {
                 return Ok(new { ok = true, ignored = true });
+            }
 
-            var dedupKey = $"vcc_track_{req.VisitorId}_{req.Path}";
+            var cleanPath = req.Path.Split('?')[0].TrimEnd('/');
+            if (string.IsNullOrEmpty(cleanPath)) cleanPath = "/";
+
+            // Chặn cộng double trong 15 giây cho cùng 1 trình duyệt trên cùng 1 trang
+            var dedupKey = $"vcc_track_{req.VisitorId}_{cleanPath}";
             if (cache.TryGetValue(dedupKey, out _))
-                return Ok(new { ok = true, cached = true });
+            {
+                return Ok(new { ok = true, deduplicated = true });
+            }
+            cache.Set(dedupKey, true, TimeSpan.FromSeconds(15));
+
+            var vnNow = DateTime.UtcNow.AddHours(7);
+            var today = vnNow.Date;
 
             db.PageViews.Add(new PageView
             {
                 Id = Guid.NewGuid().ToString("N"),
                 VisitorId = req.VisitorId,
-                Path = req.Path,
-                VisitedDate = DateTime.UtcNow.AddHours(7).Date,
+                Path = cleanPath,
+                VisitedDate = today,
                 CreatedAt = DateTime.UtcNow
             });
             await db.SaveChangesAsync();
 
-            cache.Set(dedupKey, true, TimeSpan.FromSeconds(10));
-            return Ok(new { ok = true });
+            // Xóa cache thống kê ngay lập tức để trang /admin/analytics cập nhật +1 tức thì
+            cache.Remove("vcc_analytics_daily_7");
+            cache.Remove("vcc_analytics_daily_14");
+            cache.Remove("vcc_analytics_daily_30");
+            cache.Remove("vcc_analytics_daily_90");
+
+            return Ok(new { ok = true, counted = 1 });
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[API TRACK SQL ERROR] {ex.InnerException?.Message ?? ex.Message}");
-            return Ok(new { ok = false });
+            var realError = ex.InnerException?.Message ?? ex.Message;
+            Console.WriteLine($"[API TRACK SQL ERROR] {realError}");
+            return Ok(new { ok = false, message = realError });
         }
     }
+
 
     [HttpGet("daily")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
