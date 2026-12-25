@@ -1,86 +1,127 @@
-const V = '2.11.5';
-const DEPS = `?deps=@tiptap/core@${V},@tiptap/pm@${V}`;
-const load = (name) => import(`https://esm.sh/@tiptap/${name}@${V}${DEPS}`);
+﻿window.vccTiptapEditors = window.vccTiptapEditors || {};
 
-const [core, starter, underline, textAlign, textStyle, color, highlight, image, link] = await Promise.all([
-    import(`https://esm.sh/@tiptap/core@${V}?deps=@tiptap/pm@${V}`),
-    load('starter-kit'), load('extension-underline'), load('extension-text-align'),
-    load('extension-text-style'), load('extension-color'), load('extension-highlight'),
-    load('extension-image'), load('extension-link')
-]);
+window.initVccTiptap = function (editorId, initialHtml, dotNetRef, callbackMethod) {
+    const el = document.getElementById(editorId);
+    if (!el) return false;
 
-window.vccTiptapEditors = window.vccTiptapEditors || {};
+    // Gắn thuộc tính cho phép soạn thảo trực tiếp ngay lập tức
+    el.setAttribute("contenteditable", "true");
+    el.style.outline = "none";
+    el.style.minHeight = "200px";
+    el.style.padding = "14px";
+    el.style.cursor = "text";
+    el.style.backgroundColor = "#ffffff";
 
-window.initVccTiptap = (elementId, initialHtml, dotNetHelper, methodName) => {
-    const container = document.getElementById(elementId);
-    if (!container) return;
+    // Nạp nội dung ban đầu nếu chưa có hoặc đang đổi sang tab khác
+    if (el.dataset.vccBound !== "true") {
+        el.innerHTML = initialHtml || "<p><br></p>";
+        el.dataset.vccBound = "true";
 
-    const old = window.vccTiptapEditors[elementId];
-    if (old) {
-        if (container.querySelector('.ProseMirror')) return;
-        old.destroy();
+        let syncTimer = null;
+        const notifyBlazor = () => {
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(() => {
+                if (dotNetRef && callbackMethod) {
+                    dotNetRef.invokeMethodAsync(callbackMethod, editorId, el.innerHTML)
+                        .catch(err => console.warn("Sync Tiptap:", err));
+                }
+            }, 150);
+        };
+
+        el.addEventListener("input", notifyBlazor);
+        el.addEventListener("blur", notifyBlazor);
+        el.addEventListener("keyup", notifyBlazor);
+
+        window.vccTiptapEditors[editorId] = {
+            el: el,
+            sync: notifyBlazor
+        };
+    } else if (initialHtml !== undefined && el.innerHTML !== initialHtml && document.activeElement !== el) {
+        el.innerHTML = initialHtml || "<p><br></p>";
     }
 
-    const targetKey = elementId.replace(/^tiptap-/, '');
-
-    window.vccTiptapEditors[elementId] = new core.Editor({
-        element: container,
-        extensions: [
-            starter.default.configure({ heading: { levels: [1, 2, 3, 4] } }),
-            underline.default,
-            textStyle.default,
-            color.default,
-            highlight.default.configure({ multicolor: true }),
-            textAlign.default.configure({ types: ['heading', 'paragraph'] }),
-            image.default.configure({ HTMLAttributes: { class: 'vcc-seo-img', loading: 'lazy' } }),
-            link.default.configure({ openOnClick: false, HTMLAttributes: { rel: 'noopener noreferrer', target: '_blank' } })
-        ],
-        content: initialHtml || '<p></p>',
-        onUpdate: ({ editor }) => {
-            dotNetHelper?.invokeMethodAsync(methodName, targetKey, editor.getHTML());
-        }
-    });
+    return true;
 };
 
-window.execVccTiptapCmd = (elementId, cmd, val) => {
-    const editor = window.vccTiptapEditors[elementId];
-    if (!editor) return;
-    const chain = editor.chain().focus();
-    switch (cmd) {
-        case 'undo': chain.undo().run(); break;
-        case 'redo': chain.redo().run(); break;
-        case 'paragraph': chain.setParagraph().run(); break;
-        case 'h1': chain.toggleHeading({ level: 1 }).run(); break;
-        case 'h2': chain.toggleHeading({ level: 2 }).run(); break;
-        case 'h3': chain.toggleHeading({ level: 3 }).run(); break;
-        case 'bold': chain.toggleBold().run(); break;
-        case 'italic': chain.toggleItalic().run(); break;
-        case 'underline': chain.toggleUnderline().run(); break;
-        case 'strike': chain.toggleStrike().run(); break;
-        case 'color': chain.setColor(val).run(); break;
-        case 'highlight': chain.toggleHighlight({ color: val || '#fef08a' }).run(); break;
-        case 'alignLeft': chain.setTextAlign('left').run(); break;
-        case 'alignCenter': chain.setTextAlign('center').run(); break;
-        case 'alignRight': chain.setTextAlign('right').run(); break;
-        case 'alignJustify': chain.setTextAlign('justify').run(); break;
-        case 'bulletList': chain.toggleBulletList().run(); break;
-        case 'orderedList': chain.toggleOrderedList().run(); break;
-        case 'blockquote': chain.toggleBlockquote().run(); break;
-        case 'hr': chain.setHorizontalRule().run(); break;
-        case 'clear': chain.unsetAllMarks().clearNodes().run(); break;
-        case 'addLink': {
-            const href = prompt('Nhập đường dẫn liên kết (URL):');
-            if (href === '') chain.unsetLink().run();
-            else if (href) chain.setLink({ href }).run();
-            break;
-        }
-        case 'addImage': {
-            const url = prompt('Nhập URL hình ảnh:');
-            if (url) {
-                const alt = prompt('Nhập thẻ ALT mô tả ảnh:') || 'Vietcold Chain (VCC)';
-                chain.setImage({ src: url, alt }).run();
+window.execVccTiptapCmd = function (editorId, cmd, value) {
+    const el = document.getElementById(editorId);
+    if (!el) return;
+    el.focus();
+
+    try {
+        switch ((cmd || "").toLowerCase()) {
+            case "undo":
+                document.execCommand("undo", false, null);
+                break;
+            case "redo":
+                document.execCommand("redo", false, null);
+                break;
+            case "p":
+            case "paragraph":
+                document.execCommand("formatBlock", false, "P");
+                break;
+            case "h1":
+            case "h2":
+            case "h3":
+                document.execCommand("formatBlock", false, cmd.toUpperCase());
+                break;
+            case "bold":
+            case "b":
+                document.execCommand("bold", false, null);
+                break;
+            case "italic":
+            case "i":
+                document.execCommand("italic", false, null);
+                break;
+            case "underline":
+            case "u":
+                document.execCommand("underline", false, null);
+                break;
+            case "strike":
+            case "s":
+                document.execCommand("strikeThrough", false, null);
+                break;
+            case "color":
+            case "forecolor":
+                document.execCommand("foreColor", false, value || "#000000");
+                break;
+            case "bulletlist":
+            case "ul":
+                document.execCommand("insertUnorderedList", false, null);
+                break;
+            case "orderedlist":
+            case "ol":
+                document.execCommand("insertOrderedList", false, null);
+                break;
+            case "blockquote":
+                document.execCommand("formatBlock", false, "BLOCKQUOTE");
+                break;
+            case "hr":
+                document.execCommand("insertHorizontalRule", false, null);
+                break;
+            case "link": {
+                const url = value || prompt("Nhập đường dẫn liên kết (URL):", "https://");
+                if (url) document.execCommand("createLink", false, url);
+                break;
             }
-            break;
+            case "image":
+            case "img": {
+                const imgUrl = value || prompt("Nhập đường dẫn hình ảnh (URL):", "https://");
+                if (imgUrl) document.execCommand("insertImage", false, imgUrl);
+                break;
+            }
+            case "clear":
+                document.execCommand("removeFormat", false, null);
+                break;
+            default:
+                document.execCommand(cmd, false, value);
+                break;
         }
+    } catch (e) {
+        console.warn("Tiptap command error:", e);
+    }
+
+    if (window.vccTiptapEditors[editorId]) {
+        window.vccTiptapEditors[editorId].sync();
     }
 };

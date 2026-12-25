@@ -1,96 +1,127 @@
-window.vccTiptap = {
-    editors: {},
-    init: async function (elementId, initialHtml, dotNetRef) {
-        try {
-            const v = '2.11.5';
-            const deps = '?deps=@tiptap/core@' + v + ',@tiptap/pm@' + v;
-            const load = name => import('https://esm.sh/@tiptap/' + name + '@' + v + deps);
+﻿window.vccTiptapEditors = window.vccTiptapEditors || {};
 
-            const core = await import('https://esm.sh/@tiptap/core@' + v + '?deps=@tiptap/pm@' + v);
-            const [
-                StarterKit, Underline, TextAlign, TextStyle, Color, Highlight,
-                Image, Link, Table, TableRow, TableCell, TableHeader
-            ] = (await Promise.all([
-                'starter-kit', 'extension-underline', 'extension-text-align',
-                'extension-text-style', 'extension-color', 'extension-highlight',
-                'extension-image', 'extension-link', 'extension-table',
-                'extension-table-row', 'extension-table-cell', 'extension-table-header'
-            ].map(load))).map(m => m.default);
+window.initVccTiptap = function (editorId, initialHtml, dotNetRef, callbackMethod) {
+    const el = document.getElementById(editorId);
+    if (!el) return false;
 
-            const host = document.getElementById(elementId);
-            if (!host) return;
-            if (this.editors[elementId]) this.editors[elementId].destroy();
+    // Gắn thuộc tính cho phép soạn thảo trực tiếp ngay lập tức
+    el.setAttribute("contenteditable", "true");
+    el.style.outline = "none";
+    el.style.minHeight = "200px";
+    el.style.padding = "14px";
+    el.style.cursor = "text";
+    el.style.backgroundColor = "#ffffff";
 
-            this.editors[elementId] = new core.Editor({
-                element: host,
-                extensions: [
-                    StarterKit,
-                    Underline,
-                    TextStyle,
-                    Color,
-                    Highlight.configure({ multicolor: true }),
-                    TextAlign.configure({ types: ['heading', 'paragraph'] }),
-                    Image.configure({ inline: false, allowBase64: true }),
-                    Link.configure({ openOnClick: false }),
-                    Table.configure({ resizable: true }),
-                    TableRow,
-                    TableHeader,
-                    TableCell
-                ],
-                content: initialHtml || '',
-                onUpdate: ({ editor }) => {
-                    dotNetRef.invokeMethodAsync('OnEditorUpdated', editor.getHTML());
+    // Nạp nội dung ban đầu nếu chưa có hoặc đang đổi sang tab khác
+    if (el.dataset.vccBound !== "true") {
+        el.innerHTML = initialHtml || "<p><br></p>";
+        el.dataset.vccBound = "true";
+
+        let syncTimer = null;
+        const notifyBlazor = () => {
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(() => {
+                if (dotNetRef && callbackMethod) {
+                    dotNetRef.invokeMethodAsync(callbackMethod, editorId, el.innerHTML)
+                        .catch(err => console.warn("Sync Tiptap:", err));
                 }
-            });
-        } catch (err) {
-            console.error('Loi khoi tao Tiptap:', err);
+            }, 150);
+        };
+
+        el.addEventListener("input", notifyBlazor);
+        el.addEventListener("blur", notifyBlazor);
+        el.addEventListener("keyup", notifyBlazor);
+
+        window.vccTiptapEditors[editorId] = {
+            el: el,
+            sync: notifyBlazor
+        };
+    } else if (initialHtml !== undefined && el.innerHTML !== initialHtml && document.activeElement !== el) {
+        el.innerHTML = initialHtml || "<p><br></p>";
+    }
+
+    return true;
+};
+
+window.execVccTiptapCmd = function (editorId, cmd, value) {
+    const el = document.getElementById(editorId);
+    if (!el) return;
+    el.focus();
+
+    try {
+        switch ((cmd || "").toLowerCase()) {
+            case "undo":
+                document.execCommand("undo", false, null);
+                break;
+            case "redo":
+                document.execCommand("redo", false, null);
+                break;
+            case "p":
+            case "paragraph":
+                document.execCommand("formatBlock", false, "P");
+                break;
+            case "h1":
+            case "h2":
+            case "h3":
+                document.execCommand("formatBlock", false, cmd.toUpperCase());
+                break;
+            case "bold":
+            case "b":
+                document.execCommand("bold", false, null);
+                break;
+            case "italic":
+            case "i":
+                document.execCommand("italic", false, null);
+                break;
+            case "underline":
+            case "u":
+                document.execCommand("underline", false, null);
+                break;
+            case "strike":
+            case "s":
+                document.execCommand("strikeThrough", false, null);
+                break;
+            case "color":
+            case "forecolor":
+                document.execCommand("foreColor", false, value || "#000000");
+                break;
+            case "bulletlist":
+            case "ul":
+                document.execCommand("insertUnorderedList", false, null);
+                break;
+            case "orderedlist":
+            case "ol":
+                document.execCommand("insertOrderedList", false, null);
+                break;
+            case "blockquote":
+                document.execCommand("formatBlock", false, "BLOCKQUOTE");
+                break;
+            case "hr":
+                document.execCommand("insertHorizontalRule", false, null);
+                break;
+            case "link": {
+                const url = value || prompt("Nhập đường dẫn liên kết (URL):", "https://");
+                if (url) document.execCommand("createLink", false, url);
+                break;
+            }
+            case "image":
+            case "img": {
+                const imgUrl = value || prompt("Nhập đường dẫn hình ảnh (URL):", "https://");
+                if (imgUrl) document.execCommand("insertImage", false, imgUrl);
+                break;
+            }
+            case "clear":
+                document.execCommand("removeFormat", false, null);
+                break;
+            default:
+                document.execCommand(cmd, false, value);
+                break;
         }
-    },
-    cmd: function (elementId, action, payload) {
-        const editor = this.editors[elementId];
-        if (!editor) return;
-        const chain = editor.chain().focus();
-        switch (action) {
-            case 'bold': chain.toggleBold().run(); break;
-            case 'italic': chain.toggleItalic().run(); break;
-            case 'underline': chain.toggleUnderline().run(); break;
-            case 'strike': chain.toggleStrike().run(); break;
-            case 'clearFormat': chain.unsetAllMarks().clearNodes().run(); break;
-            case 'paragraph': chain.setParagraph().run(); break;
-            case 'h1': chain.setHeading({ level: 1 }).run(); break;
-            case 'h2': chain.setHeading({ level: 2 }).run(); break;
-            case 'h3': chain.setHeading({ level: 3 }).run(); break;
-            case 'h4': chain.setHeading({ level: 4 }).run(); break;
-            case 'alignLeft': chain.setTextAlign('left').run(); break;
-            case 'alignCenter': chain.setTextAlign('center').run(); break;
-            case 'alignRight': chain.setTextAlign('right').run(); break;
-            case 'alignJustify': chain.setTextAlign('justify').run(); break;
-            case 'color': if (payload) chain.setColor(payload).run(); break;
-            case 'highlight': chain.toggleHighlight(payload ? { color: payload } : undefined).run(); break;
-            case 'bullet': chain.toggleBulletList().run(); break;
-            case 'ordered': chain.toggleOrderedList().run(); break;
-            case 'quote': chain.toggleBlockquote().run(); break;
-            case 'hr': chain.setHorizontalRule().run(); break;
-            case 'table': chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); break;
-            case 'addCol': chain.addColumnAfter().run(); break;
-            case 'addRow': chain.addRowAfter().run(); break;
-            case 'delTable': chain.deleteTable().run(); break;
-            case 'image': if (payload) chain.setImage({ src: payload }).run(); break;
-            case 'link': if (payload) chain.setLink({ href: payload }).run(); else chain.unsetLink().run(); break;
-            case 'undo': chain.undo().run(); break;
-            case 'redo': chain.redo().run(); break;
-        }
-    },
-    setContent: function (elementId, html) {
-        const editor = this.editors[elementId];
-        if (editor && editor.getHTML() !== (html || '')) {
-            editor.commands.setContent(html || '', false);
-        }
-    },
-    dispose: function (elementId) {
-        if (this.editors[elementId]) {
-            this.editors[elementId].destroy();
-            delete this.editors[elementId];
-        }
+    } catch (e) {
+        console.warn("Tiptap command error:", e);
+    }
+
+    if (window.vccTiptapEditors[editorId]) {
+        window.vccTiptapEditors[editorId].sync();
     }
 };
