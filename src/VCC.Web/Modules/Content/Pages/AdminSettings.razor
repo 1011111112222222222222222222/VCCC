@@ -262,7 +262,7 @@
             b.OpenElement(s++, "div");
             b.AddAttribute(s++, "class", "vcc-admin-field field");
             b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
-            RenderNode(b, ref s, _data[k], v => _data[k] = v, k);
+            var kCopy = k; if (IsRichFieldKey(kCopy, _data[kCopy])) { RenderWordTiptapBox(b, ref s, "tiptap-" + kCopy); } else { RenderNode(b, ref s, _data[kCopy], v => _data[kCopy] = v, kCopy); }
             b.CloseElement();
         }
         b.CloseElement();
@@ -407,6 +407,32 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
     private string _activeSubpage = "about";
     private DotNetObjectReference<AdminSettings>? _tiptapRef;
 
+        private static bool IsRichFieldKey(string key, object? val)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return false;
+        if (key.Contains("Url", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Img", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Image", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Phone", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Hotline", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Email", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Map", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Json", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (IsAboutRichKey(key) ||
+            key.Contains("Desc", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Content", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Subtitle", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Intro", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Detail", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Body", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var str = val?.ToString() ?? "";
+        return str.Length > 80 || str.Contains("<p>") || str.Contains("<br");
+    }
+
     private static bool IsAboutRichKey(string key) =>
         key.StartsWith("aboutStory", StringComparison.OrdinalIgnoreCase) ||
         key.StartsWith("aboutContent", StringComparison.OrdinalIgnoreCase) ||
@@ -414,7 +440,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_loaded || _tab != "about") return;
+        if (!_loaded || _tab == "certs") return;
         _tiptapRef ??= DotNetObjectReference.Create(this);
 
         if (_activeSubpage == "about")
@@ -659,3 +685,4 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         catch { }
     }
 }
+
