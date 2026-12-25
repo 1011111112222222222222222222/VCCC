@@ -1,0 +1,196 @@
+﻿@* Floating Contact Button - Vietcold Chain *@
+
+<details class="ct">
+    <summary aria-label="Liên hệ với chúng tôi">
+        <span class="ct-icon">💬</span>
+        <span>Liên hệ</span>
+    </summary>
+
+    <nav>
+        @foreach (var item in Links)
+        {
+            <a href="@item.Url"
+               class="ct-link"
+               style="--contact-color: @item.Color"
+               target="@(item.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? "_blank" : null)"
+               rel="noopener noreferrer">
+                @item.Label
+            </a>
+        }
+    </nav>
+</details>
+
+<style>
+    /* ===== FLOATING CONTACT BUTTON ===== */
+
+    .ct {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-family: inherit;
+    }
+
+        /* Nút chính */
+        .ct summary {
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-width: 116px;
+            height: 48px;
+            box-sizing: border-box;
+            padding: 0 20px;
+            border-radius: 999px;
+            background: #15803d;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, .25);
+            transition: background .2s ease, transform .2s ease;
+        }
+
+            .ct summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .ct summary::marker {
+                content: "";
+            }
+
+            .ct summary:hover {
+                background: #166534;
+                transform: translateY(-3px);
+            }
+
+    .ct-icon {
+        font-size: 19px;
+        line-height: 1;
+    }
+
+    /* Danh sách nút liên hệ */
+    .ct nav {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 12px);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 9px;
+        width: 200px;
+    }
+
+    /* Ẩn menu khi chưa mở */
+    .ct:not([open]) nav {
+        display: none;
+    }
+
+    /* Hiệu ứng mở menu */
+    .ct[open] nav {
+        animation: ct-show .22s ease-out;
+    }
+
+    .ct nav a {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 45px;
+        box-sizing: border-box;
+        padding: 0 17px;
+        border-radius: 999px;
+        background: var(--contact-color);
+        color: #fff !important;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+        transition: transform .2s ease, filter .2s ease;
+    }
+
+        .ct nav a:hover {
+            transform: translateX(-5px);
+            filter: brightness(1.1);
+        }
+
+        .ct summary:focus-visible,
+        .ct nav a:focus-visible {
+            outline: 3px solid #fbbf24;
+            outline-offset: 3px;
+        }
+
+    @@keyframes ct-show {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Điện thoại */
+    @@media (max-width: 520px) {
+        .ct {
+            right: 10px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        }
+
+            .ct summary {
+                min-width: 108px;
+                height: 46px;
+                font-size: 14px;
+            }
+
+            .ct nav {
+                width: 190px;
+                gap: 8px;
+            }
+
+                .ct nav a {
+                    min-height: 44px;
+                    font-size: 13px;
+                }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .ct,
+        .ct * {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+</style>
+
+@code {
+    private const string Email = "hello@vietcoldchain.vn";
+    private const string Phone = "0963543039";
+
+    // Điền đường dẫn thật; để trống thì nút đó được ẩn.
+    private const string FacebookUrl = "";
+    private const string MessengerUrl = "https://m.me/vietcoldchain.vn";
+    private const string TikTokUrl = "";
+
+    private static readonly string GmailUrl =
+        $"https://mail.google.com/mail/?view=cm&fs=1&to={Email}&su={Uri.EscapeDataString("Yêu cầu tư vấn - Vietcold Chain")}";
+
+    private static readonly (string Label, string Url, string Color)[] Links =
+        new (string Label, string Url, string Color)[]
+        {
+            ("📞 0963.543.039", "tel:+84963543039", "#15803d"),
+            ("💬 Chat Zalo", $"https://zalo.me/{Phone}", "#0068ff"),
+            ("✉️ Gửi email", GmailUrl, "#c2410c"),
+            ("Facebook", FacebookUrl, "#1877f2"),
+            ("💬 Messenger", MessengerUrl, "#7c3aed"),
+            ("♪ TikTok", TikTokUrl, "#111827")
+        }
+        .Where(x => !string.IsNullOrWhiteSpace(x.Url))
+        .ToArray();
+}
