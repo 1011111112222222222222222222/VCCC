@@ -103,6 +103,29 @@
     @@media (max-width: 860px) {
         .vcc-tech-hero-grid, .vcc-tech-two-col { grid-template-columns: 1fr; }
     }
+    .vcc-cms-rich-content {
+        max-width: 920px;
+        margin: 0 auto;
+        color: #1e293b;
+        font-size: 16px;
+        line-height: 1.75;
+    }
+    .vcc-cms-rich-content h2, .vcc-cms-rich-content h3 {
+        color: #0f172a;
+        margin-top: 24px;
+        margin-bottom: 12px;
+    }
+    .vcc-cms-rich-content img {
+        display: block;
+        max-width: min(100%, 640px) !important;
+        max-height: 420px !important;
+        width: auto !important;
+        height: auto !important;
+        object-fit: cover;
+        margin: 20px auto !important;
+        border-radius: 14px !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+    }
 </style>
 
 @code {
@@ -280,3 +303,4 @@
 
     protected override async Task OnInitializedAsync() => await Site.EnsureAsync();
 }
+
