@@ -251,6 +251,7 @@
         EnsureDefaultFieldsForTab(_tab);
         keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
         b.OpenElement(s++, "div");
+        b.SetKey("tab-card-" + _tab);
         b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
         b.OpenElement(s++, "div"); b.AddAttribute(s++, "class", "vcc-admin-card-header");
         b.OpenElement(s++, "h2"); b.AddContent(s++, Tabs.First(t => t.Id == _tab).Title); b.CloseElement();
@@ -258,13 +259,58 @@
 
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
+
+        // Khu vực Upload hình ảnh tương ứng cho từng tab (trừ tab 1 Liên hệ)
+        if (_tab != "contact")
+        {
+            var tabImgKey = $"tabImg_{_tab}";
+            var tabImgVal = _data.TryGetPropertyValue(tabImgKey, out var imgNode) ? (imgNode?.ToString() ?? "") : "";
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "class", "vcc-admin-field field");
+            b.AddAttribute(s++, "style", "grid-column:1 / -1; background:#f8fafc; padding:14px; border-radius:12px; border:1px dashed #cbd5e1;");
+            b.OpenElement(s++, "label");
+            b.AddAttribute(s++, "style", "font-weight:700; color:#0f172a; margin-bottom:8px; display:block;");
+            b.AddContent(s++, $"Hình ảnh đại diện / minh họa cho mục: {Tabs.First(t => t.Id == _tab).Title}");
+            b.CloseElement();
+
+            b.OpenElement(s++, "div");
+            b.AddAttribute(s++, "style", "display:flex; flex-wrap:wrap; gap:12px; align-items:center;");
+            b.OpenComponent(s++, typeof(InputFile));
+            b.AddAttribute(s++, "accept", "image/*");
+            b.AddAttribute(s++, "OnChange", EventCallback.Factory.Create<InputFileChangeEventArgs>(this, e => HandleAboutImageUpload(e, tabImgKey)));
+            b.CloseComponent();
+
+            if (!string.IsNullOrWhiteSpace(tabImgVal))
+            {
+                b.OpenElement(s++, "button");
+                b.AddAttribute(s++, "type", "button");
+                b.AddAttribute(s++, "class", "vcc-admin-btn vcc-admin-btn-secondary");
+                b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => { _data.Remove(tabImgKey); }));
+                b.AddContent(s++, "Xóa ảnh này");
+                b.CloseElement();
+            }
+            b.CloseElement();
+
+            if (!string.IsNullOrWhiteSpace(tabImgVal))
+            {
+                b.OpenElement(s++, "img");
+                b.AddAttribute(s++, "src", tabImgVal);
+                b.AddAttribute(s++, "style", "margin-top:10px; max-height:180px; border-radius:10px; border:1px solid #e2e8f0; display:block;");
+                b.CloseElement();
+            }
+            b.CloseElement();
+        }
+
         foreach (var key in keys)
         {
             var k = key;
+            var kCopy = k;
+            var isRich = IsAllTabRichKey(kCopy, _data[kCopy]);
             b.OpenElement(s++, "div");
             b.AddAttribute(s++, "class", "vcc-admin-field field");
+            if (isRich) b.AddAttribute(s++, "style", "grid-column:1 / -1");
             b.OpenElement(s++, "label"); b.AddContent(s++, Label(k)); b.CloseElement();
-            var kCopy = k; if (IsRichFieldKey(kCopy, _data[kCopy])) { RenderWordTiptapBox(b, ref s, "tiptap-" + kCopy); } else { RenderNode(b, ref s, _data[kCopy], v => _data[kCopy] = v, kCopy); }
+            if (isRich) { RenderWordTiptapBox(b, ref s, "tiptap-" + kCopy); } else { RenderNode(b, ref s, _data[kCopy], v => _data[kCopy] = v, kCopy); }
             b.CloseElement();
         }
         b.CloseElement();
@@ -332,10 +378,10 @@ _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nộ
         string[] defaultKeys = tabId switch
         {
             "contact" => new[] { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" },
-            "banner"  => new[] { "heroTitleVi", "heroTitleEn", "heroSubtitleVi", "heroSubtitleEn", "heroBannerUrl" },
-            "kpi"     => new[] { "kpiColdStorageVi", "kpiColdStorageEn", "kpiCapacityVi", "kpiCapacityEn", "kpiMoistureVi", "kpiMoistureEn", "kpiResponseVi", "kpiResponseEn" },
-            "infra"   => new[] { "infraTitleVi", "infraTitleEn", "infraDescVi", "infraDescEn", "infraImageUrl" },
-            "footer"  => new[] { "footerAboutVi", "footerAboutEn", "companyAddressVi", "companyAddressEn", "workingHoursVi", "workingHoursEn", "googleMapQuery" },
+            "banner"  => new[] { "heroTitleVi", "heroTitleEn", "banner_ContentVi", "banner_ContentEn" },
+            "kpi"     => new[] { "kpiColdStorageVi", "kpiCapacityVi", "kpiMoistureVi", "kpiResponseVi", "kpi_ContentVi", "kpi_ContentEn" },
+            "infra"   => new[] { "infraTitleVi", "infraTitleEn", "infra_ContentVi", "infra_ContentEn" },
+            "footer"  => new[] { "companyAddressVi", "companyAddressEn", "workingHoursVi", "workingHoursEn", "googleMapQuery", "footer_ContentVi", "footer_ContentEn" },
             _         => new[] { $"{tabId}_ContentVi", $"{tabId}_ContentEn" }
         };
 
@@ -349,6 +395,7 @@ _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nộ
     }
 
     private static string TabOf(string key) {
+    if (key.StartsWith("tabImg_", StringComparison.OrdinalIgnoreCase)) return "ignore";
     if (key.Contains("_ContentVi", StringComparison.OrdinalIgnoreCase) || key.Contains("_ContentEn", StringComparison.OrdinalIgnoreCase))
     {
         var prefix = key.Split('_')[0];
@@ -743,6 +790,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         catch { }
     }
 }
+
 
 
 
