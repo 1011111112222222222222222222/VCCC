@@ -1,0 +1,610 @@
+@page "/admin/chat"
+@using VCC.Web.Modules.Communication
+@using static VCC.Web.Modules.Communication.CommunicationApi
+@inject CommunicationApi CommApi
+@inject AuthSession Session
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IDisposable
+<div class="vcc-admin-page">
+    <div class="vcc-admin-topbar">
+        <div>
+            <h1>Nhật ký & Lịch sử Chat khách hàng</h1>
+            <p>Quản lý toàn bộ hội thoại tư vấn tự động (Bot Linh) và thông tin liên hệ khách để lại</p>
+        </div>
+        <div class="topbar-btns">
+            <a href="/admin" class="btn-outline">← Quay lại Dashboard</a>
+            <button type="button" class="btn-primary" @onclick="LoadSessions">↻ Tải lại dữ liệu</button>
+        </div>
+    </div>
+
+    @* Thanh thống kê nhanh & Tìm kiếm *@
+    <div class="vcc-admin-toolbar">
+        <div class="stat-pills">
+            <span class="pill">Tổng phiên chat: <b>@_sessions.Count</b></span>
+            <span class="pill msg-count">Tin nhắn phiên này: <b>@_messages.Count</b></span>
+            <span class="pill phone">Có SĐT/Zalo: <b>@_sessions.Count(x => !string.IsNullOrWhiteSpace(x.CustomerPhone))</b></span>
+            <span class="pill unread">Chưa đọc: <b>@_sessions.Sum(x => x.UnreadCount)</b></span>
+        </div>
+
+
+        <div class="search-box">
+            <input @bind="_keyword" @bind:event="oninput" placeholder="Tìm theo SĐT, tên khách hoặc nội dung tin nhắn..." />
+        </div>
+    </div>
+
+    <div class="vcc-admin-content-grid">
+        @* BẢNG DANH SÁCH PHIÊN CHAT *@
+        <div class="table-card">
+            @if (_loading)
+            {
+                <div class="state-box">Đang tải dữ liệu lịch sử chat...</div>
+            }
+            else if (!FilteredSessions.Any())
+            {
+                <div class="state-box">Không tìm thấy lịch sử chat nào phù hợp.</div>
+            }
+            else
+            {
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Khách hàng / SĐT</th>
+                            <th>Tin nhắn gần nhất</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in FilteredSessions)
+                        {
+                            var isSelected = s.SessionId == _selectedSessionId;
+                            <tr class="@(isSelected ? "row-selected" : "")" @onclick="() => ViewLog(s)">
+                                <td class="col-time">@s.LastTime.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(s.CustomerPhone))
+                                    {
+                                        <span class="phone-tag">📞 @s.CustomerPhone</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="guest-tag">@(string.IsNullOrWhiteSpace(s.CustomerName) ? $"Khách #{s.SessionId[..Math.Min(6, s.SessionId.Length)]}" : s.CustomerName)</span>
+                                    }
+                                </td>
+                                <td class="col-msg" title="@s.LastMessage">@s.LastMessage</td>
+                                <td>
+                                    @if (s.UnreadCount > 0)
+                                    {
+                                        <span class="badge-new">@s.UnreadCount tin mới</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-read">Đã xem</span>
+                                    }
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-view" @onclick:stopPropagation="true" @onclick="() => ViewLog(s)">
+                                        Xem nhật ký
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        @* KHUNG XEM CHI TIẾT NHẬT KÝ HỘI THOẠI *@
+        <div class="log-viewer-card">
+            <div class="log-viewer-head">
+                <strong>Chi tiết nội dung hội thoại</strong>
+                @if (_selectedSession is not null)
+                {
+                    <small>Mã phiên: <code>@_selectedSession.SessionId</code></small>
+                }
+            </div>
+
+            @if (_selectedSession is null)
+            {
+                <div class="state-box">Chọn một dòng ở bảng bên trái để xem toàn bộ nội dung chat.</div>
+            }
+            else if (_loadingMsgs)
+            {
+                <div class="state-box">Đang tải nội dung tin nhắn...</div>
+            }
+            else
+            {
+                <div class="log-info-bar">
+                    <span><b>Khách:</b> @(string.IsNullOrWhiteSpace(_selectedSession.CustomerName) ? "Khách vãng lai" : _selectedSession.CustomerName)</span>
+                    <span><b>SĐT/Zalo:</b> @(string.IsNullOrWhiteSpace(_selectedSession.CustomerPhone) ? "Chưa để lại" : _selectedSession.CustomerPhone)</span>
+                </div>
+
+                <div class="log-list">
+                    @foreach (var m in _messages)
+                    {
+                        var isCustomer = m.Sender == "Customer";
+                        <div class="log-entry @(isCustomer ? "entry-customer" : "entry-bot")">
+                            <div class="entry-header">
+                                <span class="entry-role">@(isCustomer ? "KHÁCH HÀNG" : (m.Sender == "Bot" ? "BOT LINH" : "ADMIN"))</span>
+                                <span class="entry-time">@m.CreatedAt.ToLocalTime().ToString("HH:mm:ss dd/MM/yyyy")</span>
+                            </div>
+                            <div class="entry-text">@m.Message</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .vcc-admin-page {
+        max-width: 1360px;
+        margin: 20px auto;
+        padding: 0 16px;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: #1e293b;
+    }
+
+    .vcc-admin-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+        .vcc-admin-topbar h1 {
+            margin: 0 0 4px;
+            font-size: 22px;
+            color: #0f172a;
+        }
+
+        .vcc-admin-topbar p {
+            margin: 0;
+            font-size: 13.5px;
+            color: #64748b;
+        }
+
+    .topbar-btns {
+        display: flex;
+        gap: 8px;
+    }
+
+    .btn-outline {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        color: #334155;
+        text-decoration: none;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 13.5px;
+        font-weight: 500;
+    }
+
+    .btn-primary {
+        background: #0f4c81;
+        border: none;
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .vcc-admin-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        background: #fff;
+        padding: 12px 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+
+    .stat-pills {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .pill {
+        background: #f1f5f9;
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+
+        .pill.phone {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .pill.unread {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+    .search-box input {
+        width: 300px;
+        max-width: 100%;
+        padding: 7px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 13.5px;
+    }
+
+    .vcc-admin-content-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 16px;
+        align-items: start;
+    }
+
+    .table-card, .log-viewer-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+    }
+
+        .admin-table th {
+            background: #f8fafc;
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .admin-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .admin-table tbody tr {
+            cursor: pointer;
+        }
+
+            .admin-table tbody tr:hover {
+                background: #f8fafc;
+            }
+
+            .admin-table tbody tr.row-selected {
+                background: #eff6ff;
+            }
+
+    .col-time {
+        white-space: nowrap;
+        font-size: 12.5px;
+        color: #64748b;
+    }
+
+    .col-msg {
+        max-width: 240px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: #334155;
+    }
+
+    .phone-tag {
+        background: #fef08a;
+        color: #713f12;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 12.5px;
+    }
+
+    .guest-tag {
+        color: #334155;
+        font-weight: 500;
+    }
+
+    .badge-new {
+        background: #ef4444;
+        color: #fff;
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 11.5px;
+        font-weight: 600;
+    }
+
+    .badge-read {
+        background: #e2e8f0;
+        color: #475569;
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 11.5px;
+    }
+
+    .btn-view {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1d4ed8;
+        padding: 4px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .log-viewer-head {
+        background: #f8fafc;
+        padding: 12px 14px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .log-info-bar {
+        background: #fefce8;
+        padding: 8px 14px;
+        border-bottom: 1px solid #fef08a;
+        font-size: 12.5px;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .log-list {
+        max-height: 62vh;
+        overflow-y: auto;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .log-entry {
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 8px 12px;
+        background: #fff;
+    }
+
+        .log-entry.entry-customer {
+            border-left: 3px solid #0f4c81;
+            background: #f8fafc;
+        }
+
+        .log-entry.entry-bot {
+            border-left: 3px solid #10b981;
+        }
+
+    .entry-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        margin-bottom: 4px;
+        color: #64748b;
+    }
+
+    .entry-role {
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .entry-text {
+        font-size: 13.5px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+    }
+
+    .state-box {
+        padding: 32px 16px;
+        text-align: center;
+        color: #64748b;
+        font-size: 13.5px;
+    }
+
+    @@media (max-width: 960px) {
+        .vcc-admin-content-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+@code {
+    private List<CommunicationApi.ChatSessionDto> _sessions = new();
+    private List<CommunicationApi.ChatMsgDto> _messages = new();
+    private CommunicationApi.ChatSessionDto? _selectedSession;
+    private string _selectedSessionId = "";
+    private string _keyword = "";
+    private bool _loading = true;
+    private bool _loadingMsgs;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
+    private DateTime _latestSeenTime = DateTime.MinValue;
+
+    private IEnumerable<CommunicationApi.ChatSessionDto> FilteredSessions => string.IsNullOrWhiteSpace(_keyword)
+        ? _sessions
+        : _sessions.Where(s =>
+            (s.CustomerPhone?.Contains(_keyword, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (s.CustomerName?.Contains(_keyword, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (s.LastMessage?.Contains(_keyword, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(2500);
+                if (_loading)
+                {
+                    _loading = false;
+                    await InvokeAsync(StateHasChanged);
+                }
+            });
+        }
+        if (!firstRender) return;
+        await Session.InitAsync();
+        if (!Session.IsStaff)
+        {
+            Nav.NavigateTo("/account");
+            return;
+        }
+
+        await LoadSessions();
+        StartAutoRefresh();
+    }
+
+    private void StartAutoRefresh()
+    {
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1500)); // Cập nhật mỗi 1.5 giây
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (await _timer.WaitForNextTickAsync(_cts.Token))
+                {
+                    try
+                    {
+                        await InvokeAsync(SilentRefreshAsync);
+                    }
+                    catch { }
+                }
+            }
+            catch (OperationCanceledException) { }
+        });
+    }
+
+    private async Task SilentRefreshAsync()
+    {
+        var res = await CommApi.ChatSessionsAsync();
+        if (!res.Ok || res.Data is null) return;
+
+        _sessions = res.Data;
+        if (_sessions.Count == 0) return;
+
+        var newest = _sessions[0];
+
+        // Nếu có cuộc trò chuyện mới nhất vừa phát sinh tin nhắn -> tự động mở ngay bên phải
+        if (newest.LastTime > _latestSeenTime && newest.SessionId != _selectedSessionId)
+        {
+            _latestSeenTime = newest.LastTime;
+            await ViewLog(newest, silent: true);
+            return;
+        }
+
+        if (_selectedSession is not null)
+        {
+            var updated = _sessions.FirstOrDefault(x => x.SessionId == _selectedSessionId);
+            if (updated is not null)
+            {
+                _selectedSession = updated;
+                _selectedSession.UnreadCount = 0;
+                if (updated.LastTime > _latestSeenTime)
+                {
+                    _latestSeenTime = updated.LastTime;
+                }
+            }
+        }
+
+        if (!string.IsNullOrEmpty(_selectedSessionId))
+        {
+            var msgRes = await CommApi.ChatMessagesAsync(_selectedSessionId);
+            if (msgRes.Ok && msgRes.Data is not null && msgRes.Data.Count != _messages.Count)
+            {
+                _messages = msgRes.Data;
+                StateHasChanged();
+                await ScrollLogToBottomAsync();
+                return;
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task LoadSessions()
+    {
+        _loading = true;
+        StateHasChanged();
+
+        var res = await CommApi.ChatSessionsAsync();
+        if (res.Ok && res.Data is not null)
+        {
+            _sessions = res.Data;
+            if (_sessions.Count > 0)
+            {
+                _latestSeenTime = _sessions[0].LastTime;
+                if (_selectedSession is null)
+                {
+                    await ViewLog(_sessions[0]);
+                }
+            }
+        }
+        _loading = false;
+        StateHasChanged();
+    }
+
+    private async Task ViewLog(CommunicationApi.ChatSessionDto session, bool silent = false)
+    {
+        _selectedSession = session;
+        _selectedSessionId = session.SessionId;
+        if (session.LastTime > _latestSeenTime) _latestSeenTime = session.LastTime;
+
+        if (!silent)
+        {
+            _loadingMsgs = true;
+            StateHasChanged();
+        }
+
+        var res = await CommApi.ChatMessagesAsync(session.SessionId);
+        if (res.Ok && res.Data is not null)
+        {
+            _messages = res.Data;
+            session.UnreadCount = 0;
+        }
+
+        _loadingMsgs = false;
+        StateHasChanged();
+        await ScrollLogToBottomAsync();
+    }
+
+    private async Task ScrollLogToBottomAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("eval", "var el=document.querySelector('.log-list'); if(el) el.scrollTop=el.scrollHeight;");
+        }
+        catch { }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _timer?.Dispose();
+        _cts?.Dispose();
+    }
+}
+
+<script id="vcc-admin-loading-guard">
+    setTimeout(function () {
+        // Nếu sau 4 giây vẫn kẹt màn hình Đang tải thì tự động reload hoặc mở lại kết nối
+        if (document.body && document.body.innerText.includes('Đang tải...')) {
+            console.warn('Admin loading timeout - forcing Blazor reconnect');
+            if (window.Blazor && typeof window.Blazor.reconnect === 'function') {
+                window.Blazor.reconnect();
+            }
+        }
+    }, 4000);
+</script>

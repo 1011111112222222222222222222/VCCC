@@ -1,3 +1,4 @@
+﻿@using VCC.Web.Components.Shared
 <link rel="stylesheet" href="/css/admin.css" />
 <link rel="stylesheet" href="/css/app.css" />
 <link rel="stylesheet" href="/css/responsive-base.css" />
@@ -195,6 +196,36 @@ else
                         <span class="vcc-tab-icon">📊</span>
                         @Ui.T("Báo Cáo Doanh Thu", "Revenue Reports")
                     </a>
+                    @if (Session.IsAdminOrManager)
+                    {
+                        <a href="/admin/categories" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/categories") ? "active" : "")">
+                            <span class="vcc-tab-icon">🗂️</span>
+                            @Ui.T("Danh Mục Sản Phẩm", "Categories")
+                        </a>
+                        <a href="/admin/costs" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/costs") ? "active" : "")">
+                            <span class="vcc-tab-icon">💰</span>
+                            @Ui.T("Quản Lý Chi Phí", "Cost Management")
+                        </a>
+                        <a href="/admin/emails" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/emails") ? "active" : "")">
+                            <span class="vcc-tab-icon">✉️</span>
+                            @Ui.T("Hộp Thư Email", "Email Logs")
+                        </a>
+                    }
+                    @if (Session.IsAdminOrManager)
+                    {
+                        <a href="/admin/categories" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/categories") ? "active" : "")">
+                            <span class="vcc-tab-icon">🗂️</span>
+                            @Ui.T("Danh Mục Sản Phẩm", "Categories")
+                        </a>
+                        <a href="/admin/costs" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/costs") ? "active" : "")">
+                            <span class="vcc-tab-icon">💰</span>
+                            @Ui.T("Quản Lý Chi Phí", "Cost Management")
+                        </a>
+                        <a href="/admin/emails" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/emails") ? "active" : "")">
+                            <span class="vcc-tab-icon">✉️</span>
+                            @Ui.T("Hộp Thư Email", "Email Logs")
+                        </a>
+                    }
                 }
             </div>
         </nav>
@@ -507,6 +538,8 @@ else
         }
     }
 </style>
+
+<ContactButtons />
 
 @code {
     private readonly StaffLoginModel _loginModel = new();
