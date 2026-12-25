@@ -1,1 +1,112 @@
-﻿
+﻿@inject NavigationManager Nav
+
+@if (!Nav.Uri.Contains("/admin", StringComparison.OrdinalIgnoreCase))
+{
+    <details class="ct">
+        <summary aria-label="Liên hệ với chúng tôi">
+            <span class="ct-icon">💬</span>
+            <span>Liên hệ</span>
+        </summary>
+
+        <nav aria-label="Kênh liên hệ nhanh">
+            @foreach (var item in Items)
+            {
+                <a href="@item.Url"
+                   target="@(item.Url.StartsWith("tel:") ? "_self" : "_blank")"
+                   rel="noopener noreferrer"
+                   style="background-color: @item.Color;">
+                    @item.Label
+                </a>
+            }
+        </nav>
+    </details>
+}
+
+<style>
+    .ct {
+        position: fixed !important;
+        right: 20px !important;
+        bottom: 84px !important;
+        z-index: 99999 !important;
+        display: block !important;
+        font-family: inherit;
+    }
+
+    .ct summary {
+        list-style: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 13px 24px;
+        border-radius: 9999px;
+        background: #15803d;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 16px;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(21, 128, 61, 0.35);
+        user-select: none;
+        transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    .ct summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .ct summary:hover {
+        filter: brightness(1.06);
+        transform: translateY(-2px);
+    }
+
+    .ct-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        color: #15803d;
+        border-radius: 6px;
+        padding: 2px 5px;
+        font-size: 14px;
+    }
+
+    .ct nav {
+        position: absolute;
+        right: 0;
+        bottom: 62px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 215px;
+    }
+
+    .ct nav a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 22px;
+        border-radius: 9999px;
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 15px;
+        text-decoration: none !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+        transition: transform 0.18s ease, filter 0.18s ease;
+        white-space: nowrap;
+    }
+
+    .ct nav a:hover {
+        transform: translateX(-4px);
+        filter: brightness(1.07);
+    }
+</style>
+
+@code {
+    private static readonly (string Label, string Url, string Color)[] Items =
+    {
+        ("📞 0963.543.039", "tel:+84963543039", "#15803d"),
+        ("💬 Chat Zalo", "https://zalo.me/0963543039", "#0068ff"),
+        ("✉️ Gửi email", "https://mail.google.com/mail/?view=cm&fs|1&to=hello@vietcoldchain.vn", "#c2410c"),
+        ("💬 Messenger", "https://m.me/vietcoldchain.vn", "#7c3aed")
+    };
+}
