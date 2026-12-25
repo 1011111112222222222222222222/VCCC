@@ -248,6 +248,14 @@
         else
         {
         var keys = _data.Select(p => p.Key).Where(k => TabOf(k) == _tab && !k.StartsWith("aboutImg_")).ToList();
+        if (keys.Count == 0 && _tab != "about" && _tab != "certs")
+        {
+            var kVi = $"{_tab}_ContentVi";
+            var kEn = $"{_tab}_ContentEn";
+            if (!_data.ContainsKey(kVi)) _data[kVi] = "";
+            if (!_data.ContainsKey(kEn)) _data[kEn] = "";
+            keys = new List<string> { kVi, kEn };
+        }
 if (keys.Count == 0 && _tab != "about" && _tab != "certs")
 {
     var kVi = $"{_tab}_ContentVi";
@@ -444,6 +452,34 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
         var str = val?.ToString() ?? "";
         return str.Length > 80 || str.Contains("<p>") || str.Contains("<br");
+    }
+
+        private static bool IsAllTabRichKey(string key, object? val)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return false;
+        if (key.EndsWith("_ContentVi", StringComparison.OrdinalIgnoreCase) ||
+            key.EndsWith("_ContentEn", StringComparison.OrdinalIgnoreCase) ||
+            IsAboutRichKey(key))
+            return true;
+
+        if (key.Contains("Url", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Img", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Image", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Phone", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Hotline", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Email", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Map", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Json", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (key.Contains("Desc", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Content", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Intro", StringComparison.OrdinalIgnoreCase) ||
+            key.Contains("Detail", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var s = val?.ToString() ?? "";
+        return s.Length > 100 || s.Contains("<p>") || s.Contains("<div");
     }
 
     private static bool IsAboutRichKey(string key) =>
@@ -698,5 +734,6 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         catch { }
     }
 }
+
 
 
