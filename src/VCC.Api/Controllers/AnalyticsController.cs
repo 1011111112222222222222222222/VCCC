@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -104,91 +104,57 @@ public class AnalyticsController(
         }
     }
 
-    [HttpPost("chat/send")]
-    public async Task<IActionResult> SendChat([FromBody] ChatSendReq req, CancellationToken ct)
+    [HttpGet("chat/sessions")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ChatSessions()
     {
-        if (string.IsNullOrWhiteSpace(req.SessionId) || string.IsNullOrWhiteSpace(req.Message) || req.Message.Length > 2000)
-            return BadRequest(new ChatSendRes { Ok = false });
-
-        var isCustomer = req.Sender == "Customer";
-        // Khách không được giả mạo tin nhắn của Bot hoặc nhân viên
-        if (!isCustomer && !IsStaff())
-            return Forbid();
+        const string cacheKey = "vcc_admin_chat_sessions_all";
+        if (cache.TryGetValue(cacheKey, out object? cached) && cached is not null)
+            return Ok(cached);
 
         try
         {
-            db.ChatMessages.Add(new ChatMessage
-            {
-                SessionId = req.SessionId,
-                CustomerName = req.CustomerName,
-                CustomerPhone = req.CustomerPhone,
-                Sender = req.Sender,
-                Message = req.Message,
-                IsRead = !isCustomer,
-                CreatedAt = DateTime.UtcNow
-            });
-            await db.SaveChangesAsync(ct);
-
-            string? botReply = null;
-
-            if (isCustomer && !req.Message.StartsWith("Khách để lại SĐT/Zalo:"))
-            {
-                botReply = await GenerateGeminiReplyAsync(req.SessionId, req.Message, ct);
-
-                db.ChatMessages.Add(new ChatMessage
-                {
-                    SessionId = req.SessionId,
-                    Sender = "Bot",
-                    Message = botReply,
-                    IsRead = true,
-                    CreatedAt = DateTime.UtcNow
-                });
-                await db.SaveChangesAsync(ct);
-            }
-
-            return Ok(new ChatSendRes { Ok = true, BotReply = botReply });
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[API CHAT SEND ERROR] {ex.InnerException?.Message ?? ex.Message}");
-            return Ok(new ChatSendRes
-            {
-                Ok = isCustomer,
-                BotReply = isCustomer ? GetFastLocalFallback(req.Message) : null
-            });
-        }
-    }
-
-    [HttpGet("chat/sessions")][ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [Authorize(Roles = "ADMIN,MANAGER,SALE")]
-    public async Task<IActionResult> Sessions()
-    {
-        try
-        {
-            var cutoff = DateTime.UtcNow.AddDays(-30);
-            var list = await db.ChatMessages
+            // Truy vấn phẳng 1 lượt duy nhất, không dùng sub-query lồng nhau gây chậm PostgreSQL
+            var allMsgs = await db.ChatMessages
                 .AsNoTracking()
-                .Where(x => x.CreatedAt >= cutoff)
-                .GroupBy(x => x.SessionId)
-                .Select(g => new ChatSessionDto
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => new
                 {
-                    SessionId = g.Key,
-                    CustomerName = g.Where(x => !string.IsNullOrEmpty(x.CustomerName)).Select(x => x.CustomerName!).FirstOrDefault() ?? "Khách vãng lai",
-                    CustomerPhone = g.Where(x => !string.IsNullOrEmpty(x.CustomerPhone)).Select(x => x.CustomerPhone!).FirstOrDefault() ?? "",
-                    LastMessage = g.OrderByDescending(x => x.CreatedAt).Select(x => x.Message).FirstOrDefault() ?? "",
-                    LastTime = g.Max(x => x.CreatedAt),
-                    UnreadCount = g.Count(x => x.Sender == "Customer" && !x.IsRead)
+                    x.SessionId,
+                    x.CustomerName,
+                    x.CustomerPhone,
+                    x.Sender,
+                    x.Message,
+                    x.IsRead,
+                    x.CreatedAt
                 })
-                .OrderByDescending(x => x.LastTime)
-                .Take(100)
                 .ToListAsync();
 
-            return Ok(list);
+            var sessions = allMsgs
+                .GroupBy(x => x.SessionId)
+                .Select(g =>
+                {
+                    var latest = g.First();
+                    return new
+                    {
+                        SessionId = g.Key,
+                        CustomerName = g.Select(x => x.CustomerName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "",
+                        CustomerPhone = g.Select(x => x.CustomerPhone).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p)) ?? "",
+                        LastMessage = latest.Message ?? "",
+                        LastTime = latest.CreatedAt,
+                        UnreadCount = g.Count(x => !x.IsRead && x.Sender == "Customer")
+                    };
+                })
+                .OrderByDescending(x => x.LastTime)
+                .ToList();
+
+            cache.Set(cacheKey, sessions, TimeSpan.FromSeconds(15));
+            return Ok(sessions);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[API CHAT SESSIONS ERROR] {ex.Message}");
-            return Ok(new List<ChatSessionDto>());
+            Console.WriteLine($"[CHAT SESSIONS ERROR] {ex.Message}");
+            return Ok(Array.Empty<object>());
         }
     }
 
