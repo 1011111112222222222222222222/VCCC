@@ -1,14 +1,14 @@
-﻿@using System.Text.Json
+@using System.Text.Json
 @using System.Text.Json.Nodes
 @using Microsoft.AspNetCore.Components.Web
 @using VCC.Web.Modules.Content
 @inject ContentApi Api
 @inject SiteContentState Site
 
-<div class="vcc-admin-card admin-cms-card">
+<div class="vcc-admin-card admin-cms-card vcc-sitetext-wrap">
     <h2>Chữ đang hiển thị trên web</h2>
     <p>Sửa xong bấm <b>Lưu chữ trang web</b>. Xóa trắng một ô để quay về chữ gốc.</p>
-    <div class="vcc-subpage-tabs">
+    <div class="vcc-subpage-tabs vcc-sitetext-wrap">
         @foreach (var p in SiteTexts.All.Select(x => x.Page).Distinct())
         {
             <button type="button" class="vcc-subpage-btn @(p == _page ? "active" : "")" @onclick="() => _page = p">@p</button>
@@ -25,7 +25,7 @@
                     var key = item.Key(lang);
                     var original = lang == "en" ? item.En : item.Vi;
                     <label>@lang.ToUpperInvariant()
-                        <textarea class="input" rows="3" style="width:100%" value="@Value(key, original)" @onchange="e => Change(key, original, e.Value?.ToString())"></textarea>
+                        <textarea class="input" rows="2" style="width:100%" value="@Value(key, original)" @onchange="e => Change(key, original, e.Value?.ToString())"></textarea>
                     </label>
                 }
             </div>
@@ -33,6 +33,73 @@
         <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" style="margin-top:18px" disabled="@_busy" @onclick="Save">Lưu chữ trang web (@_changes.Count)</button>
     }
 </div>
+
+<style>
+    .vcc-sitetext-wrap {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 20px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .vcc-sitetext-wrap .grid,
+    .vcc-sitetext-wrap .row,
+    .vcc-sitetext-list > div {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        transition: all 0.2s ease;
+    }
+    .vcc-sitetext-wrap .grid:hover,
+    .vcc-sitetext-wrap .row:hover,
+    .vcc-sitetext-list > div:hover {
+        background: #ffffff;
+        border-color: #fdba74;
+        box-shadow: 0 4px 12px rgba(234, 88, 12, 0.08);
+    }
+    .vcc-sitetext-wrap label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        color: #334155;
+        background: #e2e8f0;
+        padding: 3px 10px;
+        border-radius: 6px;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+    }
+    .vcc-sitetext-wrap textarea,
+    .vcc-sitetext-wrap input[type="text"] {
+        width: 100%;
+        min-height: 46px !important;
+        height: auto;
+        padding: 10px 12px !important;
+        font-size: 14px !important;
+        line-height: 1.5 !important;
+        color: #0f172a !important;
+        background-color: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        resize: vertical;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .vcc-sitetext-wrap textarea:focus,
+    .vcc-sitetext-wrap input[type="text"]:focus {
+        outline: none !important;
+        border-color: #ea580c !important;
+        box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15) !important;
+    }
+    @@media (max-width: 768px) {
+        .vcc-sitetext-wrap {
+            padding: 12px;
+        }
+    }
+</style>
 
 @code {
     [Parameter] public EventCallback<Dictionary<string, string>> OnSaved { get; set; }
