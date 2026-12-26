@@ -1,6 +1,7 @@
 @page "/admin/costs"
 @layout AdminLayout
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
 @using VCC.Contracts.Catalog
 @using VCC.Web.Services
 @implements IDisposable
@@ -9,74 +10,71 @@
 
 @if (Session.Role == Roles.Admin)
 {
-    <div style="padding:24px">
-        <h1>Nhập giá vốn và chi phí</h1>
+    <h2>Nhập giá vốn và chi phí</h2>
 
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px;">
-            <select @bind="_quarter">
-                @for (var q = 1; q <= 4; q++)
-                {
-                    <option value="@q">Quý @q</option>
-                }
-            </select>
-            <input type="number" @bind="_year" style="width:90px" />
-            <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Tải danh sách</button>
-
-            <label style="display:inline-flex; align-items:center; gap:6px; background:#0f4c81; color:#fff; padding:5px 12px; border-radius:4px; cursor:pointer; font-size:13.5px; font-weight:600;">
-                <span>📄 Nhập từ Word / Excel / PDF</span>
-                <InputFile OnChange="OnFileSelectedAsync" accept=".docx,.xlsx,.pdf" style="display:none" />
-            </label>
-
-            @if (_dirtyIds.Count > 0)
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+        <select @bind="_quarter">
+            @for (var q = 1; q <= 4; q++)
             {
-                <button type="button" @onclick="SaveAllDirtyAsync" disabled="@_isBusy"
-                        style="background:#16a34a; color:#fff; border:none; padding:6px 14px; border-radius:4px; cursor:pointer; font-weight:600;">
-                    💾 Lưu tất cả (@_dirtyIds.Count dòng đã sửa)
-                </button>
+                <option value="@q">Quý @q</option>
             }
+        </select>
+        <input type="number" @bind="_year" style="width:90px" />
+        <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Tải danh sách</button>
 
-            <a href="/admin/revenue">Xem báo cáo</a>
-        </div>
+        <label>
+            Nhập từ file:
+            <InputFile @key="_fileInputKey" OnChange="OnFileSelectedAsync" accept=".xlsx,.docx,.pdf" disabled="@_isBusy" />
+        </label>
 
-        @if (!string.IsNullOrWhiteSpace(_message))
+        @if (_dirtyIds.Count > 0)
         {
-            <p>@_message</p>
+            <button type="button" @onclick="SaveAllDirtyAsync" disabled="@_isBusy"
+                    style="background:#16a34a; color:#fff; border:none; padding:6px 14px; border-radius:4px; cursor:pointer; font-weight:600;">
+                💾 Lưu tất cả (@_dirtyIds.Count dòng đã sửa)
+            </button>
         }
 
-        <table style="width:100%; border-collapse:collapse;">
-            <thead>
-                <tr>
-                    <th style="text-align:left; padding:6px;">Sản phẩm</th>
-                    <th style="text-align:left; padding:6px;">Giá vốn / 1 SP</th>
-                    <th style="text-align:left; padding:6px;">Chi phí quý</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var r in _rows)
-                {
-                    var isDirty = _dirtyIds.Contains(r.ProductId);
-                    <tr @key="r.ProductId" style="@(isDirty ? "background:#fef9c3; color:#111;" : "")">
-                        <td style="padding:6px;">@r.ProductName</td>
-                        <td style="padding:6px;">
-                            <input type="number" min="0" value="@r.UnitCost.ToString(CultureInfo.InvariantCulture)"
-                                   @onchange="e => OnUnitCostChanged(r, e.Value)" />
-                        </td>
-                        <td style="padding:6px;">
-                            <input type="number" min="0" value="@r.Expense[_loaded].ToString(CultureInfo.InvariantCulture)"
-                                   @onchange="e => OnExpenseChanged(r, e.Value)" />
-                        </td>
-                        <td style="padding:6px;">
-                            @if (isDirty)
-                            {
-                                <button type="button" @onclick="() => SaveAsync(r)" disabled="@_isBusy">Lưu</button>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <a href="/admin/reports">Xem báo cáo</a>
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p><strong>@_message</strong></p>
+    }
+
+    <table style="width:100%; border-collapse:collapse;">
+        <thead>
+            <tr>
+                <th style="text-align:left">Sản phẩm</th>
+                <th>Giá vốn / 1 SP</th>
+                <th>Chi phí quý</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in _rows)
+            {
+                var isDirty = _dirtyIds.Contains(r.ProductId);
+                <tr @key="r.ProductId" style="@(isDirty ? "background:#fef9c3; color:#111;" : "")">
+                    <td>@r.ProductName</td>
+                    <td>
+                        <input type="number" min="0" disabled="@_isBusy"
+                               value="@r.UnitCost.ToString("0.##", CultureInfo.InvariantCulture)"
+                               @onchange="e => OnUnitCostChanged(r, e.Value)" />
+                    </td>
+                    <td>
+                        <input type="number" min="0" disabled="@_isBusy"
+                               value="@r.Expense[_loaded].ToString("0.##", CultureInfo.InvariantCulture)"
+                               @onchange="e => OnExpenseChanged(r, e.Value)" />
+                    </td>
+                    <td>
+                        <button type="button" @onclick="() => SaveAsync(r)" disabled="@_isBusy">Lưu</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 }
 
 @code {
@@ -85,16 +83,14 @@
     private int _loaded, _loadedYear;
     private string? _message;
     private bool _isBusy;
+    private Guid _fileInputKey = Guid.NewGuid();
     private List<SalesRow> _rows = new();
     private HashSet<string> _dirtyIds = new();
 
     protected override async Task OnInitializedAsync()
     {
         Session.Changed += Refresh;
-        if (Session.Role == Roles.Admin)
-        {
-            await LoadAsync();
-        }
+        if (Session.Role == Roles.Admin) await LoadAsync();
     }
 
     private async Task LoadAsync()
@@ -128,72 +124,60 @@
     private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
     {
         var file = e.File;
-        if (file == null) return;
-        if (_rows.Count == 0)
-        {
-            await LoadAsync();
-        }
-
         _isBusy = true;
-        _message = $"Đang đọc dữ liệu từ file {file.Name}...";
+        _message = $"Đang đọc dữ liệu từ file '{file.Name}'...";
         StateHasChanged();
+        await Task.Yield();
 
         try
         {
-            await using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-            var parsedItems = await CostFileParser.ParseAsync(stream, file.Name);
-            if (parsedItems.Count == 0)
+            if (_rows.Count == 0) await LoadAsync();
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            await using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024, cts.Token);
+            var items = await CostFileParser.ParseAsync(stream, file.Name, cts.Token);
+            if (items.Count == 0)
             {
-                _message = $"Không tìm thấy dòng giá vốn hợp lệ trong '{file.Name}'. File cần có cột Tên sản phẩm và cột Giá vốn.";
+                _message = $"Không tìm thấy dòng hợp lệ trong '{file.Name}'. Thứ tự cột: Tên sản phẩm, Giá vốn, Chi phí.";
                 return;
             }
 
-            var rowLookup = _rows
-                .GroupBy(r => CostFileParser.NormalizeName(r.ProductName))
-                .ToDictionary(g => g.Key, g => g.ToList());
+            var rows = _rows
+                .Select(r => new { Row = r, Norm = CostFileParser.NormalizeName(r.ProductName) })
+                .Where(x => x.Norm.Length > 0)
+                .ToList();
+            var exact = rows.ToLookup(x => x.Norm, x => x.Row);
+            var matched = new HashSet<string>();
+            var skipped = 0;
 
-            int matched = 0;
-            var skipped = new List<string>();
-
-            foreach (var item in parsedItems)
+            foreach (var item in items)
             {
-                var normKey = CostFileParser.NormalizeName(item.ProductName);
-                if (string.IsNullOrEmpty(normKey)) continue;
+                var key = CostFileParser.NormalizeName(item.ProductName);
+                if (key.Length == 0) continue;
 
-                // Ưu tiên trùng tên chính xác; khớp một phần chỉ nhận khi có đúng 1 sản phẩm
-                if (!rowLookup.TryGetValue(normKey, out var candidates))
+                // Khớp đúng tên trước; khớp gần đúng theo nguyên từ và chỉ khi có đúng 1 kết quả
+                var found = exact[key].ToList();
+                if (found.Count == 0)
                 {
-                    candidates = _rows.Where(r =>
-                    {
-                        var rNorm = CostFileParser.NormalizeName(r.ProductName);
-                        return rNorm.Length > 0 && (rNorm.Contains(normKey) || normKey.Contains(rNorm));
-                    }).ToList();
+                    found = rows
+                        .Where(x => $" {x.Norm} ".Contains($" {key} ") || $" {key} ".Contains($" {x.Norm} "))
+                        .Select(x => x.Row)
+                        .ToList();
                 }
+                if (found.Count != 1) { skipped++; continue; }
 
-                if (candidates.Count != 1)
-                {
-                    skipped.Add(item.ProductName);
-                    continue;
-                }
-
-                var target = candidates[0];
+                var target = found[0];
                 target.UnitCost = item.UnitCost;
-                if (item.Expense > 0)
-                {
-                    target.Expense[_loaded] = item.Expense;
-                }
+                if (item.Expense > 0) target.Expense[_loaded] = item.Expense;
                 _dirtyIds.Add(target.ProductId);
-                matched++;
+                matched.Add(target.ProductId);
             }
 
-            _message = matched > 0
-                ? $"Đọc {parsedItems.Count} dòng từ '{file.Name}', khớp {matched} dòng. Kiểm tra các dòng tô vàng rồi bấm 'Lưu tất cả'."
-                : $"Đọc được {parsedItems.Count} dòng nhưng không khớp sản phẩm nào.";
-
-            if (skipped.Count > 0)
-            {
-                _message += $" Bỏ qua: {string.Join(", ", skipped.Take(10))}" + (skipped.Count > 10 ? "..." : "");
-            }
+            _message = $"Đọc {items.Count} dòng từ '{file.Name}': khớp {matched.Count} sản phẩm, bỏ qua {skipped} dòng không khớp hoặc trùng tên. Kiểm tra dòng tô vàng rồi bấm 'Lưu tất cả'.";
+        }
+        catch (OperationCanceledException)
+        {
+            _message = "Quá thời gian đọc file (15s).";
         }
         catch (Exception ex)
         {
@@ -202,6 +186,7 @@
         finally
         {
             _isBusy = false;
+            _fileInputKey = Guid.NewGuid();
         }
     }
 
@@ -230,30 +215,21 @@
 
     private async Task SaveAllDirtyAsync()
     {
-        if (_dirtyIds.Count == 0) return;
         _isBusy = true;
-        int savedCount = 0;
+        var saved = 0;
         string? lastError = null;
         try
         {
-            var toSave = _rows.Where(r => _dirtyIds.Contains(r.ProductId)).ToList();
-            foreach (var r in toSave)
+            foreach (var r in _rows.Where(r => _dirtyIds.Contains(r.ProductId)).ToList())
             {
                 var result = await Api.SaveCostAsync(
                     new CostRequest(r.ProductId, _loadedYear, _loaded + 1, r.UnitCost, r.Expense[_loaded]));
-                if (result.Ok)
-                {
-                    _dirtyIds.Remove(r.ProductId);
-                    savedCount++;
-                }
-                else
-                {
-                    lastError = result.Error;
-                }
+                if (result.Ok) { _dirtyIds.Remove(r.ProductId); saved++; }
+                else lastError = result.Error;
             }
             _message = lastError == null
-                ? $"Đã lưu thành công {savedCount} sản phẩm!"
-                : $"Đã lưu {savedCount} sản phẩm. Có lỗi: {lastError}";
+                ? $"Đã lưu thành công {saved} sản phẩm!"
+                : $"Đã lưu {saved} sản phẩm. Có lỗi: {lastError}";
         }
         finally
         {
@@ -262,6 +238,5 @@
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
-
     public void Dispose() => Session.Changed -= Refresh;
 }

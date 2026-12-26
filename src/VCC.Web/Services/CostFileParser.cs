@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Wordprocessing;
 using UglyToad.PdfPig;
-using S = DocumentFormat.OpenXml.Spreadsheet;
-using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace VCC.Web.Services;
 
@@ -12,196 +13,208 @@ public static class CostFileParser
 {
     public record ParsedCostItem(string ProductName, decimal UnitCost, decimal Expense);
 
-    public static async Task<List<ParsedCostItem>> ParseAsync(Stream fileStream, string fileName)
+    public static async Task<List<ParsedCostItem>> ParseAsync(Stream fileStream, string fileName, CancellationToken ct = default)
     {
-        using var ms = new MemoryStream();
-        await fileStream.CopyToAsync(ms);
-        ms.Position = 0;
-
+        var mem = new MemoryStream();
+        await fileStream.CopyToAsync(mem, ct);
+        mem.Position = 0;
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
-        return ext switch
+
+        return await Task.Run(() =>
         {
-            ".xlsx" => ParseExcel(ms),
-            ".docx" => ParseWord(ms),
-            ".pdf" => ParsePdf(ms),
-            _ => throw new InvalidOperationException("Chỉ hỗ trợ .docx, .xlsx và .pdf")
-        };
+            using (mem)
+            {
+                return ext switch
+                {
+                    ".xlsx" => ParseExcel(mem, ct),
+                    ".docx" => ParseWord(mem, ct),
+                    ".pdf" => ParsePdf(mem, ct),
+                    _ => throw new InvalidOperationException("Chỉ hỗ trợ file .docx, .xlsx và .pdf")
+                };
+            }
+        }, ct);
     }
 
-    private static List<ParsedCostItem> ParseExcel(Stream stream)
+    private static List<ParsedCostItem> ParseExcel(Stream stream, CancellationToken ct)
     {
         var results = new List<ParsedCostItem>();
         using var doc = SpreadsheetDocument.Open(stream, false);
         var wbPart = doc.WorkbookPart;
         if (wbPart?.Workbook == null) return results;
 
-        var sharedStrings = wbPart.SharedStringTablePart?.SharedStringTable;
-        var sheet = wbPart.Workbook.Descendants<S.Sheet>().FirstOrDefault();
+        var shared = new List<string>();
+        if (wbPart.SharedStringTablePart != null)
+        {
+            using var sst = OpenXmlReader.Create(wbPart.SharedStringTablePart);
+            while (sst.Read())
+            {
+                if (sst.ElementType == typeof(SharedStringItem) && sst.IsStartElement)
+                    shared.Add(((SharedStringItem)sst.LoadCurrentElement()!).InnerText.Trim());
+            }
+        }
+
+        var sheet = wbPart.Workbook.Descendants<Sheet>().FirstOrDefault();
         if (sheet?.Id?.Value == null) return results;
 
-        var wsPart = (WorksheetPart)wbPart.GetPartById(sheet.Id.Value);
-        if (wsPart.Worksheet == null) return results;
-
-        foreach (var row in wsPart.Worksheet.Descendants<S.Row>())
+        using var reader = OpenXmlReader.Create((WorksheetPart)wbPart.GetPartById(sheet.Id.Value));
+        var rowCount = 0;
+        while (reader.Read())
         {
-            var cells = row.Elements<S.Cell>()
-                .Select(c => GetCellText(c, sharedStrings))
+            if (reader.ElementType != typeof(Row) || !reader.IsStartElement) continue;
+            ct.ThrowIfCancellationRequested();
+            if (++rowCount > 3000) break;
+
+            var row = (Row)reader.LoadCurrentElement()!;
+            var cells = row.Elements<Cell>()
+                .Select(c => GetCellText(c, shared))
                 .Where(t => !string.IsNullOrWhiteSpace(t))
                 .ToList();
 
-            if (cells.Count >= 2 && TryExtractRow(cells, out var item))
-                results.Add(item);
+            if (TryExtractRow(cells, out var item)) results.Add(item);
         }
         return results;
     }
 
-    private static string GetCellText(S.Cell cell, S.SharedStringTable? sst)
+    private static string GetCellText(Cell cell, List<string> shared)
     {
-        var val = cell.CellValue?.InnerText ?? cell.InnerText;
-        if (cell.DataType != null && cell.DataType.Value == S.CellValues.SharedString
-            && int.TryParse(val, out var idx) && sst != null)
-        {
-            return sst.ElementAt(idx).InnerText.Trim();
-        }
-        return val.Trim();
+        var val = (cell.CellValue?.InnerText ?? cell.InnerText).Trim();
+        var type = cell.DataType?.Value;
+
+        if (type == CellValues.SharedString)
+            return int.TryParse(val, out var i) && i >= 0 && i < shared.Count ? shared[i] : "";
+
+        // Ô số: làm tròn về đồng để "12.500" (12 phẩy 5) không bị hiểu thành 12500
+        if ((type == null || type == CellValues.Number) &&
+            decimal.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out var n))
+            return Math.Round(n, 0).ToString("0", CultureInfo.InvariantCulture);
+
+        return val;
     }
 
-    private static List<ParsedCostItem> ParseWord(Stream stream)
+    private static List<ParsedCostItem> ParseWord(Stream stream, CancellationToken ct)
     {
         var results = new List<ParsedCostItem>();
         using var doc = WordprocessingDocument.Open(stream, false);
         var body = doc.MainDocumentPart?.Document?.Body;
         if (body == null) return results;
 
-        foreach (var table in body.Elements<W.Table>())
+        foreach (var table in body.Elements<DocumentFormat.OpenXml.Wordprocessing.Table>())
         {
-            foreach (var tr in table.Elements<W.TableRow>())
+            foreach (var tr in table.Elements<TableRow>())
             {
-                var cells = tr.Elements<W.TableCell>()
+                ct.ThrowIfCancellationRequested();
+                var cells = tr.Elements<TableCell>()
                     .Select(tc => tc.InnerText.Trim())
                     .Where(t => !string.IsNullOrWhiteSpace(t))
                     .ToList();
 
-                if (cells.Count >= 2 && TryExtractRow(cells, out var item))
-                    results.Add(item);
+                if (TryExtractRow(cells, out var item)) results.Add(item);
             }
         }
 
         if (results.Count == 0)
         {
-            foreach (var p in body.Elements<W.Paragraph>())
+            foreach (var p in body.Elements<Paragraph>())
             {
-                if (TryExtractFromLine(p.InnerText, out var item))
-                    results.Add(item);
+                ct.ThrowIfCancellationRequested();
+                if (TryExtractFromLine(p.InnerText, out var item)) results.Add(item);
             }
         }
         return results;
     }
 
-    private static List<ParsedCostItem> ParsePdf(Stream stream)
+    private static List<ParsedCostItem> ParsePdf(Stream stream, CancellationToken ct)
     {
         var results = new List<ParsedCostItem>();
         using var pdf = PdfDocument.Open(stream);
 
-        foreach (var page in pdf.GetPages())
+        foreach (var page in pdf.GetPages().Take(30))
         {
-            var lineGroups = page.GetWords()
-                .GroupBy(w => Math.Round(w.BoundingBox.Bottom / 5.0) * 5.0)
+            ct.ThrowIfCancellationRequested();
+            var lines = page.GetWords()
+                .GroupBy(w => Math.Round(w.BoundingBox.Bottom / 5.0))
                 .OrderByDescending(g => g.Key);
 
-            foreach (var group in lineGroups)
+            foreach (var line in lines)
             {
-                var lineText = string.Join(" ", group.OrderBy(w => w.BoundingBox.Left).Select(w => w.Text));
-                if (TryExtractFromLine(lineText, out var item))
-                    results.Add(item);
+                var text = string.Join(" ", line.OrderBy(w => w.BoundingBox.Left).Select(w => w.Text));
+                if (TryExtractFromLine(text, out var item)) results.Add(item);
             }
         }
         return results;
     }
 
+    // Thứ tự cột: [STT] | Tên sản phẩm | Giá vốn | Chi phí
     private static bool TryExtractRow(List<string> cells, out ParsedCostItem item)
     {
         item = default!;
-        string? name = null;
         var nameIndex = -1;
 
         for (var i = 0; i < cells.Count; i++)
         {
             var c = cells[i];
-            if (TryParseMoney(c, out _) || c.Length < 3) continue;
-            if (Regex.IsMatch(c, @"^(stt|sản phẩm|san pham|giá vốn|chi phí|tên)", RegexOptions.IgnoreCase)) continue;
-            if (name == null || c.Length > name.Length)
-            {
-                name = c;
-                nameIndex = i;
-            }
+            if (c.Length < 3 || TryParseMoney(c, out _)) continue;
+            if (Regex.IsMatch(c, @"^(stt|sản phẩm|san pham|giá vốn|chi phí|tên|mã sp)", RegexOptions.IgnoreCase)) continue;
+            if (nameIndex < 0 || c.Length > cells[nameIndex].Length) nameIndex = i;
         }
-        if (name == null) return false;
+        if (nameIndex < 0) return false;
 
-        // Chỉ lấy số đứng SAU tên sản phẩm, để không nhầm cột STT thành giá vốn
+        // Chỉ lấy số nằm SAU tên, tránh nhầm cột STT là giá vốn
         var numbers = new List<decimal>();
         foreach (var c in cells.Skip(nameIndex + 1))
-        {
-            if (TryParseMoney(c, out var num)) numbers.Add(num);
-        }
-        if (numbers.Count == 0) return false;
+            if (TryParseMoney(c, out var n)) numbers.Add(n);
 
-        item = new ParsedCostItem(name, numbers[0], numbers.Count >= 2 ? numbers[1] : 0m);
+        if (numbers.Count == 0) return false;
+        item = new ParsedCostItem(cells[nameIndex], numbers[0], numbers.Count >= 2 ? numbers[1] : 0m);
         return true;
     }
 
     private static bool TryExtractFromLine(string line, out ParsedCostItem item)
     {
         item = default!;
-        if (string.IsNullOrWhiteSpace(line)) return false;
+        line = line.Trim();
+        if (line.Length == 0) return false;
 
-        var parts = Regex.Split(line.Trim(), @"\t|\||;|\s{2,}")
+        var parts = Regex.Split(line, @"\t|\||;|\s{2,}")
             .Select(p => p.Trim())
-            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Where(p => p.Length > 0)
             .ToList();
+        if (parts.Count >= 2 && TryExtractRow(parts, out item)) return true;
 
-        if (parts.Count >= 2 && TryExtractRow(parts, out item))
-            return true;
+        line = Regex.Replace(line, @"^\d{1,4}[.)]?\s+", "");
+        const string money = @"(\d{1,3}(?:[.,]\d{3})+|\d{4,}|0)(?:\s*(?:đ|vnđ|vnd))?";
+        var m = Regex.Match(line, $@"^(.+?)\s+{money}(?:\s+{money})?$", RegexOptions.IgnoreCase);
+        if (!m.Success || m.Groups[1].Value.Trim().Length < 3) return false;
+        if (!TryParseMoney(m.Groups[2].Value, out var cost)) return false;
 
-        var match = Regex.Match(line.Trim(),
-            @"^(.+?)\s+([\d\.,]+)(?:\s*(?:đ|vnđ|vnd))?(?:\s+([\d\.,]+)(?:\s*(?:đ|vnđ|vnd))?)?$",
-            RegexOptions.IgnoreCase);
-        if (!match.Success) return false;
-
-        var name = match.Groups[1].Value.Trim();
-        if (name.Length < 3 || !TryParseMoney(match.Groups[2].Value, out var n1)) return false;
-
-        var n2 = 0m;
-        if (match.Groups[3].Success) TryParseMoney(match.Groups[3].Value, out n2);
-
-        item = new ParsedCostItem(name, n1, n2);
+        var expense = 0m;
+        if (m.Groups[3].Success) TryParseMoney(m.Groups[3].Value, out expense);
+        item = new ParsedCostItem(m.Groups[1].Value.Trim(), cost, expense);
         return true;
     }
 
     private static bool TryParseMoney(string raw, out decimal value)
     {
         value = 0m;
-        var cleaned = Regex.Replace(raw, @"(vnđ|vnd|đ|\s)", "", RegexOptions.IgnoreCase).Trim();
-        if (string.IsNullOrWhiteSpace(cleaned)) return false;
+        var s = Regex.Replace(raw, @"(vnđ|vnd|đ|\s)", "", RegexOptions.IgnoreCase);
+        if (s.Length == 0) return false;
 
-        cleaned = Regex.IsMatch(cleaned, @"^\d{1,3}([.,]\d{3})+$")
-            ? cleaned.Replace(".", "").Replace(",", "")
-            : cleaned.Replace(",", "");
+        s = Regex.IsMatch(s, @"^\d{1,3}([.,]\d{3})+$")
+            ? s.Replace(".", "").Replace(",", "")
+            : s.Replace(",", "");
 
-        return decimal.TryParse(cleaned, NumberStyles.Any, CultureInfo.InvariantCulture, out value) && value >= 0;
+        return decimal.TryParse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
     }
 
     public static string NormalizeName(string input)
     {
         if (string.IsNullOrWhiteSpace(input)) return "";
-        var normalized = input.ToLowerInvariant().Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder();
-        foreach (var ch in normalized)
-        {
+        var formD = input.ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(formD.Length);
+        foreach (var ch in formD)
             if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
                 sb.Append(ch);
-        }
-        var noDiacritics = sb.ToString().Normalize(NormalizationForm.FormC).Replace('đ', 'd');
-        return Regex.Replace(noDiacritics, @"[^a-z0-9]+", " ").Trim();
+        var plain = sb.ToString().Normalize(NormalizationForm.FormC).Replace('đ', 'd');
+        return Regex.Replace(plain, @"[^a-z0-9]+", " ").Trim();
     }
 }
