@@ -401,6 +401,20 @@
 }))
 
 @code {
+
+    private string GetSyncedOrDefaultContent(string currentVal, string slugKey)
+    {
+        if (!string.IsNullOrWhiteSpace(currentVal) && currentVal != "<p></p>" && currentVal != "<p><br></p>")
+            return currentVal;
+
+        return slugKey switch
+        {
+            "infrastructure" or "ha-tang" => "<section class=\"infra-hero\"> <img loading=\"lazy\" decoding=\"async\" src=\"/assets/images/facilities/facility_cold_storage_01.webp\" alt=\"Hạ tầng kho lạnh Vietcold Chain\" /> <div class=\"infra-overlay\"></div> <div class=\"vcc-container infra-hero-content\"><span class=\"vcc-kicker\">@Site.T(Ui.Lang, \"Hạ tầng chuỗi cung ứng lạnh công nghiệp\", \"Industrial cold chain infrastructure\")</span><h1>@Site.Localized(\"infraTitle\", Ui.Lang)</h1><p>@Site.Localized(\"infraDesc\", Ui.Lang)</p></div> </section>",
+            "say-deo" => "<IntroView Slug=\"say-deo\" CmsKey=\"sayDeo\" />",
+            "cap-dong" => "<IntroView Slug=\"cap-dong\" CmsKey=\"capDong\" />",
+            _ => currentVal ?? string.Empty
+        };
+    }
         private List<string> GetSubpageGallery(string slug)
     {
         var list = new List<string>();
