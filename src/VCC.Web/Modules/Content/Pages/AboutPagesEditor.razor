@@ -1,4 +1,4 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @using System.Text.Json.Nodes
 @using Microsoft.AspNetCore.Components.Forms
 
@@ -70,21 +70,130 @@
 
 @code {
 
-    private string GetSyncedValue(string key)
+        private string GetSyncedValue(string key)
     {
         var val = Get(key);
-        if (!string.IsNullOrWhiteSpace(val) && val != "<p></p>" && val != "<p><br></p>")
+
+        // Preserve existing saved content.
+        if (!string.IsNullOrWhiteSpace(val)
+            && val != "<p></p>"
+            && val != "<p><br></p>")
+        {
             return val;
+        }
 
-        var slug = (_page?.Slug ?? string.Empty).Trim('/').ToLowerInvariant();
-        bool isVi = (key ?? string.Empty).EndsWith("HtmlVi", StringComparison.OrdinalIgnoreCase);
+        var slug = (_page?.Slug ?? string.Empty)
+            .Trim('/')
+            .ToLowerInvariant();
 
-        if (slug.EndsWith("about") && isVi) return "<h1>\"Về Vietcold Chain (VCC)\", \"About Vietcold Chain (VCC)\")</h1><p>\"Chế biến nông sản sấy thăng hoa (-40°C) & hạ tầng kho lạnh công nghiệp 15.000m² — cung ứng bán lẻ, sỉ Bulk và gia công OEM/ODM đạt chuẩn xuất khẩu quốc tế.\", \"Deep-vacuum freeze-drying (-40°C) & 15,000m² industrial cold chain — supplying retail, bulk wholesale and export-grade OEM/ODM solutions.\")</p><h2>\"Chế Biến Nông Sản Sấy Thăng Hoa & Tự Chủ Hạ Tầng Chuỗi Lạnh\", \"Freeze-Dried Agricultural Processing & Self-Owned Cold Chain Infrastructure\")</h2><p>\"Vietcold Chain (VCC) ứng dụng công nghệ sấy thăng hoa chân không ở nhiệt độ âm sâu (-40°C) để chế biến các loại nông sản nhiệt đới như sầu riêng Ri6, xoài Cát Chu, thanh long ruột đỏ và chuối Cavendish. Phương pháp sấy thăng hoa giúp bảo tồn nguyên cấu trúc tế bào, hương vị và các hoạt chất sinh học tự nhiên.\", \"Vietcold Chain (VCC) applies deep-vacuum freeze-drying at ultra-low temperatures (-40°C) to tropical produce such as Ri6 durian, Cat Chu mango, red-flesh dragon fruit and Cavendish banana. Freeze-drying preserves the original cell structure, flavor and natural bioactive compounds.\")</p><p>\"Với hệ thống kho lạnh công nghiệp quy mô 15.000m² tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), chúng tôi duy trì quy trình khép kín: tiếp nhận nguyên liệu, sơ chế phòng sạch Class 100.000, cấp đông sâu, sấy thăng hoa chân không và bảo quản lạnh trước khi bốc dỡ lên container xuất khẩu.\", \"With a 15,000m² industrial cold storage system at Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), we run a closed-loop process: raw material intake, Class 100,000 clean-room preparation, deep freezing, vacuum freeze-drying and cold storage before loading into export containers.\")</p><h3>\"Thị Trường & Kênh Phân Phối\", \"Markets & Distribution\")</h3><p>\"Cung cấp sỉ thùng carton (Bulk) và gia công nhãn riêng (OEM/ODM) cho đối tác tại Mỹ, Châu Âu, Nhật Bản, Trung Đông và kênh bán lẻ trong nước.\", \"Supplying bulk cartons and private-label (OEM/ODM) solutions for partners in the US, Europe, Japan, the Middle East and domestic retail.\")</p><h3>\"Tiêu Chuẩn Kiểm Định Quốc Tế\", \"International Quality Standards\")</h3><p>\"Đạt chứng nhận FDA (Mỹ), HACCP Codex, ISO 22000:2018 và HALAL. Mỗi lô hàng đều được kiểm nghiệm độc lập và cấp chứng thư phân tích (COA).\", \"Certified FDA (USA), HACCP Codex, ISO 22000:2018 and HALAL. Every batch is independently tested with a full Certificate of Analysis (COA).\")</p><h3>\"Vị Trí & Kết Nối Cảng Biển\", \"Strategic Port Logistics\")</h3><p>\"Tọa lạc tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), kết nối nhanh tới Cảng Cát Lái và cụm Cảng Hiệp Phước.\", \"Located in Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), with fast access to Cat Lai and Hiep Phuoc ports.\")</p><h2>\"Nông Sản Sấy Thăng Hoa & Cấp Đông Chủ Lực\", \"Flagship Freeze-Dried & IQF Tropical Produce\")</h2><h3>\"Sầu Riêng Ri6 Sấy Thăng Hoa\", \"Freeze-Dried Ri6 Durian\")</h3><p>\"Giữ nguyên cấu trúc múi vàng óng, độ giòn xốp tự nhiên, không chiên dầu, độ ẩm < 4.5%.\", \"Preserves golden segment structure, natural crispness, zero oil frying, moisture < 4.5%.\")</p><h3>\"Xoài Cát Chu Sấy Thăng Hoa\", \"Freeze-Dried Cat Chu Mango\")</h3><p>\"Vị ngọt thanh hòa chua nhẹ đặc trưng, màu vàng tự nhiên, phù hợp ăn liền và ngành bánh kẹo.\", \"Balanced sweet-tart tropical profile, natural color, ideal for snacking and confectionery.\")</p><h3>\"Thanh Long Ruột Đỏ & Chuối Cavendish\", \"Red Dragon Fruit & Cavendish Banana\")</h3><p>\"Bảo toàn sắc tố tự nhiên, kali và dưỡng chất thiết yếu; đóng gói túi lẻ hoặc thùng sỉ.\", \"Retains natural pigments, potassium and nutrients; available in retail pouches or bulk cartons.\")</p><h2>\"Chuỗi Cung Ứng Khép Kín Từ Vùng Nguyên Liệu Đến Tay Khách Hàng\", \"Closed-Loop Supply Chain From Orchard to Buyer\")</h2><p>\"Kiểm soát đồng nhất độ ẩm (< 5.0%) và an toàn vệ sinh thực phẩm cho cả đơn lẻ lẫn đơn hàng xuất khẩu.\", \"Uniform moisture (< 5.0%) and food safety assurance across retail and export shipments.\")</p><h3>\"Tuyển Chọn Nguyên Liệu\", \"Verified Sourcing\")</h3><p>\"Thu mua nông sản đạt độ chín tối ưu tại vùng trồng liên kết, kiểm soát dư lượng và truy xuất nguồn gốc.\", \"Sourcing peak-ripeness fruit from partner farms with residue screening and full batch traceability.\")</p><h3>\"Phòng Sạch Class 100.000\", \"Class 100,000 Clean Room\")</h3><p>\"Sơ chế, tách múi, cắt lát định hình trong môi trường kiểm soát vi sinh nghiêm ngặt theo chuẩn HACCP.\", \"Washing, portioning and slicing inside strict HACCP-compliant clean-room facilities.\")</p><h3>\"Sấy Thăng Hoa -40°C\", \"Deep-Vacuum Freeze Drying\")</h3><p>\"Cấp đông sâu và thăng hoa chân không giúp giữ nguyên hình dạng, hương vị tự nhiên và bảo quản kho lạnh 15.000m².\", \"Deep freezing and vacuum sublimation preserve natural shape and aroma, stored in our 15,000m² cold hub.\")</p><h3>\"Đóng Gói Bán Lẻ, Bulk & OEM\", \"Retail, Bulk & OEM Packing\")</h3><p>\"Đóng gói túi bán lẻ chống ẩm, thùng carton xuất khẩu hoặc nhãn riêng (OEM/ODM) kèm COA đầy đủ.\", \"Moisture-barrier retail pouches, export bulk cartons or custom OEM/ODM labels with complete COA.\")</p><h2>\"Câu Hỏi Thường Gặp\", \"Frequently Asked Questions\")</h2><p>\"Thông tin dành cho khách mua lẻ, đại lý phân phối và đối tác đặt gia công xuất khẩu.\", \"Key details for retail shoppers, distributors and private-label export buyers.\")</p><h2>\"Khảo Sát Thực Tế Nhà Máy & Kho Lạnh 15.000m²\", \"Visit Our Factory & 15,000m² Cold Warehouse\")</h2><p>\"Đội ngũ kỹ thuật và kinh doanh của Vietcold Chain sẵn sàng đón tiếp đối tác tham quan dây chuyền sấy thăng hoa, phòng sạch và nhận mẫu thử trực tiếp.\", \"Our technical and commercial teams welcome partners to inspect the freeze-drying lines, clean rooms and evaluate product samples on-site.\")</p>";
-        if (slug.EndsWith("about") && !isVi) return "<h1>\"Về Vietcold Chain (VCC)\", \"About Vietcold Chain (VCC)\")</h1><p>\"Chế biến nông sản sấy thăng hoa (-40°C) & hạ tầng kho lạnh công nghiệp 15.000m² — cung ứng bán lẻ, sỉ Bulk và gia công OEM/ODM đạt chuẩn xuất khẩu quốc tế.\", \"Deep-vacuum freeze-drying (-40°C) & 15,000m² industrial cold chain — supplying retail, bulk wholesale and export-grade OEM/ODM solutions.\")</p><h2>\"Chế Biến Nông Sản Sấy Thăng Hoa & Tự Chủ Hạ Tầng Chuỗi Lạnh\", \"Freeze-Dried Agricultural Processing & Self-Owned Cold Chain Infrastructure\")</h2><p>\"Vietcold Chain (VCC) ứng dụng công nghệ sấy thăng hoa chân không ở nhiệt độ âm sâu (-40°C) để chế biến các loại nông sản nhiệt đới như sầu riêng Ri6, xoài Cát Chu, thanh long ruột đỏ và chuối Cavendish. Phương pháp sấy thăng hoa giúp bảo tồn nguyên cấu trúc tế bào, hương vị và các hoạt chất sinh học tự nhiên.\", \"Vietcold Chain (VCC) applies deep-vacuum freeze-drying at ultra-low temperatures (-40°C) to tropical produce such as Ri6 durian, Cat Chu mango, red-flesh dragon fruit and Cavendish banana. Freeze-drying preserves the original cell structure, flavor and natural bioactive compounds.\")</p><p>\"Với hệ thống kho lạnh công nghiệp quy mô 15.000m² tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), chúng tôi duy trì quy trình khép kín: tiếp nhận nguyên liệu, sơ chế phòng sạch Class 100.000, cấp đông sâu, sấy thăng hoa chân không và bảo quản lạnh trước khi bốc dỡ lên container xuất khẩu.\", \"With a 15,000m² industrial cold storage system at Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), we run a closed-loop process: raw material intake, Class 100,000 clean-room preparation, deep freezing, vacuum freeze-drying and cold storage before loading into export containers.\")</p><h3>\"Thị Trường & Kênh Phân Phối\", \"Markets & Distribution\")</h3><p>\"Cung cấp sỉ thùng carton (Bulk) và gia công nhãn riêng (OEM/ODM) cho đối tác tại Mỹ, Châu Âu, Nhật Bản, Trung Đông và kênh bán lẻ trong nước.\", \"Supplying bulk cartons and private-label (OEM/ODM) solutions for partners in the US, Europe, Japan, the Middle East and domestic retail.\")</p><h3>\"Tiêu Chuẩn Kiểm Định Quốc Tế\", \"International Quality Standards\")</h3><p>\"Đạt chứng nhận FDA (Mỹ), HACCP Codex, ISO 22000:2018 và HALAL. Mỗi lô hàng đều được kiểm nghiệm độc lập và cấp chứng thư phân tích (COA).\", \"Certified FDA (USA), HACCP Codex, ISO 22000:2018 and HALAL. Every batch is independently tested with a full Certificate of Analysis (COA).\")</p><h3>\"Vị Trí & Kết Nối Cảng Biển\", \"Strategic Port Logistics\")</h3><p>\"Tọa lạc tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), kết nối nhanh tới Cảng Cát Lái và cụm Cảng Hiệp Phước.\", \"Located in Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), with fast access to Cat Lai and Hiep Phuoc ports.\")</p><h2>\"Nông Sản Sấy Thăng Hoa & Cấp Đông Chủ Lực\", \"Flagship Freeze-Dried & IQF Tropical Produce\")</h2><h3>\"Sầu Riêng Ri6 Sấy Thăng Hoa\", \"Freeze-Dried Ri6 Durian\")</h3><p>\"Giữ nguyên cấu trúc múi vàng óng, độ giòn xốp tự nhiên, không chiên dầu, độ ẩm < 4.5%.\", \"Preserves golden segment structure, natural crispness, zero oil frying, moisture < 4.5%.\")</p><h3>\"Xoài Cát Chu Sấy Thăng Hoa\", \"Freeze-Dried Cat Chu Mango\")</h3><p>\"Vị ngọt thanh hòa chua nhẹ đặc trưng, màu vàng tự nhiên, phù hợp ăn liền và ngành bánh kẹo.\", \"Balanced sweet-tart tropical profile, natural color, ideal for snacking and confectionery.\")</p><h3>\"Thanh Long Ruột Đỏ & Chuối Cavendish\", \"Red Dragon Fruit & Cavendish Banana\")</h3><p>\"Bảo toàn sắc tố tự nhiên, kali và dưỡng chất thiết yếu; đóng gói túi lẻ hoặc thùng sỉ.\", \"Retains natural pigments, potassium and nutrients; available in retail pouches or bulk cartons.\")</p><h2>\"Chuỗi Cung Ứng Khép Kín Từ Vùng Nguyên Liệu Đến Tay Khách Hàng\", \"Closed-Loop Supply Chain From Orchard to Buyer\")</h2><p>\"Kiểm soát đồng nhất độ ẩm (< 5.0%) và an toàn vệ sinh thực phẩm cho cả đơn lẻ lẫn đơn hàng xuất khẩu.\", \"Uniform moisture (< 5.0%) and food safety assurance across retail and export shipments.\")</p><h3>\"Tuyển Chọn Nguyên Liệu\", \"Verified Sourcing\")</h3><p>\"Thu mua nông sản đạt độ chín tối ưu tại vùng trồng liên kết, kiểm soát dư lượng và truy xuất nguồn gốc.\", \"Sourcing peak-ripeness fruit from partner farms with residue screening and full batch traceability.\")</p><h3>\"Phòng Sạch Class 100.000\", \"Class 100,000 Clean Room\")</h3><p>\"Sơ chế, tách múi, cắt lát định hình trong môi trường kiểm soát vi sinh nghiêm ngặt theo chuẩn HACCP.\", \"Washing, portioning and slicing inside strict HACCP-compliant clean-room facilities.\")</p><h3>\"Sấy Thăng Hoa -40°C\", \"Deep-Vacuum Freeze Drying\")</h3><p>\"Cấp đông sâu và thăng hoa chân không giúp giữ nguyên hình dạng, hương vị tự nhiên và bảo quản kho lạnh 15.000m².\", \"Deep freezing and vacuum sublimation preserve natural shape and aroma, stored in our 15,000m² cold hub.\")</p><h3>\"Đóng Gói Bán Lẻ, Bulk & OEM\", \"Retail, Bulk & OEM Packing\")</h3><p>\"Đóng gói túi bán lẻ chống ẩm, thùng carton xuất khẩu hoặc nhãn riêng (OEM/ODM) kèm COA đầy đủ.\", \"Moisture-barrier retail pouches, export bulk cartons or custom OEM/ODM labels with complete COA.\")</p><h2>\"Câu Hỏi Thường Gặp\", \"Frequently Asked Questions\")</h2><p>\"Thông tin dành cho khách mua lẻ, đại lý phân phối và đối tác đặt gia công xuất khẩu.\", \"Key details for retail shoppers, distributors and private-label export buyers.\")</p><h2>\"Khảo Sát Thực Tế Nhà Máy & Kho Lạnh 15.000m²\", \"Visit Our Factory & 15,000m² Cold Warehouse\")</h2><p>\"Đội ngũ kỹ thuật và kinh doanh của Vietcold Chain sẵn sàng đón tiếp đối tác tham quan dây chuyền sấy thăng hoa, phòng sạch và nhận mẫu thử trực tiếp.\", \"Our technical and commercial teams welcome partners to inspect the freeze-drying lines, clean rooms and evaluate product samples on-site.\")</p>";
-        if (slug.EndsWith("infrastructure") && isVi) return "<h1>Ui.Lang)</h1><p>Ui.Lang)</p><h2>\"Kho lạnh đa tầng nhiệt độ\", \"Multi-zone cold storage\")</h2><p>\"Hệ thống kệ Drive-in và Selective, chiều cao 12m, vận hành xe nâng điện. Phòng đông sâu bảo quản nông thủy sản và phòng mát lưu trữ nguyên liệu trái cây.\", \"Drive-in and selective racking systems, 12m clear height and electric reach trucks. Deep-freeze rooms and chilled rooms support complete cold-chain operations.\")</p><li>✓ \"Giám sát nhiệt ẩm IoT theo thời gian thực\", \"Real-time IoT temperature and humidity monitoring\")</li><li>✓ \"Máy phát điện dự phòng công suất 100%\", \"100% backup power capacity\")</li><h2>\"Phòng sạch sơ chế HACCP\", \"HACCP prep cleanrooms\")</h2><p>\"Nông sản được sơ chế trong phòng sạch Class 100.000 với áp suất dương, lọc HEPA và UV khử khuẩn. Quy trình cắt lát kiểm soát độ dày đồng nhất.\", \"Produce is prepared inside positive-pressure Class 100,000 cleanrooms with HEPA filtration and UV disinfection. Automated slicing maintains consistent thickness.\")</p><li>✓ HEPA + UV</li><li>✓ \"Cắt lát đồng nhất 6–8mm\", \"Consistent 6–8mm slices\")</li><h2>\"Cửa xuất container kín khí\", \"Airtight reefer loading docks\")</h2><p>\"12 cửa dock trang bị bạt bơm hơi tự động, giúp container bám kín nhà kho và ngăn sốc nhiệt trong khi bốc dỡ hàng xuất khẩu.\", \"12 loading bays with inflatable dock shelters seal the container to the warehouse and prevent thermal shock during export loading.\")</p>";
-        if (slug.EndsWith("infrastructure") && !isVi) return "<h1>Ui.Lang)</h1><p>Ui.Lang)</p><h2>\"Kho lạnh đa tầng nhiệt độ\", \"Multi-zone cold storage\")</h2><p>\"Hệ thống kệ Drive-in và Selective, chiều cao 12m, vận hành xe nâng điện. Phòng đông sâu bảo quản nông thủy sản và phòng mát lưu trữ nguyên liệu trái cây.\", \"Drive-in and selective racking systems, 12m clear height and electric reach trucks. Deep-freeze rooms and chilled rooms support complete cold-chain operations.\")</p><li>✓ \"Giám sát nhiệt ẩm IoT theo thời gian thực\", \"Real-time IoT temperature and humidity monitoring\")</li><li>✓ \"Máy phát điện dự phòng công suất 100%\", \"100% backup power capacity\")</li><h2>\"Phòng sạch sơ chế HACCP\", \"HACCP prep cleanrooms\")</h2><p>\"Nông sản được sơ chế trong phòng sạch Class 100.000 với áp suất dương, lọc HEPA và UV khử khuẩn. Quy trình cắt lát kiểm soát độ dày đồng nhất.\", \"Produce is prepared inside positive-pressure Class 100,000 cleanrooms with HEPA filtration and UV disinfection. Automated slicing maintains consistent thickness.\")</p><li>✓ HEPA + UV</li><li>✓ \"Cắt lát đồng nhất 6–8mm\", \"Consistent 6–8mm slices\")</li><h2>\"Cửa xuất container kín khí\", \"Airtight reefer loading docks\")</h2><p>\"12 cửa dock trang bị bạt bơm hơi tự động, giúp container bám kín nhà kho và ngăn sốc nhiệt trong khi bốc dỡ hàng xuất khẩu.\", \"12 loading bays with inflatable dock shelters seal the container to the warehouse and prevent thermal shock during export loading.\")</p>";
+        bool isVi = (key ?? string.Empty)
+            .EndsWith("HtmlVi", StringComparison.OrdinalIgnoreCase);
 
-        return val;
+        bool isCapDong =
+            slug.EndsWith("cap-dong")
+            || slug.EndsWith("capdong");
+
+        bool isAbout =
+            slug == "about"
+            || slug.EndsWith("/about");
+
+        if (isCapDong)
+        {
+            return isVi
+                ? @"<h2>Công Nghệ Cấp Đông Nhanh IQF</h2>
+<p>Cấp đông nhanh rời từng phần (IQF) hạ nhiệt độ sản phẩm xuống mức âm sâu trong thời gian ngắn, hạn chế hình thành tinh thể đá lớn và hỗ trợ bảo toàn cấu trúc nguyên liệu.</p>
+
+<h3>Quy trình</h3>
+<ul>
+<li>Thu mua nguyên liệu và kiểm tra chất lượng.</li>
+<li>Rửa sạch, gọt vỏ, cắt hạt lựu hoặc tách múi.</li>
+<li>Đưa sản phẩm qua băng chuyền cấp đông IQF.</li>
+<li>Dò kim loại và đóng gói PE hoặc carton.</li>
+<li>Lưu trữ trong kho lạnh âm sâu.</li>
+</ul>
+
+<h3>Ưu điểm nổi bật</h3>
+<ul>
+<li>Các miếng sản phẩm rời nhau, hạn chế kết dính.</li>
+<li>Thuận tiện định lượng khi chế biến.</li>
+<li>Hạn chế thất thoát dịch khi rã đông.</li>
+<li>Phù hợp chế biến công nghiệp và xuất khẩu.</li>
+</ul>
+
+<h3>Danh mục sản phẩm</h3>
+<ul>
+<li>Sầu riêng Ri6 và Monthong cấp đông IQF.</li>
+<li>Xoài cắt hạt lựu IQF.</li>
+<li>Thanh long đỏ và trắng cấp đông IQF.</li>
+<li>Chanh dây, khoai lang và rau củ quả IQF.</li>
+</ul>"
+                : @"<h2>Individual Quick Freezing Technology</h2>
+<p>Individual Quick Freezing (IQF) rapidly lowers product temperature to deep-freezing levels, minimizing large ice crystal formation and helping preserve raw material structure.</p>
+
+<h3>Process</h3>
+<ul>
+<li>Raw material sourcing and quality inspection.</li>
+<li>Washing, peeling, dicing or segmenting.</li>
+<li>Processing through a high-speed IQF freezing tunnel.</li>
+<li>Metal detection and PE or carton packaging.</li>
+<li>Storage in a deep-freeze cold warehouse.</li>
+</ul>
+
+<h3>Key Advantages</h3>
+<ul>
+<li>Individual pieces remain separate with less clumping.</li>
+<li>Convenient portioning during processing.</li>
+<li>Helps minimize drip loss upon thawing.</li>
+<li>Suitable for industrial processing and export.</li>
+</ul>
+
+<h3>Product Portfolio</h3>
+<ul>
+<li>IQF Ri6 and Monthong durian.</li>
+<li>IQF diced mango.</li>
+<li>IQF red and white dragon fruit.</li>
+<li>IQF passion fruit, sweet potato and vegetables.</li>
+</ul>";
+        }
+
+        if (isAbout)
+        {
+            return isVi
+                ? @"<h2>Về Vietcold Chain (VCC)</h2>
+<p>Vietcold Chain (VCC) ứng dụng công nghệ sấy thăng hoa chân không ở nhiệt độ âm sâu (-40°C) để chế biến các loại nông sản nhiệt đới như sầu riêng Ri6, xoài Cát Chu, thanh long ruột đỏ và chuối Cavendish.</p>
+
+<p>Phương pháp sấy thăng hoa hỗ trợ bảo tồn cấu trúc, hương vị và các đặc tính tự nhiên của nguyên liệu.</p>
+
+<h3>Hạ tầng chuỗi lạnh</h3>
+<p>Với hệ thống kho lạnh công nghiệp quy mô 15.000m² tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), chúng tôi hướng đến quy trình khép kín từ tiếp nhận nguyên liệu, sơ chế, cấp đông, sấy thăng hoa đến bảo quản lạnh.</p>
+
+<h3>Thị trường và kênh phân phối</h3>
+<p>Cung cấp sản phẩm bán lẻ, sỉ thùng carton (Bulk) và gia công nhãn riêng (OEM/ODM) cho đối tác trong nước và quốc tế.</p>
+
+<h3>Tiêu chuẩn kiểm định</h3>
+<p>Chúng tôi định hướng kiểm soát chất lượng theo yêu cầu của từng thị trường và khách hàng. Hồ sơ chứng nhận, kiểm nghiệm và COA được cung cấp theo từng sản phẩm và lô hàng thực tế.</p>
+
+<h3>Vị trí và kết nối cảng biển</h3>
+<p>Tọa lạc tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông, kết nối với các tuyến vận chuyển hàng hóa và hệ thống cảng biển phục vụ hoạt động xuất khẩu.</p>"
+                : @"<h2>About Vietcold Chain (VCC)</h2>
+<p>Vietcold Chain (VCC) applies deep-vacuum freeze-drying technology at ultra-low temperatures (-40°C) to process tropical agricultural products such as Ri6 durian, Cat Chu mango, red dragon fruit and Cavendish banana.</p>
+
+<p>Freeze-drying helps preserve the structure, flavor and natural characteristics of raw materials.</p>
+
+<h3>Cold Chain Infrastructure</h3>
+<p>With an industrial cold-storage facility of approximately 15,000m² at Hai Son Duc Hoa Dong Industrial Cluster in My Hanh, Tay Ninh, we aim to provide an integrated process covering raw material intake, preparation, freezing, freeze-drying and cold storage.</p>
+
+<h3>Markets and Distribution</h3>
+<p>We provide retail products, bulk cartons and private-label OEM/ODM manufacturing solutions for domestic and international partners.</p>
+
+<h3>Quality and Testing</h3>
+<p>We aim to maintain quality controls according to market and customer requirements. Certification documents, testing records and COA can be provided according to the actual product and batch.</p>
+
+<h3>Location and Port Connectivity</h3>
+<p>Located at Hai Son Duc Hoa Dong Industrial Cluster, our facility is connected to freight transportation routes and seaport infrastructure supporting export activities.</p>";
+        }
+
+        return val ?? string.Empty;
     }
     private sealed record PageInfo(string Slug, string Key, string Name, string Url);
 
