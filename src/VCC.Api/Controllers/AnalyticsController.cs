@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -198,7 +198,22 @@ public class AnalyticsController(
     private bool IsStaff() =>
         User.IsInRole("ADMIN") || User.IsInRole("MANAGER") || User.IsInRole("SALE");
 
-    private static string GetFastLocalFallback(string? q)
+    private static string RemoveDiacritics(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var norm = text.ToLowerInvariant().Trim().Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(norm.Length);
+        foreach (var c in norm)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                sb.Append(c);
+        }
+        return System.Text.RegularExpressions.Regex.Replace(
+            sb.ToString().Normalize(System.Text.NormalizationForm.FormC).Replace('đ', 'd'),
+            @"[^a-z0-9\s]", " ").Trim();
+    }
+
+    private async Task<string> GetFastLocalFallbackAsync(string? q, CancellationToken ct = default)
     {
         var lower = (q ?? "").ToLowerInvariant();
         if (lower.Contains("cấp đông") || lower.Contains("cap dong") || lower.Contains("iqf") || lower.Contains("đông lạnh"))
@@ -207,12 +222,64 @@ public class AnalyticsController(
             return "Dạ công nghệ Sấy Thăng Hoa (Freeze Drying) của VCC giúp nông sản giòn xốp, giữ nguyên hình dáng và bảo toàn tới 97% dưỡng chất. Anh/chị đang quan tâm dòng trái cây hay sữa chua sấy thăng hoa ạ?";
         if (lower.Contains("sấy giòn") || lower.Contains("sấy dẻo"))
             return "Dạ VCC cung cấp đầy đủ nông sản Sấy Giòn chân không và Sấy Dẻo tự nhiên đạt chuẩn xuất khẩu FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo để nhận bảng giá chi tiết nhé!";
+
+        var stopWords = new HashSet<string> { "toi", "muon", "mua", "hoi", "gia", "tu", "van", "san", "pham", "co", "khong", "ban", "bao", "nhieu", "cho", "xin", "loai", "hang", "em", "anh", "chi", "shop", "ad", "oi", "nha", "nhe" };
+        var keywords = RemoveDiacritics(q)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => !stopWords.Contains(w) && w.Length >= 2)
+            .Distinct()
+            .ToList();
+
+        if (keywords.Any())
+        {
+            try
+            {
+                var allProducts = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                    Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(db.Products), ct);
+
+                var matched = allProducts
+                    .Where(p => {
+                        var activeProp = p.GetType().GetProperty("IsActive") ?? p.GetType().GetProperty("IsPublished");
+                        return activeProp == null || activeProp.GetValue(p) is not bool b || b;
+                    })
+                    .Select(p => {
+                        var name = p.GetType().GetProperty("Name")?.GetValue(p)?.ToString() ?? "";
+                        var desc = (p.GetType().GetProperty("ShortDescription") ?? p.GetType().GetProperty("Description"))?.GetValue(p)?.ToString() ?? "";
+                        var priceObj = p.GetType().GetProperty("Price")?.GetValue(p);
+                        decimal price = priceObj != null ? Convert.ToDecimal(priceObj) : 0;
+
+                        var normName = RemoveDiacritics(name);
+                        var normDesc = RemoveDiacritics(desc);
+
+                        int score = keywords.Count(kw => normName.Contains(kw)) * 5 +
+                                    keywords.Count(kw => normDesc.Contains(kw)) * 1;
+                        return new { Name = name, Price = price, Score = score };
+                    })
+                    .Where(x => x.Score > 0)
+                    .OrderByDescending(x => x.Score)
+                    .Take(3)
+                    .ToList();
+
+                if (matched.Any())
+                {
+                    var lines = matched.Select(m => m.Price > 0
+                        ? $"• {m.Name} – Giá: {m.Price:N0}đ"
+                        : $"• {m.Name} (Liên hệ báo giá sỉ/lẻ)");
+                    return $"Dạ bên em đang kinh doanh các sản phẩm phù hợp với \"{q?.Trim()}\" gồm:\n{string.Join("\n", lines)}\nAnh/chị quan tâm dòng nào hoặc cần lấy số lượng sỉ/OEM, để lại SĐT/Zalo phía trên để em gửi bảng giá chi tiết nhé!";
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[BOT PRODUCT SEARCH ERROR] {ex.Message}");
+            }
+        }
+
         return "Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.";
     }
 
     private async Task<string> GenerateGeminiReplyAsync(string sessionId, string userMessage, CancellationToken ct)
     {
-        var fallbackMsg = GetFastLocalFallback(userMessage);
+        var fallbackMsg = (await GetFastLocalFallbackAsync(userMessage));
         var apiKey = config["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
             return fallbackMsg;
@@ -338,3 +405,4 @@ public class ChatSendRes { public bool Ok { get; set; } public string? BotReply 
 public class DailyStatDto { public DateTime Date { get; set; } public int TotalViews { get; set; } public int UniqueVisitors { get; set; } }
 public class ChatSessionDto { public string SessionId { get; set; } = ""; public string CustomerName { get; set; } = ""; public string CustomerPhone { get; set; } = ""; public string LastMessage { get; set; } = ""; public DateTime LastTime { get; set; } public int UnreadCount { get; set; } }
 public class ChatMsgDto { public string Sender { get; set; } = ""; public string Message { get; set; } = ""; public DateTime CreatedAt { get; set; } }
+
