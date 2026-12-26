@@ -1,4 +1,4 @@
-﻿@page "/admin/settings"
+@page "/admin/settings"
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
 @rendermode InteractiveServer
 @inject NavigationManager Nav
@@ -533,6 +533,9 @@
 
     private static readonly string[] ContactKeys = { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" };
     private static readonly Dictionary<string, string> Labels = new() {
+        ["CapDong_DanhMuc"] = "Sầu riêng Ri6 và Monthong cấp đông IQF (múi, cơm, xay nhuyễn).\nXoài cắt hạt lựu IQF.\nThanh long đỏ và trắng cấp đông IQF.\nChanh dây, khoai lang và rau củ quả IQF.",
+        ["CapDong_UuDiem"] = "Các miếng sản phẩm rời nhau, không dính cục.\nThuận tiện định lượng khi chế biến.\nHạn chế thất thoát dịch khi rã đông.\nPhù hợp chế biến công nghiệp và xuất khẩu.",
+        ["CapDong_QuyTrinh"] = "Thu mua nguyên liệu và kiểm tra chất lượng\nRửa sạch, gọt vỏ, cắt hạt lựu hoặc nguyên múi\nChạy băng chuyền cấp đông siêu tốc IQF\nDò kim loại và đóng gói PE hoặc Carton\nLưu trữ trong kho lạnh âm sâu",
         ["hotline"] = "Hotline (hiển thị)", ["hotlineCall"] = "Hotline (số gọi)", ["emailContact"] = "Email liên hệ",
         ["emailExport"] = "Email xuất khẩu", ["zaloPhone"] = "Số Zalo", ["facebookUrl"] = "Link Facebook",
         ["messengerUrl"] = "Link Messenger", ["tiktokUrl"] = "Link TikTok", ["shippingFee"] = "Phí vận chuyển",
