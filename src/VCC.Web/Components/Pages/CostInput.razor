@@ -129,13 +129,29 @@
         StateHasChanged();
         await Task.Yield();
 
+        var stage = "chuẩn bị";
         try
         {
             if (_rows.Count == 0) await LoadAsync();
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            await using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024, cts.Token);
-            var items = await CostFileParser.ParseAsync(stream, file.Name, cts.Token);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            stage = "tải file lên server";
+            using var data = new MemoryStream();
+            using (var upload = new CancellationTokenSource(TimeSpan.FromSeconds(90)))
+            {
+                await using var stream = file.OpenReadStream(10 * 1024 * 1024, upload.Token);
+                await stream.CopyToAsync(data, upload.Token);
+            }
+            var uploadSeconds = timer.Elapsed.TotalSeconds;
+
+            data.Position = 0;
+            stage = "phân tích file";
+            _message = $"Đã tải lên sau {uploadSeconds:0.0}s, đang phân tích...";
+            StateHasChanged();
+            timer.Restart();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var items = await CostFileParser.ParseAsync(data, file.Name, cts.Token);
+            var info = $"{file.Size / 1024} KB, tải {uploadSeconds:0.0}s, phân tích {timer.Elapsed.TotalSeconds:0.0}s";
             if (items.Count == 0)
             {
                 _message = $"Không tìm thấy dòng hợp lệ trong '{file.Name}'. Thứ tự cột: Tên sản phẩm, Giá vốn, Chi phí.";
@@ -173,11 +189,11 @@
                 matched.Add(target.ProductId);
             }
 
-            _message = $"Đọc {items.Count} dòng từ '{file.Name}': khớp {matched.Count} sản phẩm, bỏ qua {skipped} dòng không khớp hoặc trùng tên. Kiểm tra dòng tô vàng rồi bấm 'Lưu tất cả'.";
+            _message = $"[{info}] Đọc {items.Count} dòng từ '{file.Name}': khớp {matched.Count} sản phẩm, bỏ qua {skipped} dòng không khớp hoặc trùng tên. Kiểm tra dòng tô vàng rồi bấm 'Lưu tất cả'.";
         }
         catch (OperationCanceledException)
         {
-            _message = "Quá thời gian đọc file (15s).";
+            _message = $"Quá thời gian ở bước {stage} ({file.Size / 1024} KB).";
         }
         catch (Exception ex)
         {
