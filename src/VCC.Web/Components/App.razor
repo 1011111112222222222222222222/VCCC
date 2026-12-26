@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
 <script id="vcc-single-track-guard">
@@ -843,71 +843,124 @@
     async function saveParsedWordRows() {
         var btn = document.getElementById('vcc-word-js-save');
         if (!parsedWordRows.length) return;
-        if (!window.confirm('Thêm sản phẩm mới và bổ sung giá cho sản phẩm chưa có giá?')) return;
+        if (!window.confirm('Thêm sản phẩm mới và bổ sung giá cho sản phẩm chưa có giá (' + parsedWordRows.length + ' dòng)?')) return;
         if (btn) btn.disabled = true;
+
         var added = 0, updated = 0, dup = 0, failed = 0, firstError = '';
+        var total = parsedWordRows.length;
 
         try {
-            var listRes = await apiCall('GET', 'api/catalog/products');
+            say('Đang tải danh sách sản phẩm hiện có để đối chiếu siêu tốc...');
+            var listRes = await apiCall('GET', 'api/catalog/products?pageSize=1000000');
             if (!listRes.ok) throw new Error('Không tải được danh sách sản phẩm (HTTP ' + listRes.status + ')');
             var data = await listRes.json();
-            var list = Array.isArray(data) ? data : (data.items || data.Items || data.data);
-            if (!Array.isArray(list)) throw new Error('Danh sách sản phẩm trả về sai định dạng');
+            var list = Array.isArray(data) ? data : (data.items || data.Items || data.data || []);
 
+            // Đưa vào Map để tra cứu O(1) trên RAM
             var known = new Map();
-            list.forEach(function (p) {
+            for (var k = 0; k < list.length; k++) {
+                var p = list[k];
                 if (p.slug) known.set(p.slug.toLowerCase(), p);
                 var title = p.titleVi || p.name || p.title;
                 if (title) known.set(toSlug(clean(title)), p);
-            });
+            }
 
-            for (var i = 0; i < parsedWordRows.length; i++) {
+            // Lọc trước trên RAM: tách riêng danh sách cần thêm mới / cập nhật và đánh dấu trùng ngay lập tức
+            var tasks = [];
+            for (var i = 0; i < total; i++) {
                 var r = parsedWordRows[i];
-                say('Đang xử lý ' + (i + 1) + '/' + parsedWordRows.length + '...');
                 var price = parseFloat(String(r.price).split('/')[0].replace(/[^\d]/g, '')) || 0;
                 var slug = r.file ? r.file.replace(/\.[^.]+$/, '') : toSlug(r.name);
-                var old = known.get(toSlug(r.name)) || known.get(slug.toLowerCase());
-                try {
-                    var res;
-                    if (old) {
-                        if (old.isNew) { dup++; r.status = 'Trùng tên trong file'; continue; }
-                        if (Number(old.retailPrice || old.price || 0) > 0) { dup++; r.status = 'Trùng tên, đã có giá ' + money(old.retailPrice || old.price); continue; }
-                        if (!price) { dup++; r.status = 'Trùng tên, chưa có giá (file cũng không có)'; continue; }
-                        var detail = await apiCall('GET', 'api/catalog/products/' + old.id);
-                        if (!detail.ok) throw new Error('Không đọc được sản phẩm cũ, HTTP ' + detail.status);
-                        var full = await detail.json();
-                        if (Number(full.retailPrice || 0) > 0) { dup++; r.status = 'Trùng tên, đã có giá ' + money(full.retailPrice); continue; }
-                        full.retailPrice = price;
-                        if (clean(r.spec.split('/')[0])) full.retailWeight = clean(r.spec.split('/')[0]);
-                        if (r.file && !(full.images && full.images.length)) full.images = new Array('/assets/images/products/' + r.file);
-                        res = await apiCall('PUT', 'api/catalog/products/' + old.id, full);
-                    } else {
-                        var lower = r.name.toLowerCase();
-                        res = await apiCall('POST', 'api/catalog/products', {
-                            titleVi: r.name, titleEn: r.name, slug: slug,
-                            category: lower.includes('thăng hoa') ? 'freeze_dried' : (lower.includes('giòn') ? 'crispy_dried' : 'soft_dried'),
-                            images: r.file ? new Array('/assets/images/products/' + r.file) : new Array(),
-                            isActive: true, isRetail: true, retailStock: 100, retailPrice: price,
-                            retailWeight: clean(r.spec.split('/')[0])
-                        });
-                    }
-                    if (res.ok) {
-                        if (old) { updated++; r.status = '✓ Trùng tên, chưa có giá: đã ghi đè'; old.retailPrice = price; }
-                        else {
-                            added++; r.status = '✓ Đã thêm mới';
-                            known.set(toSlug(r.name), { isNew: true });
-                            known.set(slug.toLowerCase(), { isNew: true });
-                        }
-                    } else {
-                        var msg = (await res.text()).slice(0, 200);
-                        if (res.status === 409) { dup++; r.status = 'Trùng'; }
-                        else { throw new Error('HTTP ' + res.status + ' ' + msg); }
-                    }
-                } catch (e) {
-                    failed++; r.status = 'Lỗi: ' + e.message;
-                    firstError = firstError || e.message;
+                var nameSlug = toSlug(r.name);
+                var old = known.get(nameSlug) || known.get(slug.toLowerCase());
+
+                if (old) {
+                    if (old.isNew) { dup++; r.status = 'Trùng tên trong file'; continue; }
+                    if (Number(old.retailPrice || old.price || 0) > 0) { dup++; r.status = 'Trùng tên, đã có giá ' + money(old.retailPrice || old.price); continue; }
+                    if (!price) { dup++; r.status = 'Trùng tên, chưa có giá'; continue; }
+                    old.retailPrice = price; // Khóa trùng lặp tiếp theo trong file
+                    tasks.push({ type: 'UPDATE', row: r, old: old, price: price, slug: slug });
+                } else {
+                    var marker = { isNew: true };
+                    known.set(nameSlug, marker);
+                    known.set(slug.toLowerCase(), marker);
+                    tasks.push({ type: 'CREATE', row: r, price: price, slug: slug });
                 }
             }
+
+            // Nếu 100% trùng lặp -> Kết thúc ngay trong 0.1 giây, không tốn 1 request ghi DB nào
+            if (tasks.length === 0) {
+                renderWordPreview();
+                say('Xong: thêm mới 0, cập nhật giá 0, trùng ' + dup + ', lỗi 0 (Không cần ghi thêm vào hệ thống).', '#047857', '#ecfdf5');
+                if (btn) btn.disabled = false;
+                return;
+            }
+
+            // Chạy song song theo nhóm 8 luồng (Concurrency = 8) để không làm sập server Render/DB
+            var CONCURRENCY = 8;
+            var cursor = 0;
+            var processed = 0;
+
+            async function worker() {
+                while (cursor < tasks.length) {
+                    var idx = cursor++;
+                    var t = tasks[idx];
+                    var r = t.row;
+                    try {
+                        var res;
+                        if (t.type === 'UPDATE') {
+                            var detail = await apiCall('GET', 'api/catalog/products/' + t.old.id);
+                            if (!detail.ok) throw new Error('HTTP ' + detail.status);
+                            var full = await detail.json();
+                            if (Number(full.retailPrice || 0) > 0) {
+                                dup++; r.status = 'Trùng tên, đã có giá ' + money(full.retailPrice);
+                                continue;
+                            }
+                            full.retailPrice = t.price;
+                            var specClean = clean(r.spec.split('/')[0]);
+                            if (specClean) full.retailWeight = specClean;
+                            if (r.file && !(full.images && full.images.length)) full.images = ['/assets/images/products/' + r.file];
+                            res = await apiCall('PUT', 'api/catalog/products/' + t.old.id, full);
+                        } else {
+                            var lower = r.name.toLowerCase();
+                            res = await apiCall('POST', 'api/catalog/products', {
+                                titleVi: r.name, titleEn: r.name, slug: t.slug,
+                                category: lower.includes('thăng hoa') ? 'freeze_dried' : (lower.includes('giòn') ? 'crispy_dried' : 'soft_dried'),
+                                images: r.file ? ['/assets/images/products/' + r.file] : [],
+                                isActive: true, isRetail: true, retailStock: 100, retailPrice: t.price,
+                                retailWeight: clean(r.spec.split('/')[0])
+                            });
+                        }
+
+                        if (res.ok) {
+                            if (t.type === 'UPDATE') { updated++; r.status = '✓ Đã cập nhật giá'; }
+                            else { added++; r.status = '✓ Đã thêm mới'; }
+                        } else if (res.status === 409) {
+                            dup++; r.status = 'Trùng';
+                        } else {
+                            var msg = (await res.text()).slice(0, 150);
+                            throw new Error('HTTP ' + res.status + ' ' + msg);
+                        }
+                    } catch (e) {
+                        failed++;
+                        r.status = 'Lỗi: ' + e.message;
+                        if (!firstError) firstError = e.message;
+                    } finally {
+                        processed++;
+                        // Chỉ cập nhật UI mỗi 50 bản ghi để tránh nghẽn DOM
+                        if (processed % 50 === 0 || processed === tasks.length) {
+                            say('Đang đồng bộ: ' + processed + '/' + tasks.length + ' bản ghi cần lưu (Bỏ qua ' + dup + ' trùng)...');
+                        }
+                    }
+                }
+            }
+
+            var pool = [];
+            for (var w = 0; w < Math.min(CONCURRENCY, tasks.length); w++) {
+                pool.push(worker());
+            }
+            await Promise.all(pool);
+
             renderWordPreview();
             say('Xong: thêm mới ' + added + ', cập nhật giá ' + updated + ', trùng ' + dup + ', lỗi ' + failed + '.' +
                 (firstError ? ' Lỗi đầu tiên: ' + firstError : ''), failed ? '#b91c1c' : '#047857', failed ? '#fef2f2' : '#ecfdf5');
@@ -1055,6 +1108,7 @@
 </script>
 </body>
 </html>
+
 
 
 
