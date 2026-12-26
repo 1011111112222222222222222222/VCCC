@@ -310,7 +310,7 @@
         b.AddAttribute(s++, "class", "vcc-admin-form-grid form2");
 
         // Bộ sưu tập tối đa 4 hình ảnh nhỏ gọn cho từng tab (trừ tab 1 Liên hệ)
-        if (_tab != "contact")
+        if (_tab == "banner" || _tab == "infra")
         {
             var tabSlug = "tab_" + _tab;
             var tabGallery = GetSubpageGallery(tabSlug);
@@ -393,7 +393,7 @@
         try
         {
             var gKey = slug.StartsWith("tab_") ? $"tabGallery_{slug[4..]}" : $"aboutGallery_{slug}";
-            var mainKey = slug.StartsWith("tab_") ? $"tabImg_{slug[4..]}" : $"aboutImg_{slug}";
+            var mainKey = MainImageKey(slug);
 
             if (_data != null && _data.TryGetPropertyValue(gKey, out var gNode) && gNode != null)
             {
@@ -434,7 +434,7 @@
     private void SaveSubpageGallery(string slug, List<string> images)
     {
         var gKey = slug.StartsWith("tab_") ? $"tabGallery_{slug[4..]}" : $"aboutGallery_{slug}";
-        var mainKey = slug.StartsWith("tab_") ? $"tabImg_{slug[4..]}" : $"aboutImg_{slug}";
+        var mainKey = MainImageKey(slug);
 
         var arr = new System.Text.Json.Nodes.JsonArray();
         foreach (var img in images) arr.Add(img);
@@ -480,13 +480,31 @@
         }
     }
 
+    // Khoa anh ma trang web thuc su doc
+    private static string MainImageKey(string slug) => slug switch
+    {
+        "tab_banner" => "bannerImage",
+        "tab_infra" => "aboutImg_infrastructure",
+        _ => slug.StartsWith("tab_") ? $"tabImg_{slug[4..]}" : $"aboutImg_{slug}"
+    };
+
+    // Khoa noi dung cua tung trang: {CmsKey}HtmlVi / HtmlEn
+    private static string CmsKey(string slug) => slug switch
+    {
+        "say-thang-hoa" => "sayThangHoa",
+        "say-gion" => "sayGion",
+        "say-deo" => "sayDeo",
+        "cap-dong" => "capDong",
+        _ => slug
+    };
+
     private static readonly (string Key, string Label)[] AboutSubPages = {
         ("about", "1. Giới Thiệu Chung (/about)"),
         ("infrastructure", "2. Hạ Tầng Chuỗi Lạnh (/infrastructure)"),
-        ("say-thang-hoa", "3. Sấy Thăng Hoa (/say-thang-hoa)"),
-        ("say-gion", "4. Sấy Giòn (/say-gion)"),
-        ("say-deo", "5. Sấy Dẻo (/say-deo)"),
-        ("cap-dong", "6. Cấp Đông IQF (/cap-dong)")
+        ("say-thang-hoa", "3. Sấy Thăng Hoa (/about/say-thang-hoa)"),
+        ("say-gion", "4. Sấy Giòn (/about/say-gion)"),
+        ("say-deo", "5. Sấy Dẻo (/about/say-deo)"),
+        ("cap-dong", "6. Cấp Đông IQF (/about/cap-dong)")
     };
 
     private static readonly (string Id, string Title)[] Tabs = {
@@ -507,10 +525,18 @@
         ["freeShippingThreshold"] = "Miễn phí vận chuyển từ", ["footerAboutVi"] = "Giới thiệu chân trang (VI)",
         ["footerAboutEn"] = "Giới thiệu chân trang (EN)", ["companyAddressVi"] = "Địa chỉ (VI)",
         ["companyAddressEn"] = "Địa chỉ (EN)", ["workingHoursVi"] = "Giờ làm việc (VI)",
-        ["workingHoursEn"] = "Giờ làm việc (EN)", ["googleMapQuery"] = "Google Maps"
+        ["workingHoursEn"] = "Giờ làm việc (EN)", ["googleMapQuery"] = "Google Maps",
+        ["bannerImage"] = "Đường dẫn ảnh banner",
+        ["bannerTitleLine1Vi"] = "Tiêu đề banner - dòng 1 (VI)", ["bannerTitleLine1En"] = "Tiêu đề banner - dòng 1 (EN)",
+        ["bannerTitleHighlightVi"] = "Tiêu đề banner - dòng nổi bật (VI)", ["bannerTitleHighlightEn"] = "Tiêu đề banner - dòng nổi bật (EN)",
+        ["bannerDescVi"] = "Mô tả banner (VI)", ["bannerDescEn"] = "Mô tả banner (EN)",
+        ["infraTitleVi"] = "Tiêu đề trang hạ tầng (VI)", ["infraTitleEn"] = "Tiêu đề trang hạ tầng (EN)",
+        ["infraDescVi"] = "Mô tả trang hạ tầng (VI)", ["infraDescEn"] = "Mô tả trang hạ tầng (EN)"
     };
 
     private JsonObject _data = new();
+    private HashSet<string> _loadedKeys = new();
+    private static bool IsBlank(string? v) => string.IsNullOrWhiteSpace(v) || v.Trim() == "<p></p>";
     [SupplyParameterFromQuery(Name = "tab")] public string? QueryTab { get; set; }
     private string _tab = "contact";
     private string? _error, _ok;
@@ -535,14 +561,13 @@ _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nộ
     {
         if (tabId == "about" || tabId == "certs") return;
 
+        // Chi tao o cho nhung khoa ma web co doc
         string[] defaultKeys = tabId switch
         {
-            "contact" => new[] { "hotline", "hotlineCall", "emailContact", "emailExport", "zaloPhone", "facebookUrl", "messengerUrl", "tiktokUrl" },
-            "banner"  => new[] { "heroTitleVi", "heroTitleEn", "banner_ContentVi", "banner_ContentEn" },
-            "kpi"     => new[] { "kpiColdStorageVi", "kpiCapacityVi", "kpiMoistureVi", "kpiResponseVi", "kpi_ContentVi", "kpi_ContentEn" },
-            "infra"   => new[] { "infraTitleVi", "infraTitleEn", "infra_ContentVi", "infra_ContentEn" },
-            "footer"  => new[] { "companyAddressVi", "companyAddressEn", "workingHoursVi", "workingHoursEn", "googleMapQuery", "footer_ContentVi", "footer_ContentEn" },
-            _         => new[] { $"{tabId}_ContentVi", $"{tabId}_ContentEn" }
+            "contact" => ContactKeys,
+            "banner"  => new[] { "bannerTitleLine1Vi", "bannerTitleLine1En", "bannerTitleHighlightVi", "bannerTitleHighlightEn", "bannerDescVi", "bannerDescEn", "bannerImage" },
+            "infra"   => new[] { "infraTitleVi", "infraTitleEn", "infraDescVi", "infraDescEn" },
+            _         => Array.Empty<string>()
         };
 
         foreach (var dk in defaultKeys)
@@ -555,7 +580,10 @@ _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nộ
     }
 
     private static string TabOf(string key) {
-    if (key.StartsWith("tabImg_", StringComparison.OrdinalIgnoreCase)) return "ignore";
+    // An khoa noi bo, khoa cu web khong doc, va noi dung HTML (sua o tab 4)
+    if (new[] { "tabImg_", "tabGallery_", "aboutImg_", "aboutGallery_", "subpage_", "kpi", "heroTitle" }.Any(x => key.StartsWith(x, StringComparison.OrdinalIgnoreCase))
+        || key.Contains("_Content") || key.EndsWith("HtmlVi") || key.EndsWith("HtmlEn") || key == "aboutMenuJson") return "ignore";
+    if (key.StartsWith("metric")) return "kpi";
     if (key.Contains("_ContentVi", StringComparison.OrdinalIgnoreCase) || key.Contains("_ContentEn", StringComparison.OrdinalIgnoreCase))
     {
         var prefix = key.Split('_')[0];
@@ -619,7 +647,7 @@ b.CloseElement();
 }
 }
 private async Task LoadSettingsAsync() {
-_error = null; _loaded = false;
+_error = null; _loaded = false; _lastTiptapContext = "";
 var r = await Api.GetAsync();
 if (!r.Ok || r.Data is null) { _error = r.Error; return; }
 try { _data = JsonNode.Parse(r.Data.Content) as JsonObject ?? new(); }
@@ -627,12 +655,61 @@ catch (JsonException) { _error = "JSON không hợp lệ."; return; }
 foreach (var key in ContactKeys) if (!_data.ContainsKey(key)) _data[key] = "";
 if (!_data.ContainsKey("shippingFee")) _data["shippingFee"] = 25000;
 if (!_data.ContainsKey("freeShippingThreshold")) _data["freeShippingThreshold"] = 200000;
+_loadedKeys = _data.Where(p => !IsBlank(p.Value?.ToString())).Select(p => p.Key).ToHashSet();
+SyncWithWebsite();
 _loaded = true;
 }
+private void Fill(string key, string? value) {
+    if (IsBlank(_data[key]?.ToString()) && !IsBlank(value)) _data[key] = value;
+}
+
+private void SyncWithWebsite() {
+    // Chuyen du lieu da nhap o khoa cu sang khoa web doc
+    Fill("bannerImage", _data["tabImg_banner"]?.ToString());
+    Fill("aboutImg_infrastructure", _data["tabImg_infra"]?.ToString());
+    foreach (var page in AboutSubPages)
+        foreach (var field in new[] { "HtmlVi", "HtmlEn" })
+            Fill(CmsKey(page.Key) + field, _data[$"subpage_{page.Key}_{field}"]?.ToString());
+    foreach (var field in new[] { "HtmlVi", "HtmlEn" })
+        Fill("infrastructure" + field, _data["infra" + field]?.ToString());
+
+    // Noi dung web dang hien thi mac dinh
+    Fill("hotline", "0963.543.039");
+    Fill("hotlineCall", "0963543039");
+    Fill("emailContact", "hello@vietcoldchain.vn");
+    Fill("emailExport", "export@vietcoldchain.vn");
+    Fill("googleMapQuery", "Tây Ninh, Việt Nam");
+    Fill("companyAddressVi", "Lô K1-K2-K3, Đường số 10, Cụm Công nghiệp Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh, Việt Nam");
+    var metrics = new (string Vi, string En, string Val)[] {
+        ("Hạ tầng kho lạnh công nghiệp", "Industrial cold storage", "15.000m²"),
+        ("Sấy thăng hoa chân không sâu", "Deep-vacuum freeze drying", "-40°C"),
+        ("Phòng sạch sơ chế đạt chuẩn", "Standard clean-room prep", "Class 100.000"),
+        ("Cung ứng sỉ & nhãn riêng xuất khẩu", "Export wholesale & private label", "Bulk & OEM")
+    };
+    for (var i = 0; i < metrics.Length; i++) {
+        Fill($"metric{i + 1}LabelVi", metrics[i].Vi);
+        Fill($"metric{i + 1}LabelEn", metrics[i].En);
+        Fill($"metric{i + 1}Val", metrics[i].Val);
+        Labels[$"metric{i + 1}LabelVi"] = $"Chỉ số {i + 1} - tên (VI)";
+        Labels[$"metric{i + 1}LabelEn"] = $"Chỉ số {i + 1} - tên (EN)";
+        Labels[$"metric{i + 1}Val"] = $"Chỉ số {i + 1} - giá trị";
+    }
+
+    // Cac o van ban thuan: bo the HTML do khung soan thao cu luu vao
+    foreach (var key in _data.Select(p => p.Key).ToList()) {
+        if (!new[] { "banner", "infraTitle", "infraDesc", "metric", "companyAddress", "workingHours", "footerAbout" }.Any(x => key.StartsWith(x))) continue;
+        var v = _data[key]?.ToString() ?? "";
+        if (v.StartsWith("<p"))
+            _data[key] = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(v.Replace("</p><p>", "\n"), "<[^>]+>", "")).Trim();
+    }
+}
+
 private async Task Save() {
 _busy = true; _error = _ok = null;
 try {
 var node = (JsonObject)_data.DeepClone();
+foreach (var key in _data.Select(p => p.Key).ToList())
+    if (!_loadedKeys.Contains(key) && IsBlank(node[key]?.ToString())) node.Remove(key);
 foreach (var key in ContactKeys) if (string.IsNullOrWhiteSpace(node[key]?.ToString())) node.Remove(key);
 var r = await Api.UpdateAsync(node.ToJsonString());
 if (r.Ok) { await Site.EnsureAsync(force: true); _ok = "Đã lưu nội dung và hình ảnh thành công."; }
@@ -671,33 +748,8 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
         return str.Length > 80 || str.Contains("<p>") || str.Contains("<br");
     }
 
-        private static bool IsAllTabRichKey(string key, object? val)
-    {
-        if (string.IsNullOrWhiteSpace(key)) return false;
-        if (key.EndsWith("_ContentVi", StringComparison.OrdinalIgnoreCase) ||
-            key.EndsWith("_ContentEn", StringComparison.OrdinalIgnoreCase) ||
-            IsAboutRichKey(key))
-            return true;
-
-        if (key.Contains("Url", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Img", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Image", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Phone", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Hotline", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Email", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Map", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Json", StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (key.Contains("Desc", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Content", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Intro", StringComparison.OrdinalIgnoreCase) ||
-            key.Contains("Detail", StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        var s = val?.ToString() ?? "";
-        return s.Length > 100 || s.Contains("<p>") || s.Contains("<div");
-    }
+    // Cac o o day web hien thi dang van ban thuan
+    private static bool IsAllTabRichKey(string key, object? val) => false;
 
     private static bool IsAboutRichKey(string key) =>
         key.StartsWith("aboutStory", StringComparison.OrdinalIgnoreCase) ||
@@ -706,7 +758,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_loaded || _tab == "certs") return;
+        if (!_loaded || _tab == "certs") { _lastTiptapContext = ""; return; }
         var currentContext = $"{_tab}:{_activeSubpage}";
         if (_lastTiptapContext == currentContext) return;
         _lastTiptapContext = currentContext;
@@ -716,33 +768,11 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
         if (_tab == "about")
         {
-            if (_activeSubpage == "about")
-            {
-                foreach (var p in _data)
-                {
-                    if (IsAboutRichKey(p.Key))
-                        await InitTiptap("tiptap-" + p.Key, p.Value?.ToString() ?? "");
-                }
-            }
-            else
-            {
-                var slug = _activeSubpage;
-                await InitTiptap($"tiptap-sub:{slug}:HtmlVi", GetSubpageHtml(slug, "HtmlVi"));
-                await InitTiptap($"tiptap-sub:{slug}:HtmlEn", GetSubpageHtml(slug, "HtmlEn"));
-            }
-        }
-        else
-        {
-            foreach (var p in _data.Where(x => TabOf(x.Key) == _tab))
-            {
-                if (IsAllTabRichKey(p.Key, p.Value))
-                    await InitTiptap("tiptap-" + p.Key, p.Value?.ToString() ?? "");
-            }
+            var slug = _activeSubpage;
+            await InitTiptap($"tiptap-sub:{slug}:HtmlVi", GetSubpageHtml(slug, "HtmlVi"));
+            await InitTiptap($"tiptap-sub:{slug}:HtmlEn", GetSubpageHtml(slug, "HtmlEn"));
         }
     }
-
-
-
 
     private async Task InitTiptap(string id, string html)
     {
@@ -773,42 +803,33 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
     private static JsonObject? FindSubpage(JsonArray arr, string slug) =>
         arr.OfType<JsonObject>().FirstOrDefault(item => string.Equals(
-            item["Id"]?.ToString() ?? item["Slug"]?.ToString(), slug, StringComparison.OrdinalIgnoreCase));
+            item["Slug"]?.ToString(), slug, StringComparison.OrdinalIgnoreCase));
 
     private string GetSubpageHtml(string slug, string field)
     {
-        var item = FindSubpage(ParseAboutMenuArray(), slug);
-        if (item != null) return item[field]?.ToString() ?? "";
-        return _data[$"subpage_{slug}_{field}"]?.ToString() ?? "";
+        // Cung thu tu uu tien voi web: muc trong menu "Ve chung toi", sau do {CmsKey}HtmlVi/En
+        var fromMenu = FindSubpage(ParseAboutMenuArray(), slug)?[field]?.ToString();
+        return IsBlank(fromMenu) ? _data[CmsKey(slug) + field]?.ToString() ?? "" : fromMenu!;
     }
 
     [JSInvokable]
     public void OnTiptapChanged(string targetKey, string html)
     {
-        if (string.IsNullOrWhiteSpace(targetKey)) return;
+        var parts = (targetKey ?? "").Split(':');
+        if (parts.Length != 3 || parts[0] != "tiptap-sub") return;
+        if (html == "<p></p>") html = "";
 
-        if (targetKey.StartsWith("tiptap-sub:"))
+        _data[CmsKey(parts[1]) + parts[2]] = html;
+        var arr = ParseAboutMenuArray();
+        var item = FindSubpage(arr, parts[1]);
+        if (item != null)
         {
-            var parts = targetKey.Split(':');
-            if (parts.Length >= 3)
-            {
-                var arr = ParseAboutMenuArray();
-                var item = FindSubpage(arr, parts[1]);
-                if (item != null)
-                {
-                    item[parts[2]] = html;
-                    _data["aboutMenuJson"] = arr.ToJsonString();
-                }
-                else
-                {
-                    _data[$"subpage_{parts[1]}_{parts[2]}"] = html;
-                }
-            }
-            return;
+            item[parts[2]] = html;
+            _data["aboutMenuJson"] = arr.ToJsonString();
         }
-
-        var dataKey = targetKey.StartsWith("tiptap-") ? targetKey["tiptap-".Length..] : targetKey;
-        _data[dataKey] = html;
+        // Khoa cu cua trang ha tang, xoa de khong dien lai noi dung da xoa
+        if (parts[1] == "infrastructure") _data["infra" + parts[2]] = "";
+        _data.Remove($"subpage_{parts[1]}_{parts[2]}");
     }
 
 
@@ -903,39 +924,17 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
         
 
-        if (_activeSubpage == "about")
+        foreach (var (field, title) in new[] { ("HtmlVi", "Nội dung tiếng Việt"), ("HtmlEn", "Nội dung tiếng Anh") })
         {
-            var aboutKeys = _data.Select(p => p.Key)
-                .Where(k => TabOf(k) == "about" && !k.StartsWith("aboutImg_") && k != "aboutMenuJson").ToList();
-            foreach (var k in aboutKeys)
-            {
-                var keyCopy = k;
-                b.OpenElement(s++, "div");
-                b.SetKey("field-" + keyCopy);
-                b.AddAttribute(s++, "class", "vcc-admin-field field");
-                if (IsAboutRichKey(keyCopy)) b.AddAttribute(s++, "style", "grid-column:1 / -1");
-                b.OpenElement(s++, "label");
-                b.AddContent(s++, Label(keyCopy));
-                b.CloseElement();
-                if (IsAboutRichKey(keyCopy)) RenderWordTiptapBox(b, ref s, "tiptap-" + keyCopy);
-                else RenderNode(b, ref s, _data[keyCopy], v => _data[keyCopy] = v, keyCopy);
-                b.CloseElement();
-            }
-        }
-        else
-        {
-            foreach (var (field, title) in new[] { ("HtmlVi", "Nội dung tiếng Việt"), ("HtmlEn", "Nội dung tiếng Anh") })
-            {
-                b.OpenElement(s++, "div");
-                b.SetKey(_activeSubpage + field);
-                b.AddAttribute(s++, "class", "vcc-admin-field field");
-                b.AddAttribute(s++, "style", "grid-column:1 / -1");
-                b.OpenElement(s++, "label");
-                b.AddContent(s++, $"{title} - {currentSub.Label}");
-                b.CloseElement();
-                RenderWordTiptapBox(b, ref s, $"tiptap-sub:{_activeSubpage}:{field}");
-                b.CloseElement();
-            }
+            b.OpenElement(s++, "div");
+            b.SetKey(_activeSubpage + field);
+            b.AddAttribute(s++, "class", "vcc-admin-field field");
+            b.AddAttribute(s++, "style", "grid-column:1 / -1");
+            b.OpenElement(s++, "label");
+            b.AddContent(s++, $"{title} - {currentSub.Label}");
+            b.CloseElement();
+            RenderWordTiptapBox(b, ref s, $"tiptap-sub:{_activeSubpage}:{field}");
+            b.CloseElement();
         }
 
         b.CloseElement();

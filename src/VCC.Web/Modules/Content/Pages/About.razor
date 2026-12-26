@@ -1044,20 +1044,6 @@
 </style>
 
 
-@{
-    var customHtml = Ui.Lang == "en"
-        ? Site.Text("aboutHtmlEn", "")
-        : Site.Text("aboutHtmlVi", "");
-}
-@if (!string.IsNullOrWhiteSpace(customHtml))
-{
-    <section class="vcc-section" style="padding-top:24px; padding-bottom:48px;">
-        <div class="vcc-container" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:28px 32px; line-height:1.75; font-size:16px; color:#1e293b;">
-            @((MarkupString)customHtml)
-        </div>
-    </section>
-}
-
 <VCC.Web.Modules.Content.Pages.CmsHtml Name="about" />
 
 @code {
