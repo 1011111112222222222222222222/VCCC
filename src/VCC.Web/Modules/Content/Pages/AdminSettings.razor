@@ -400,6 +400,12 @@
     b.CloseElement();
 }))
 
+
+<div style="position:fixed;bottom:24px;right:28px;z-index:99999;background:#ffffff;padding:10px 16px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,0.22);border:2px solid #ea580c;">
+    <button type="button" style="background-color:#ea580c;border:none;color:#fff;padding:11px 24px;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;" @onclick="@(() => Save())">
+        💾 Lưu & Đồng bộ lên Web
+    </button>
+</div>
 @code {
 
     private string GetSyncedOrDefaultContent(string currentVal, string slugKey)
