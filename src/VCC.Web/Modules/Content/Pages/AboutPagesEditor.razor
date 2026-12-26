@@ -1,3 +1,4 @@
+@{ SeedCurrentPageIfEmpty(); }
 @using System.Text.Json
 @using System.Text.Json.Nodes
 @using Microsoft.AspNetCore.Components.Forms
@@ -69,6 +70,31 @@
 
 
 @code {
+
+    private void SeedCurrentPageIfEmpty()
+    {
+        if (Data == null || _page == null) return;
+        var slug = (_page.Slug ?? string.Empty).Trim('/').ToLowerInvariant();
+        var kVi = _page.Key + "HtmlVi";
+        var kEn = _page.Key + "HtmlEn";
+
+        var curVi = Get(kVi);
+        var curEn = Get(kEn);
+
+        bool isEmptyVi = string.IsNullOrWhiteSpace(curVi) || System.Text.RegularExpressions.Regex.Replace(curVi, "<.*?>", "").Trim().Length == 0;
+        bool isEmptyEn = string.IsNullOrWhiteSpace(curEn) || System.Text.RegularExpressions.Regex.Replace(curEn, "<.*?>", "").Trim().Length == 0;
+
+        if (slug == "about" || slug.EndsWith("/about"))
+        {
+            if (isEmptyVi) Data[kVi] = "<h2>Về Vietcold Chain (VCC)</h2><p>Vietcold Chain (VCC) ứng dụng công nghệ sấy thăng hoa chân không ở nhiệt độ âm sâu (-40°C) để chế biến các loại nông sản nhiệt đới như sầu riêng Ri6, xoài Cát Chu, thanh long ruột đỏ và chuối Cavendish. Phương pháp sấy thăng hoa giúp bảo tồn nguyên vẹn cấu trúc tế bào, hương vị và các hoạt chất sinh học tự nhiên.</p><p>Với hệ thống kho lạnh công nghiệp quy mô 15.000m² tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), chúng tôi duy trì quy trình khép kín: tiếp nhận nguyên liệu, sơ chế phòng sạch Class 100.000, cấp đông sâu, sấy thăng hoa chân không và bảo quản lạnh trước khi bốc dỡ lên container xuất khẩu.</p><h3>Thị Trường & Kênh Phân Phối</h3><p>Cung cấp sỉ thùng carton (Bulk) và gia công nhãn riêng (OEM/ODM) cho đối tác tại Mỹ, Châu Âu, Nhật Bản, Trung Đông và kênh bán lẻ trong nước.</p><h3>Tiêu Chuẩn Kiểm Định Quốc Tế</h3><p>Đạt chứng nhận FDA (Mỹ), HACCP Codex, ISO 22000:2018 và HALAL. Mỗi lô hàng đều được kiểm nghiệm độc lập và cấp chứng thư phân tích (COA).</p><h3>Vị Trí & Kết Nối Cảng Biển</h3><p>Tọa lạc tại Cụm Công nghiệp Hải Sơn Đức Hòa Đông (Xã Mỹ Hạnh, Tỉnh Tây Ninh), kết nối nhanh tới Cảng Cát Lái và cụm Cảng Hiệp Phước.</p>";
+            if (isEmptyEn) Data[kEn] = "<h2>About Vietcold Chain (VCC)</h2><p>Vietcold Chain (VCC) applies deep-vacuum freeze-drying technology (-40C) to process tropical fruits such as Ri6 durian, Cat Chu mango, red dragon fruit, and Cavendish banana, preserving cellular structure, flavor, and bioactive nutrients.</p><p>With a 15,000m2 industrial cold storage facility at Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), we maintain a closed-loop process from raw material intake, Class 100,000 cleanroom preparation, deep freezing, vacuum freeze-drying, to cold storage prior to export container loading.</p><h3>Markets & Distribution Channels</h3><p>Supplying bulk cartons and private-label OEM/ODM manufacturing for partners in the US, Europe, Japan, the Middle East, and domestic retail channels.</p><h3>International Certification Standards</h3><p>Certified with FDA (USA), HACCP Codex, ISO 22000:2018, and HALAL with full Certificate of Analysis (COA).</p><h3>Location & Seaport Connectivity</h3><p>Located in Hai Son Duc Hoa Dong Industrial Cluster (My Hanh Commune, Tay Ninh Province), with fast access to Cat Lai Port and Hiep Phuoc Port complex.</p>";
+        }
+        else if (slug.Contains("cap-dong"))
+        {
+            if (isEmptyVi) Data[kVi] = "<h2>Công Nghệ Cấp Đông Nhanh IQF</h2><p>Cấp đông nhanh rời từng phần (IQF) hạ nhiệt độ sản phẩm xuống mức âm sâu trong thời gian ngắn, hạn chế hình thành tinh thể đá lớn và hỗ trợ bảo toàn cấu trúc nguyên liệu.</p><h3>Quy trình</h3><ul><li>Thu mua nguyên liệu và kiểm tra chất lượng</li><li>Rửa sạch, gọt vỏ, cắt hạt lựu hoặc nguyên múi</li><li>Chạy băng chuyền cấp đông siêu tốc IQF</li><li>Dò kim loại và đóng gói PE hoặc Carton</li><li>Lưu trữ trong kho lạnh âm sâu</li></ul><h3>Ưu điểm nổi bật</h3><ul><li>Các miếng sản phẩm rời nhau, không dính cục.</li><li>Thuận tiện định lượng khi chế biến.</li><li>Hạn chế thất thoát dịch khi rã đông.</li><li>Phù hợp chế biến công nghiệp và xuất khẩu.</li></ul><h3>Danh mục sản phẩm</h3><ul><li>Sầu riêng Ri6 và Monthong cấp đông IQF (múi, cơm, xay nhuyễn).</li><li>Xoài cắt hạt lựu IQF.</li><li>Thanh long đỏ và trắng cấp đông IQF.</li><li>Chanh dây, khoai lang và rau củ quả IQF.</li></ul>";
+            if (isEmptyEn) Data[kEn] = "<h2>IQF Individual Quick Freezing Technology</h2><p>Individual Quick Freezing (IQF) rapidly lowers product temperature to deep-freezing levels in a short time, minimizing large ice crystal formation and preserving raw material structure.</p><h3>Process</h3><ul><li>Raw material sourcing and quality inspection</li><li>Washing, peeling, dicing, or segmenting</li><li>Running through high-speed IQF freezing tunnel</li><li>Metal detection and PE or Carton packaging</li><li>Storage in deep-freeze cold warehouse</li></ul><h3>Key Advantages</h3><ul><li>Individual pieces remain separate without clumping.</li><li>Convenient portioning during processing.</li><li>Minimizes drip loss upon thawing.</li><li>Ideal for industrial processing and export.</li></ul><h3>Product Portfolio</h3><ul><li>IQF Ri6 and Monthong Durian (segments, pulp, puree).</li><li>IQF Diced Mango.</li><li>IQF Red and White Dragon Fruit.</li><li>IQF Passion Fruit, Sweet Potato, and Vegetables.</li></ul>";
+        }
+    }
 
         private string GetSyncedValue(string key)
     {
@@ -244,61 +270,9 @@
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        EnsureAllPagesSeeded();
     }
 
     // VCC-SEED-DATA-BEGIN
-    private void EnsureAllPagesSeeded()
-    {
-        if (Data is null)
-            return;
-
-        var originalPage = _page;
-
-        try
-        {
-            foreach (var page in Pages)
-            {
-                _page = page;
-
-                var keyVi = page.Key + "HtmlVi";
-                var keyEn = page.Key + "HtmlEn";
-
-                var valueVi = Get(keyVi);
-                var valueEn = Get(keyEn);
-
-                bool emptyVi =
-                    string.IsNullOrWhiteSpace(valueVi)
-                    || valueVi == "<p></p>"
-                    || valueVi == "<p><br></p>";
-
-                bool emptyEn =
-                    string.IsNullOrWhiteSpace(valueEn)
-                    || valueEn == "<p></p>"
-                    || valueEn == "<p><br></p>";
-
-                if (emptyVi)
-                {
-                    var defaultVi = GetSyncedValue(keyVi);
-
-                    if (!string.IsNullOrWhiteSpace(defaultVi))
-                        Data[keyVi] = defaultVi;
-                }
-
-                if (emptyEn)
-                {
-                    var defaultEn = GetSyncedValue(keyEn);
-
-                    if (!string.IsNullOrWhiteSpace(defaultEn))
-                        Data[keyEn] = defaultEn;
-                }
-            }
-        }
-        finally
-        {
-            _page = originalPage;
-        }
-    }
     // VCC-SEED-DATA-END
     private sealed record PageInfo(string Slug, string Key, string Name, string Url);
 
