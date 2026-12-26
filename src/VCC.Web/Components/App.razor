@@ -189,7 +189,7 @@
 
     function appendMsg(sender, text) {
         var body = document.getElementById('vcc-chat-body');
-        if (!body) return null;
+        if (!body) return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
         var row = document.createElement('div');
         row.className = 'msg ' + (sender === 'me' ? 'me' : 'bot');
         var bubble = document.createElement('div');
@@ -285,7 +285,7 @@
         if (lower.includes('địa chỉ') || lower.includes('nhà máy') || lower.includes('ở đâu') || lower.includes('liên hệ')) {
             return 'Dạ nhà máy Vietcold Chain tọa lạc tại Lô K1-K2-K3, Đường số 10, CCN Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh. Hotline/Zalo hỗ trợ 24/7: 0963.543.039 ạ!';
         }
-        return null;
+        return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
     }
 
 
@@ -305,7 +305,7 @@
 
         var reply = '';
         try {
-            var ctrl = new AbortController(); setTimeout(function(){ ctrl.abort(); }, 3500); var res = await fetch('/api/analytics/chat/send', { signal: ctrl.signal,
+            var ctrl = new AbortController(); setTimeout(function(){ ctrl.abort(); }, 15000); var res = await fetch('/api/analytics/chat/send', { signal: ctrl.signal,
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -328,7 +328,7 @@
         if (typingBubble) {
             typingBubble.style.color = '#0f172a';
             typingBubble.style.fontStyle = 'normal';
-            typingBubble.textContent = reply;
+            typingBubble.style.whiteSpace = 'pre-line'; typingBubble.textContent = reply || 'Dạ anh/chị vui lòng liên hệ Hotline/Zalo 0963.543.039 để em hỗ trợ ngay ạ!';
             var body = document.getElementById('vcc-chat-body');
             if (body) body.scrollTop = body.scrollHeight;
         }
@@ -1213,3 +1213,4 @@
     }
 })();
 </script>
+

@@ -234,18 +234,17 @@ public class AnalyticsController(
         {
             try
             {
-                var allProducts = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-                    Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(db.Products), ct);
-
-                var matched = allProducts
+                var rawList = ((System.Collections.IEnumerable)db.Products).Cast<object>().ToList();
+                var matched = rawList
                     .Where(p => {
                         var activeProp = p.GetType().GetProperty("IsActive") ?? p.GetType().GetProperty("IsPublished");
                         return activeProp == null || activeProp.GetValue(p) is not bool b || b;
                     })
                     .Select(p => {
-                        var name = p.GetType().GetProperty("Name")?.GetValue(p)?.ToString() ?? "";
-                        var desc = (p.GetType().GetProperty("ShortDescription") ?? p.GetType().GetProperty("Description"))?.GetValue(p)?.ToString() ?? "";
-                        var priceObj = p.GetType().GetProperty("Price")?.GetValue(p);
+                        var t = p.GetType();
+                        var name = t.GetProperty("Name")?.GetValue(p)?.ToString() ?? "";
+                        var desc = (t.GetProperty("ShortDescription") ?? t.GetProperty("Description"))?.GetValue(p)?.ToString() ?? "";
+                        var priceObj = t.GetProperty("Price")?.GetValue(p);
                         decimal price = priceObj != null ? Convert.ToDecimal(priceObj) : 0;
 
                         var normName = RemoveDiacritics(name);
@@ -257,7 +256,7 @@ public class AnalyticsController(
                     })
                     .Where(x => x.Score > 0)
                     .OrderByDescending(x => x.Score)
-                    .Take(3)
+                    .Take(4)
                     .ToList();
 
                 if (matched.Any())
@@ -265,7 +264,7 @@ public class AnalyticsController(
                     var lines = matched.Select(m => m.Price > 0
                         ? $"• {m.Name} – Giá: {m.Price:N0}đ"
                         : $"• {m.Name} (Liên hệ báo giá sỉ/lẻ)");
-                    return $"Dạ bên em đang kinh doanh các sản phẩm phù hợp với \"{q?.Trim()}\" gồm:\n{string.Join("\n", lines)}\nAnh/chị quan tâm dòng nào hoặc cần lấy số lượng sỉ/OEM, để lại SĐT/Zalo phía trên để em gửi bảng giá chi tiết nhé!";
+                    return $"Dạ bên em đang kinh doanh các sản phẩm liên quan đến \"{q?.Trim()}\" gồm:\n{string.Join("\n", lines)}\nAnh/chị quan tâm dòng nào hoặc cần lấy số lượng sỉ/OEM, để lại SĐT/Zalo phía trên để em gửi bảng giá chi tiết nhé!";
                 }
             }
             catch (Exception ex)
@@ -405,4 +404,5 @@ public class ChatSendRes { public bool Ok { get; set; } public string? BotReply 
 public class DailyStatDto { public DateTime Date { get; set; } public int TotalViews { get; set; } public int UniqueVisitors { get; set; } }
 public class ChatSessionDto { public string SessionId { get; set; } = ""; public string CustomerName { get; set; } = ""; public string CustomerPhone { get; set; } = ""; public string LastMessage { get; set; } = ""; public DateTime LastTime { get; set; } public int UnreadCount { get; set; } }
 public class ChatMsgDto { public string Sender { get; set; } = ""; public string Message { get; set; } = ""; public DateTime CreatedAt { get; set; } }
+
 
