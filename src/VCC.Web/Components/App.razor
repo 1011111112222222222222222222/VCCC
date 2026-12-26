@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <script id="vcc-single-track-guard">
@@ -1108,73 +1108,107 @@
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
 <script id="vcc-img-fast-loader">
 (function () {
-    // Tối ưu toàn bộ ảnh hiện có và ảnh mới sinh ra trong bảng xem trước
-    function optimizeImages(root) {
-        var imgs = (root || document).querySelectorAll('#vcc-word-js-preview img, .vcc-imp img');
-        for (var i = 0; i < imgs.length; i++) {
-            var img = imgs[i];
-            if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
-            if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
-            img.style.objectFit = 'cover';
-            img.style.aspectRatio = '1 / 1';
+    var thumbCache = new Map();
+    var queue = [];
+    var active = 0;
+    var MAX_CONCURRENT = 4;
+
+    function createFastThumb(src, cb) {
+        if (!src || src.startsWith('blob:')) return cb(src);
+        if (thumbCache.has(src)) return cb(thumbCache.get(src));
+
+        queue.push({ src: src, cb: cb });
+        pumpQueue();
+    }
+
+    function pumpQueue() {
+        while (active < MAX_CONCURRENT && queue.length > 0) {
+            var item = queue.shift();
+            if (thumbCache.has(item.src)) {
+                item.cb(thumbCache.get(item.src));
+                continue;
+            }
+            active++;
+            (function (task) {
+                var img = new Image();
+                img.decoding = 'async';
+                img.onload = function () {
+                    try {
+                        var size = 96;
+                        var canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        var ctx = canvas.getContext('2d');
+                        var ratio = Math.min(size / img.width, size / img.height);
+                        var w = Math.round(img.width * ratio);
+                        var h = Math.round(img.height * ratio);
+                        ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+                        var thumbUrl = canvas.toDataURL('image/webp', 0.78);
+                        thumbCache.set(task.src, thumbUrl);
+                        task.cb(thumbUrl);
+                    } catch (e) {
+                        thumbCache.set(task.src, task.src);
+                        task.cb(task.src);
+                    } finally {
+                        active--;
+                        pumpQueue();
+                    }
+                };
+                img.onerror = function () {
+                    active--;
+                    pumpQueue();
+                };
+                img.src = task.src;
+            })(item);
         }
     }
 
-    // Hàm nén ảnh siêu nhẹ trước khi tạo ObjectURL hoặc gửi lên server (giảm 80-90% dung lượng)
-    window.vccCompressImageBlob = function (fileOrBlob, maxDim, quality) {
-        maxDim = maxDim || 800;
-        quality = quality || 0.82;
-        return new Promise(function (resolve) {
-            if (!fileOrBlob || !fileOrBlob.type || !fileOrBlob.type.startsWith('image/')) {
-                return resolve(fileOrBlob);
+    function enhancePreviewImages() {
+        var box = document.getElementById('vcc-word-js-preview');
+        if (!box) return;
+        var imgs = box.querySelectorAll('img');
+        for (var i = 0; i < imgs.length; i++) {
+            var img = imgs[i];
+            if (img.dataset.vccOpt === '1') continue;
+            img.dataset.vccOpt = '1';
+
+            // Sửa triệt để lỗi khung ảnh bị cắt khoảng trắng ở giữa
+            img.style.setProperty('display', 'block', 'important');
+            img.style.setProperty('width', '48px', 'important');
+            img.style.setProperty('height', '48px', 'important');
+            img.style.setProperty('max-width', '48px', 'important');
+            img.style.setProperty('max-height', '48px', 'important');
+            img.style.setProperty('object-fit', 'contain', 'important');
+            img.style.setProperty('background', '#f8fafc', 'important');
+            img.style.setProperty('border-radius', '6px', 'important');
+            img.setAttribute('loading', 'lazy');
+            img.setAttribute('decoding', 'async');
+
+            var rawSrc = img.getAttribute('src');
+            if (rawSrc && !rawSrc.startsWith('data:image/webp;base64,UklGR')) {
+                (function (el, orig) {
+                    if (thumbCache.has(orig)) {
+                        el.src = thumbCache.get(orig);
+                        return;
+                    }
+                    createFastThumb(orig, function (thumb) {
+                        if (el && el.isConnected) el.src = thumb;
+                    });
+                })(img, rawSrc);
             }
-            var url = URL.createObjectURL(fileOrBlob);
-            var img = new Image();
-            img.onload = function () {
-                URL.revokeObjectURL(url);
-                var w = img.width, h = img.height;
-                if (w <= maxDim && h <= maxDim && fileOrBlob.size < 150 * 1024) {
-                    return resolve(fileOrBlob);
-                }
-                if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
-                else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
-
-                var canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                var ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, w, h);
-                canvas.toBlob(function (blob) {
-                    resolve(blob || fileOrBlob);
-                }, 'image/webp', quality);
-            };
-            img.onerror = function () {
-                URL.revokeObjectURL(url);
-                resolve(fileOrBlob);
-            };
-            img.src = url;
-        });
-    };
-
-    new MutationObserver(function (mutations) {
-        for (var i = 0; i < mutations.length; i++) {
-            if (mutations[i].addedNodes.length) optimizeImages(document);
         }
+    }
+
+    new MutationObserver(function () {
+        enhancePreviewImages();
     }).observe(document.documentElement, { childList: true, subtree: true });
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { optimizeImages(document); });
+        document.addEventListener('DOMContentLoaded', enhancePreviewImages);
     } else {
-        optimizeImages(document);
+        enhancePreviewImages();
     }
 })();
 </script>
