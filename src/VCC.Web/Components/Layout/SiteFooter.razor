@@ -10,7 +10,7 @@
     <div class="vcc-footer-strip">
         <a href="http://mail.google.com/mail/?view=cm&fs=1&to=@Uri.EscapeDataString(Site.Text("emailContact", "hello@vietcoldchain.vn"))" target="_blank" rel="noopener">@Site.Text("emailContact", "hello@vietcoldchain.vn")</a>
         <a href="tel:@Site.Text("hotlineCall", "0963543039")">@Site.Text("hotline", "0963.543.039")</a>
-        <a href="http://maps.google.com/?q=@Uri.EscapeDataString(Site.Text("googleMapQuery", "Tây Ninh, Việt Nam"))" target="_blank" rel="noopener">@Ui.T("Chỉ đường", "Get directions")</a>
+        <a href="http://maps.google.com/?q=@Uri.EscapeDataString(Site.Text("googleMapQuery", "Tây Ninh, Việt Nam"))" target="_blank" rel="noopener">@Site.T(Ui.Lang, "Chỉ đường", "Get directions")</a>
     </div>
     <div class="vcc-footer-grid">
         <div>
@@ -21,30 +21,30 @@
             <div class="vcc-cert-badges"><span>FDA</span><span>HACCP</span><span>ISO 22000</span><span>HALAL</span></div>
         </div>
         <div>
-            <h4>@Ui.T("Công ty", "Company")</h4>
-            <a href="/about">@Ui.T("Giới thiệu", "About")</a>
-            <a href="/infrastructure">@Ui.T("Hạ tầng", "Infrastructure")</a>
-            <a href="/contact">@Ui.T("Liên hệ", "Contact")</a>
+            <h4>@Site.T(Ui.Lang, "Công ty", "Company")</h4>
+            <a href="/about">@Site.T(Ui.Lang, "Giới thiệu", "About")</a>
+            <a href="/infrastructure">@Site.T(Ui.Lang, "Hạ tầng", "Infrastructure")</a>
+            <a href="/contact">@Site.T(Ui.Lang, "Liên hệ", "Contact")</a>
         </div>
         <div>
-            <h4>@Ui.T("Sản phẩm", "Products")</h4>
+            <h4>@Site.T(Ui.Lang, "Sản phẩm", "Products")</h4>
             @if (ShowCat("freeze_dried"))
             {
-                <a href="/products?category=freeze_dried">@Ui.T("Sấy thăng hoa", "Freeze-dried")</a>
+                <a href="/products?category=freeze_dried">@Site.T(Ui.Lang, "Sấy thăng hoa", "Freeze-dried")</a>
             }
             @if (ShowCat("frozen"))
             {
-                <a href="/products?category=frozen">@Ui.T("Cấp đông IQF", "IQF Frozen")</a>
+                <a href="/products?category=frozen">@Site.T(Ui.Lang, "Cấp đông IQF", "IQF Frozen")</a>
             }
             <a href="/rfq">RFQ B2B</a>
         </div>
         <div>
-            <h4>@Ui.T("Liên hệ", "Contact")</h4>
+            <h4>@Site.T(Ui.Lang, "Liên hệ", "Contact")</h4>
             <p>@Site.Localized("companyAddress", Ui.Lang)</p>
-            <p>@Ui.T("Giờ làm việc", "Working hours"): @Site.Localized("workingHours", Ui.Lang)</p>
+            <p>@Site.T(Ui.Lang, "Giờ làm việc", "Working hours"): @Site.Localized("workingHours", Ui.Lang)</p>
         </div>
     </div>
-    <div class="vcc-copyright">© @DateTime.UtcNow.Year Vietcold Chain (VCC). @Ui.T("Đã đăng ký bản quyền", "All rights reserved").</div>
+    <div class="vcc-copyright">© @DateTime.UtcNow.Year Vietcold Chain (VCC). @Site.T(Ui.Lang, "Đã đăng ký bản quyền", "All rights reserved").</div>
 </footer>
 
 <style>

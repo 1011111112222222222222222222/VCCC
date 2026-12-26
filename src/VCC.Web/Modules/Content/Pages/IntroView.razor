@@ -16,8 +16,8 @@
             <p class="vcc-tech-lead">@Ui.T(LeadVi, LeadEn)</p>
             <p class="vcc-tech-sublead">@Ui.T(SubLeadVi, SubLeadEn)</p>
             <div class="vcc-tech-cta">
-                <a class="vcc-btn-orange" href="@CategoryUrl">@Ui.T("Xem danh mục sản phẩm", "Explore Products") →</a>
-                <a class="vcc-btn-ghost" href="/contact">@Ui.T("Nhận báo giá sỉ / OEM", "Request Bulk / OEM Quote")</a>
+                <a class="vcc-btn-orange" href="@CategoryUrl">@Site.T(Ui.Lang, "Xem danh mục sản phẩm", "Explore Products") →</a>
+                <a class="vcc-btn-ghost" href="/contact">@Site.T(Ui.Lang, "Nhận báo giá sỉ / OEM", "Request Bulk / OEM Quote")</a>
             </div>
         </div>
         <div class="vcc-tech-hero-media">
@@ -293,9 +293,9 @@
 
     private IEnumerable<(string Title, string[] Lines)> Boxes => new[]
     {
-        (Ui.T("Quy trình", "Process"), Split(Ui.T(c.StepsVi ?? "", Pick(c.StepsEn, c.StepsVi)))),
-        (Ui.T("Ưu điểm nổi bật", "Key Advantages"), Split(Ui.T(Pick(c.BenefitVi, DefHighlightsVi), Pick(c.BenefitEn, DefHighlightsEn)))),
-        (Ui.T("Danh mục sản phẩm", "Products"), Split(Ui.T(Pick(c.ItemsVi, DefProductsVi), Pick(c.ItemsEn, DefProductsEn))))
+        (Site.T(Ui.Lang, "Quy trình", "Process"), Split(Ui.T(c.StepsVi ?? "", Pick(c.StepsEn, c.StepsVi)))),
+        (Site.T(Ui.Lang, "Ưu điểm nổi bật", "Key Advantages"), Split(Ui.T(Pick(c.BenefitVi, DefHighlightsVi), Pick(c.BenefitEn, DefHighlightsEn)))),
+        (Site.T(Ui.Lang, "Danh mục sản phẩm", "Products"), Split(Ui.T(Pick(c.ItemsVi, DefProductsVi), Pick(c.ItemsEn, DefProductsEn))))
     }.Where(b => b.Item2.Length > 0);
 
     private static string[] Split(string text) =>

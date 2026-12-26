@@ -1,4 +1,4 @@
-@page "/"
+﻿@page "/"
 @using System.Net.Http.Json
 @inject HttpClient Http
 @using VCC.Web.Modules.Catalog.Pages
@@ -12,7 +12,7 @@
 @inject IJSRuntime JS
 @using VCC.Web.Modules.Communication
 @inject CommunicationApi CommApi
-<PageTitle>@Ui.T("Trang chủ", "Home") | Vietcold Chain</PageTitle>
+<PageTitle>@Site.T(Ui.Lang, "Trang chủ", "Home") | Vietcold Chain</PageTitle>
 
 @{
     var activeProducts = _products
@@ -47,8 +47,7 @@
 
     var banner = Site.Text("bannerImage", "/assets/images/backgrounds/bg_section_infrastructure.webp");
     var homeUrl = Nav.ToAbsoluteUri("/").ToString();
-    var metaDesc = Ui.T("Trái cây, sữa chua sấy thăng hoa Vietcold Chain. Mua lẻ trực tuyến, nhận báo giá sỉ và OEM.",
-                        "Vietcold Chain freeze-dried fruit and yogurt. Shop online or request bulk and OEM quotes.");
+    var metaDesc = Site.T(Ui.Lang, "Trái cây, sữa chua sấy thăng hoa Vietcold Chain. Mua lẻ trực tuyến, nhận báo giá sỉ và OEM.", "Vietcold Chain freeze-dried fruit and yogurt. Shop online or request bulk and OEM quotes.");
     var jsonLd = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
     {
         ["@context"] = "https://schema.org",
@@ -101,33 +100,33 @@
 <div class="kfm-top-strip">
     <div class="vcc-container kfm-top-strip-inner">
         <div class="kfm-promo-pill">
-            <span class="kfm-badge-hot">@Ui.T("TƯƠI MỚI MỖI NGÀY", "DAILY FRESH")</span>
-            <span>@Ui.T("Sấy thăng hoa chuẩn lạnh sâu — Giữ trọn hương vị & dinh dưỡng", "Freeze-dried with deep-cold chain — Full flavor & nutrition")</span>
+            <span class="kfm-badge-hot">@Site.T(Ui.Lang, "TƯƠI MỚI MỖI NGÀY", "DAILY FRESH")</span>
+            <span>@Site.T(Ui.Lang, "Sấy thăng hoa chuẩn lạnh sâu — Giữ trọn hương vị & dinh dưỡng", "Freeze-dried with deep-cold chain — Full flavor & nutrition")</span>
         </div>
     </div>
 </div>
 
 @* ===== HERO BANNER + PANEL SẢN PHẨM DỌC + TRUST ===== *@
-<section class="vh vcc-hero-full-marquee-host kfm-hero" aria-label="@Ui.T("Giới thiệu Vietcold Chain", "Vietcold Chain Overview")">
-    <img class="vh-bg" src="@banner" alt="@Ui.T("Nhà máy sấy thăng hoa và hệ thống kho lạnh Vietcold Chain", "Vietcold Chain freeze-drying plant and cold storage facility")" width="1600" height="700" loading="eager" fetchpriority="high" />
+<section class="vh vcc-hero-full-marquee-host kfm-hero" aria-label="@Site.T(Ui.Lang, "Giới thiệu Vietcold Chain", "Vietcold Chain Overview")">
+    <img class="vh-bg" src="@banner" alt="@Site.T(Ui.Lang, "Nhà máy sấy thăng hoa và hệ thống kho lạnh Vietcold Chain", "Vietcold Chain freeze-drying plant and cold storage facility")" width="1600" height="700" loading="eager" fetchpriority="high" />
     <div class="vh-shade" aria-hidden="true"></div>
     <div class="vh-in vh-single vcc-vh-in-wide">
         <div class="vcc-hero-content-wrap vcc-hero-split">
             <div class="vcc-hero-left">
                 <div class="vcc-hero-copy-block">
-                    <span class="kfm-hero-tag">@Ui.T("Chuỗi cung ứng & thực phẩm sấy thăng hoa", "Cold-chain & freeze-dried food")</span>
+                    <span class="kfm-hero-tag">@Site.T(Ui.Lang, "Chuỗi cung ứng & thực phẩm sấy thăng hoa", "Cold-chain & freeze-dried food")</span>
                     <h1>
                         @Site.Localized("bannerTitleLine1", Ui.Lang)
                         <span>@Site.Localized("bannerTitleHighlight", Ui.Lang)</span>
                     </h1>
                     <p>@Site.Localized("bannerDesc", Ui.Lang)</p>
                     <div class="vh-cta">
-                        <button type="button" class="vh-buy kfm-btn-primary" @onclick="OpenProducts">@Ui.T("Mua ngay", "Shop now")</button>
-                        <a class="vh-quote kfm-btn-secondary" href="/rfq">@Ui.T("Nhận báo giá sỉ", "Get a bulk quote")</a>
+                        <button type="button" class="vh-buy kfm-btn-primary" @onclick="OpenProducts">@Site.T(Ui.Lang, "Mua ngay", "Shop now")</button>
+                        <a class="vh-quote kfm-btn-secondary" href="/rfq">@Site.T(Ui.Lang, "Nhận báo giá sỉ", "Get a bulk quote")</a>
                     </div>
                 </div>
 
-                <ul class="vh-trust kfm-trust-pills" aria-label="@Ui.T("Chứng nhận tiêu chuẩn", "Quality certifications")">
+                <ul class="vh-trust kfm-trust-pills" aria-label="@Site.T(Ui.Lang, "Chứng nhận tiêu chuẩn", "Quality certifications")">
                     <li>FDA</li>
                     <li>ISO 22000</li>
                     <li>HACCP</li>
@@ -141,28 +140,28 @@
 </section>
 
 @* ===== QUICK CATEGORY & VALUE STRIP (KFM STYLE) ===== *@
-<section class="kfm-quick-bar" aria-label="@Ui.T("Danh mục nhanh và cam kết", "Quick categories and guarantees")">
+<section class="kfm-quick-bar" aria-label="@Site.T(Ui.Lang, "Danh mục nhanh và cam kết", "Quick categories and guarantees")">
     <div class="vcc-container">
         <div class="kfm-service-grid">
             <div class="kfm-service-item">
                 <span class="kfm-service-badge">24–48h</span>
                 <div>
-                    <strong>@Ui.T("Xử lý đơn & báo giá nhanh", "Fast order & quote")</strong>
-                    <span>@Ui.T("Hỗ trợ lẻ, sỉ & nhãn riêng OEM", "Retail, wholesale & OEM ready")</span>
+                    <strong>@Site.T(Ui.Lang, "Xử lý đơn & báo giá nhanh", "Fast order & quote")</strong>
+                    <span>@Site.T(Ui.Lang, "Hỗ trợ lẻ, sỉ & nhãn riêng OEM", "Retail, wholesale & OEM ready")</span>
                 </div>
             </div>
             <div class="kfm-service-item">
                 <span class="kfm-service-badge">-40°C</span>
                 <div>
-                    <strong>@Ui.T("Công nghệ sấy thăng hoa", "Freeze-dried precision")</strong>
-                    <span>@Ui.T("Giòn xốp tự nhiên, không chiên dầu", "Naturally crisp, oil-free")</span>
+                    <strong>@Site.T(Ui.Lang, "Công nghệ sấy thăng hoa", "Freeze-dried precision")</strong>
+                    <span>@Site.T(Ui.Lang, "Giòn xốp tự nhiên, không chiên dầu", "Naturally crisp, oil-free")</span>
                 </div>
             </div>
             <div class="kfm-service-item">
                 <span class="kfm-service-badge">100%</span>
                 <div>
-                    <strong>@Ui.T("Truy xuất nguồn gốc rõ ràng", "Verified origin")</strong>
-                    <span>@Ui.T("Đạt chuẩn an toàn thực phẩm", "Certified food safety")</span>
+                    <strong>@Site.T(Ui.Lang, "Truy xuất nguồn gốc rõ ràng", "Verified origin")</strong>
+                    <span>@Site.T(Ui.Lang, "Đạt chuẩn an toàn thực phẩm", "Certified food safety")</span>
                 </div>
             </div>
         </div>
@@ -170,26 +169,26 @@
 </section>
 
 @* ===== SEARCH RESULTS (WHEN TYPING) OR CATEGORY PRODUCT SHELVES ===== *@
-<section class="vcc-section vcc-products-section home-category-products kfm-shelf-section" aria-label="@Ui.T("Danh mục sản phẩm", "Product categories")">
+<section class="vcc-section vcc-products-section home-category-products kfm-shelf-section" aria-label="@Site.T(Ui.Lang, "Danh mục sản phẩm", "Product categories")">
     <div class="vcc-container">
         @if (_loading)
         {
-            <p class="home-products-loading">@Ui.T("Đang tải sản phẩm...", "Loading products...")</p>
+            <p class="home-products-loading">@Site.T(Ui.Lang, "Đang tải sản phẩm...", "Loading products...")</p>
         }
         else if (!string.IsNullOrWhiteSpace(_searchKeyword))
         {
             <section class="home-product-group kfm-group">
                 <header class="home-group-header kfm-group-header">
                     <div>
-                        <span class="kfm-group-kicker">@Ui.T("KẾT QUẢ TÌM KIẾM", "SEARCH RESULTS")</span>
+                        <span class="kfm-group-kicker">@Site.T(Ui.Lang, "KẾT QUẢ TÌM KIẾM", "SEARCH RESULTS")</span>
                         <h2>"@_searchKeyword" (@filteredProducts.Count)</h2>
                     </div>
-                    <button type="button" class="kfm-link-btn" @onclick="ClearSearch">@Ui.T("Xóa bộ lọc", "Clear filter")</button>
+                    <button type="button" class="kfm-link-btn" @onclick="ClearSearch">@Site.T(Ui.Lang, "Xóa bộ lọc", "Clear filter")</button>
                 </header>
 
                 @if (filteredProducts.Count == 0)
                 {
-                    <p class="kfm-empty-msg">@Ui.T("Không tìm thấy sản phẩm phù hợp.", "No matching products found.")</p>
+                    <p class="kfm-empty-msg">@Site.T(Ui.Lang, "Không tìm thấy sản phẩm phù hợp.", "No matching products found.")</p>
                 }
                 else
                 {
@@ -237,7 +236,7 @@
                                 @if (p.IsRetail)
                                 {
                                     <div class="retail-price-box" data-vcc-price>
-                                        <span class="retail-price-label">@Ui.T("Giá bán lẻ:", "Retail price:")</span>
+                                        <span class="retail-price-label">@Site.T(Ui.Lang, "Giá bán lẻ:", "Retail price:")</span>
                                         <strong class="retail-price-value">@ProductText.Vnd(displayPrice)</strong>
                                     </div>
                                     @if (visibleOptions.Count > 1)
@@ -267,12 +266,12 @@
                                         <button class="retail-add-cart" type="button" data-vcc-add-cart
                                                 @onclick="() => AddToCart(p, selectedOption)">
                                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5h11l-1 9h-9l-1-9Z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /></svg>
-                                            @Ui.T("Thêm vào giỏ", "Add to cart")
+                                            @Site.T(Ui.Lang, "Thêm vào giỏ", "Add to cart")
                                         </button>
                                     }
                                     <a class="retail-detail" href="/products/@p.Slug">
                                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h6" /></svg>
-                                        @Ui.T("Xem chi tiết", "View details")
+                                        @Site.T(Ui.Lang, "Xem chi tiết", "View details")
                                     </a>
                                 </div>
                             </div>
@@ -294,7 +293,7 @@
                     <header class="home-group-header kfm-group-header is-centered">
                         <h2>@categoryTitle</h2>
                         <a class="home-group-more kfm-more-pill" href="/products?category=@Uri.EscapeDataString(group.Key)">
-                            @Ui.T("Xem tất cả", "See all") →
+                            @Site.T(Ui.Lang, "Xem tất cả", "See all") →
                         </a>
                     </header>
 
@@ -342,7 +341,7 @@
                                 @if (p.IsRetail)
                                 {
                                     <div class="retail-price-box" data-vcc-price>
-                                        <span class="retail-price-label">@Ui.T("Giá bán lẻ:", "Retail price:")</span>
+                                        <span class="retail-price-label">@Site.T(Ui.Lang, "Giá bán lẻ:", "Retail price:")</span>
                                         <strong class="retail-price-value">@ProductText.Vnd(displayPrice)</strong>
                                     </div>
                                     @if (visibleOptions.Count > 1)
@@ -372,12 +371,12 @@
                                         <button class="retail-add-cart" type="button" data-vcc-add-cart
                                                 @onclick="() => AddToCart(p, selectedOption)">
                                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5h11l-1 9h-9l-1-9Z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /></svg>
-                                            @Ui.T("Thêm vào giỏ", "Add to cart")
+                                            @Site.T(Ui.Lang, "Thêm vào giỏ", "Add to cart")
                                         </button>
                                     }
                                     <a class="retail-detail" href="/products/@p.Slug">
                                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h6" /></svg>
-                                        @Ui.T("Xem chi tiết", "View details")
+                                        @Site.T(Ui.Lang, "Xem chi tiết", "View details")
                                     </a>
                                 </div>
                             </div>
@@ -392,10 +391,10 @@
 </section>
 
 @* ===== CERTIFICATIONS ===== *@
-<section class="vcc-section vcc-certifications kfm-certs" aria-label="@Ui.T("Chứng nhận tiêu chuẩn quốc tế", "International certifications")">
+<section class="vcc-section vcc-certifications kfm-certs" aria-label="@Site.T(Ui.Lang, "Chứng nhận tiêu chuẩn quốc tế", "International certifications")">
     <div class="vcc-cert-section">
-        <span class="vcc-eyebrow">@Ui.T("Chứng nhận", "Certifications")</span>
-        <h2>@Ui.T("Tiêu chuẩn an toàn quốc tế", "International quality standards")</h2>
+        <span class="vcc-eyebrow">@Site.T(Ui.Lang, "Chứng nhận", "Certifications")</span>
+        <h2>@Site.T(Ui.Lang, "Tiêu chuẩn an toàn quốc tế", "International quality standards")</h2>
         <div class="vcc-cert-grid">
             @foreach (var cert in _certifications)
             {
@@ -409,14 +408,14 @@
 </section>
 
 @* ===== B2B / OEM QUOTATION BANNER ===== *@
-<section class="vcc-rfq-banner kfm-rfq-banner" aria-label="@Ui.T("Báo giá sỉ và OEM", "Bulk and OEM quotation")">
+<section class="vcc-rfq-banner kfm-rfq-banner" aria-label="@Site.T(Ui.Lang, "Báo giá sỉ và OEM", "Bulk and OEM quotation")">
     <div class="vcc-container">
         <div>
             <span class="vcc-eyebrow">B2B EXPORT &amp; OEM</span>
-            <h2>@Ui.T("Cần báo giá sỉ hoặc OEM?", "Need a bulk or OEM quotation?")</h2>
-            <p>@Ui.T("Gửi yêu cầu và nhận phản hồi trong 24–48 giờ làm việc.", "Submit your request and receive a response within 24–48 business hours.")</p>
+            <h2>@Site.T(Ui.Lang, "Cần báo giá sỉ hoặc OEM?", "Need a bulk or OEM quotation?")</h2>
+            <p>@Site.T(Ui.Lang, "Gửi yêu cầu và nhận phản hồi trong 24–48 giờ làm việc.", "Submit your request and receive a response within 24–48 business hours.")</p>
         </div>
-        <a class="vcc-btn primary kfm-rfq-btn" href="/rfq">@Ui.T("Gửi yêu cầu báo giá", "Request quotation") →</a>
+        <a class="vcc-btn primary kfm-rfq-btn" href="/rfq">@Site.T(Ui.Lang, "Gửi yêu cầu báo giá", "Request quotation") →</a>
     </div>
 </section>
 
@@ -427,7 +426,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
         <div class="vcc-home-toast-body">
-            <strong>@Ui.T("Đã thêm vào giỏ hàng", "Added to cart")</strong>
+            <strong>@Site.T(Ui.Lang, "Đã thêm vào giỏ hàng", "Added to cart")</strong>
             <span>@_cartToast</span>
         </div>
     </div>

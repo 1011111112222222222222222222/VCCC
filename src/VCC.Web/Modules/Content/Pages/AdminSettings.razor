@@ -268,6 +268,12 @@
     b.AddAttribute(s++, "data-tab-id", "certs"); b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => SwitchTabAsync("certs")));
     b.AddContent(s++, "7. Chứng Nhận Quốc Tế");
     b.CloseElement();
+    b.OpenElement(s++, "button");
+    b.AddAttribute(s++, "type", "button");
+    b.AddAttribute(s++, "class", "admin-cms-tab " + (_tab == "texts" ? "active" : ""));
+    b.AddAttribute(s++, "onclick", EventCallback.Factory.Create(this, () => SwitchTabAsync("texts")));
+    b.AddContent(s++, "8. Chữ Trên Web");
+    b.CloseElement();
     b.CloseElement();
 
     if (!string.IsNullOrEmpty(_error))
@@ -279,7 +285,15 @@
         b.OpenElement(s++, "div"); b.AddAttribute(s++, "style", "padding:12px;background:#dcfce7;color:#15803d;border-radius:8px;margin-bottom:12px"); b.AddContent(s++, _ok); b.CloseElement();
     }
 
-    if (_tab == "certs")
+    if (_tab == "texts")
+    {
+        b.OpenComponent<AdminSiteTexts>(s++);
+        b.AddAttribute(s++, "OnSaved", EventCallback.Factory.Create<Dictionary<string, string>>(this, changes => {
+            foreach (var c in changes) if (c.Value == "") _data.Remove(c.Key); else _data[c.Key] = c.Value;
+        }));
+        b.CloseComponent();
+    }
+    else if (_tab == "certs")
     {
         b.OpenElement(s++, "div");
         b.AddAttribute(s++, "class", "vcc-admin-card admin-cms-card");
@@ -582,7 +596,7 @@ _ok = "Đã tải ảnh lên cho " + imgKey + ". Hãy bấm Lưu tất cả nộ
     private static string TabOf(string key) {
     // An khoa noi bo, khoa cu web khong doc, va noi dung HTML (sua o tab 4)
     if (new[] { "tabImg_", "tabGallery_", "aboutImg_", "aboutGallery_", "subpage_", "kpi", "heroTitle" }.Any(x => key.StartsWith(x, StringComparison.OrdinalIgnoreCase))
-        || key.Contains("_Content") || key.EndsWith("HtmlVi") || key.EndsWith("HtmlEn") || key == "aboutMenuJson") return "ignore";
+        || key.Contains("_Content") || key.EndsWith("HtmlVi") || key.EndsWith("HtmlEn") || key == "aboutMenuJson" || key.StartsWith("txt_")) return "ignore";
     if (key.StartsWith("metric")) return "kpi";
     if (key.Contains("_ContentVi", StringComparison.OrdinalIgnoreCase) || key.Contains("_ContentEn", StringComparison.OrdinalIgnoreCase))
     {
@@ -758,7 +772,7 @@ private async Task ReloadSettings() { _ok = null; await LoadSettingsAsync(); }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_loaded || _tab == "certs") { _lastTiptapContext = ""; return; }
+        if (!_loaded || _tab == "certs" || _tab == "texts") { _lastTiptapContext = ""; return; }
         var currentContext = $"{_tab}:{_activeSubpage}";
         if (_lastTiptapContext == currentContext) return;
         _lastTiptapContext = currentContext;

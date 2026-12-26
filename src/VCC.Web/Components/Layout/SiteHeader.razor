@@ -1,4 +1,4 @@
-@implements IDisposable
+﻿@implements IDisposable
 @using VCC.Web.Modules.Catalog
 @using VCC.Web.Modules.Content
 @inject UiState Ui
@@ -47,25 +47,25 @@
         <a class="vcc-logo" href="/" aria-label="Vietcold Chain"><img loading="lazy" decoding="async" src="/assets/images/branding/logo_vcc_header.webp" alt="Vietcold Chain (VCC)" /></a>
 
         <nav class="vcc-nav" aria-label="Main navigation">
-            <NavLink href="/" Match="NavLinkMatch.All">@Ui.T("Trang chủ", "Home")</NavLink>
+            <NavLink href="/" Match="NavLinkMatch.All">@Site.T(Ui.Lang, "Trang chủ", "Home")</NavLink>
             <ProductMenu />
 
             <div class="vcc-dropdown">
-                <NavLink href="/about">@Ui.T("Về chúng tôi", "About us") <span aria-hidden="true">▾</span></NavLink>
+                <NavLink href="/about">@Site.T(Ui.Lang, "Về chúng tôi", "About us") <span aria-hidden="true">▾</span></NavLink>
                 <div class="vcc-submenu">
 <VCC.Web.Components.Shared.AboutSubmenu />
 </div>
             </div>
 
-            <NavLink href="/contact">@Ui.T("Liên hệ", "Contact")</NavLink>
+            <NavLink href="/contact">@Site.T(Ui.Lang, "Liên hệ", "Contact")</NavLink>
         </nav>
 
         <div class="vcc-header-actions">
             <a class="vcc-hotline" href="tel:@Site.Text("hotlineCall", "0963543039")"><span aria-hidden="true">☎</span><strong>@Site.Text("hotline", "0963.543.039")</strong></a>
-            <button class="vcc-cart" type="button" aria-label="@Ui.T("Giỏ hàng", "Cart")"
+            <button class="vcc-cart" type="button" aria-label="@Site.T(Ui.Lang, "Giỏ hàng", "Cart")"
                     @onclick="OnCart" @onclick:stopPropagation="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L20.5 7H6.1M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>
-                <span>@Ui.T("Giỏ hàng", "Cart")</span>
+                <span>@Site.T(Ui.Lang, "Giỏ hàng", "Cart")</span>
                 @if (Cart.Count > 0)
                 {
                     <b>@Cart.Count</b>

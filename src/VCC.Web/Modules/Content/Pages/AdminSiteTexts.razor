@@ -1,0 +1,81 @@
+﻿@using System.Text.Json
+@using System.Text.Json.Nodes
+@using Microsoft.AspNetCore.Components.Web
+@using VCC.Web.Modules.Content
+@inject ContentApi Api
+@inject SiteContentState Site
+
+<div class="vcc-admin-card admin-cms-card">
+    <h2>Chữ đang hiển thị trên web</h2>
+    <p>Sửa xong bấm <b>Lưu chữ trang web</b>. Xóa trắng một ô để quay về chữ gốc.</p>
+    <div class="vcc-subpage-tabs">
+        @foreach (var p in SiteTexts.All.Select(x => x.Page).Distinct())
+        {
+            <button type="button" class="vcc-subpage-btn @(p == _page ? "active" : "")" @onclick="() => _page = p">@p</button>
+        }
+    </div>
+    @if (_message != null) { <p><b>@_message</b></p> }
+    @if (_data != null)
+    {
+        @foreach (var item in SiteTexts.All.Where(x => x.Page == _page))
+        {
+            <div @key="item" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:14px">
+                @foreach (var lang in new[] { "vi", "en" })
+                {
+                    var key = item.Key(lang);
+                    var original = lang == "en" ? item.En : item.Vi;
+                    <label>@lang.ToUpperInvariant()
+                        <textarea class="input" rows="3" style="width:100%" value="@Value(key, original)" @onchange="e => Change(key, original, e.Value?.ToString())"></textarea>
+                    </label>
+                }
+            </div>
+        }
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" style="margin-top:18px" disabled="@_busy" @onclick="Save">Lưu chữ trang web (@_changes.Count)</button>
+    }
+</div>
+
+@code {
+    [Parameter] public EventCallback<Dictionary<string, string>> OnSaved { get; set; }
+    private JsonObject? _data;
+    private readonly Dictionary<string, string> _changes = new();
+    private string _page = SiteTexts.All[0].Page;
+    private string? _message;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync() => _data = await ReadAsync();
+
+    private async Task<JsonObject?> ReadAsync()
+    {
+        var r = await Api.GetAsync();
+        if (!r.Ok || r.Data is null) { _message = r.Error; return null; }
+        try { return JsonNode.Parse(r.Data.Content) as JsonObject ?? new(); }
+        catch (JsonException) { _message = "JSON không hợp lệ."; return null; }
+    }
+
+    private string Value(string key, string original) =>
+        _changes.TryGetValue(key, out var c) ? (c == "" ? original : c) : _data?[key]?.ToString() ?? original;
+
+    private void Change(string key, string original, string? value) =>
+        _changes[key] = string.IsNullOrWhiteSpace(value) || value == original ? "" : value;
+
+    private async Task Save()
+    {
+        _busy = true;
+        try
+        {
+            // Doc ban moi nhat, chi thay cac o vua sua
+            var latest = await ReadAsync();
+            if (latest is null) return;
+            foreach (var (key, value) in _changes)
+                if (value == "") latest.Remove(key); else latest[key] = value;
+            var r = await Api.UpdateAsync(latest.ToJsonString());
+            if (!r.Ok) { _message = r.Error; return; }
+            await OnSaved.InvokeAsync(new Dictionary<string, string>(_changes));
+            _data = latest;
+            _changes.Clear();
+            await Site.EnsureAsync(force: true);
+            _message = "Đã lưu.";
+        }
+        finally { _busy = false; }
+    }
+}
