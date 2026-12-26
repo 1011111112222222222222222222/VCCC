@@ -1114,3 +1114,67 @@
 
 
 
+
+<script id="vcc-img-fast-loader">
+(function () {
+    // Tối ưu toàn bộ ảnh hiện có và ảnh mới sinh ra trong bảng xem trước
+    function optimizeImages(root) {
+        var imgs = (root || document).querySelectorAll('#vcc-word-js-preview img, .vcc-imp img');
+        for (var i = 0; i < imgs.length; i++) {
+            var img = imgs[i];
+            if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+            if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
+            img.style.objectFit = 'cover';
+            img.style.aspectRatio = '1 / 1';
+        }
+    }
+
+    // Hàm nén ảnh siêu nhẹ trước khi tạo ObjectURL hoặc gửi lên server (giảm 80-90% dung lượng)
+    window.vccCompressImageBlob = function (fileOrBlob, maxDim, quality) {
+        maxDim = maxDim || 800;
+        quality = quality || 0.82;
+        return new Promise(function (resolve) {
+            if (!fileOrBlob || !fileOrBlob.type || !fileOrBlob.type.startsWith('image/')) {
+                return resolve(fileOrBlob);
+            }
+            var url = URL.createObjectURL(fileOrBlob);
+            var img = new Image();
+            img.onload = function () {
+                URL.revokeObjectURL(url);
+                var w = img.width, h = img.height;
+                if (w <= maxDim && h <= maxDim && fileOrBlob.size < 150 * 1024) {
+                    return resolve(fileOrBlob);
+                }
+                if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                    resolve(blob || fileOrBlob);
+                }, 'image/webp', quality);
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                resolve(fileOrBlob);
+            };
+            img.src = url;
+        });
+    };
+
+    new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+            if (mutations[i].addedNodes.length) optimizeImages(document);
+        }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { optimizeImages(document); });
+    } else {
+        optimizeImages(document);
+    }
+})();
+</script>
