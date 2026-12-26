@@ -1,4 +1,4 @@
-﻿@using System.Text.Json
+@using System.Text.Json
 @using System.Text.Json.Nodes
 @using Microsoft.AspNetCore.Components.Forms
 
@@ -97,6 +97,52 @@
             slug == "about"
             || slug.EndsWith("/about");
 
+        // VCC-INFRA-DEFAULT-BEGIN
+        if (slug == "infrastructure")
+        {
+            return isVi
+                ? @"<h2>Hạ Tầng Chuỗi Cung Ứng Lạnh Công Nghiệp</h2>
+<p>Hệ thống kho lạnh tại Tây Ninh được thiết kế để phục vụ nhu cầu bảo quản nông sản và thực phẩm ở nhiều dải nhiệt độ khác nhau.</p>
+
+<h3>Các khu vực bảo quản</h3>
+<ul>
+<li>Kho mát: từ +2°C đến +15°C.</li>
+<li>Kho đông lạnh: từ -18°C đến -25°C.</li>
+<li>Khu vực cấp đông sâu: khoảng -40°C.</li>
+</ul>
+
+<h3>Quản lý và vận hành</h3>
+<ul>
+<li>Theo dõi và kiểm soát nhiệt độ trong quá trình bảo quản.</li>
+<li>Sắp xếp hàng hóa theo khu vực và điều kiện nhiệt độ phù hợp.</li>
+<li>Hỗ trợ tiếp nhận, lưu trữ và xuất hàng.</li>
+<li>Phục vụ nhu cầu bảo quản nông sản và thực phẩm xuất khẩu.</li>
+</ul>
+
+<h3>Vị trí và kết nối vận chuyển</h3>
+<p>Cơ sở tại khu vực Tây Ninh, kết nối với các tuyến vận chuyển hàng hóa và hệ thống cảng biển phục vụ hoạt động logistics.</p>"
+                : @"<h2>Industrial Cold Chain Infrastructure</h2>
+<p>Our cold storage infrastructure in Tay Ninh is designed to support agricultural products and food preservation across different temperature ranges.</p>
+
+<h3>Storage Zones</h3>
+<ul>
+<li>Chilled storage: +2°C to +15°C.</li>
+<li>Frozen storage: -18°C to -25°C.</li>
+<li>Deep-freeze area: approximately -40°C.</li>
+</ul>
+
+<h3>Storage Management and Operations</h3>
+<ul>
+<li>Temperature monitoring and control during storage.</li>
+<li>Organized product handling based on storage requirements.</li>
+<li>Support for receiving, storing and dispatching goods.</li>
+<li>Solutions for agricultural products and export-oriented food supply chains.</li>
+</ul>
+
+<h3>Location and Logistics Connectivity</h3>
+<p>Located in Tay Ninh, the facility connects with freight transportation routes and seaport infrastructure supporting logistics operations.</p>";
+        }
+        // VCC-INFRA-DEFAULT-END
         if (isCapDong)
         {
             return isVi
@@ -195,6 +241,65 @@
 
         return val ?? string.Empty;
     }
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        EnsureAllPagesSeeded();
+    }
+
+    // VCC-SEED-DATA-BEGIN
+    private void EnsureAllPagesSeeded()
+    {
+        if (Data is null)
+            return;
+
+        var originalPage = _page;
+
+        try
+        {
+            foreach (var page in Pages)
+            {
+                _page = page;
+
+                var keyVi = page.Key + "HtmlVi";
+                var keyEn = page.Key + "HtmlEn";
+
+                var valueVi = Get(keyVi);
+                var valueEn = Get(keyEn);
+
+                bool emptyVi =
+                    string.IsNullOrWhiteSpace(valueVi)
+                    || valueVi == "<p></p>"
+                    || valueVi == "<p><br></p>";
+
+                bool emptyEn =
+                    string.IsNullOrWhiteSpace(valueEn)
+                    || valueEn == "<p></p>"
+                    || valueEn == "<p><br></p>";
+
+                if (emptyVi)
+                {
+                    var defaultVi = GetSyncedValue(keyVi);
+
+                    if (!string.IsNullOrWhiteSpace(defaultVi))
+                        Data[keyVi] = defaultVi;
+                }
+
+                if (emptyEn)
+                {
+                    var defaultEn = GetSyncedValue(keyEn);
+
+                    if (!string.IsNullOrWhiteSpace(defaultEn))
+                        Data[keyEn] = defaultEn;
+                }
+            }
+        }
+        finally
+        {
+            _page = originalPage;
+        }
+    }
+    // VCC-SEED-DATA-END
     private sealed record PageInfo(string Slug, string Key, string Name, string Url);
 
     private static readonly PageInfo[] Pages =
