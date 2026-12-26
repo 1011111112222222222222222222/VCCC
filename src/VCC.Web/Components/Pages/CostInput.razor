@@ -1,12 +1,13 @@
 @page "/admin/costs"
 @layout AdminLayout
 @using System.Globalization
-@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
 @using VCC.Contracts.Catalog
 @using VCC.Web.Services
 @implements IDisposable
 @inject CatalogApi Api
 @inject AuthSession Session
+@inject IJSRuntime JS
 
 @if (Session.Role == Roles.Admin)
 {
@@ -24,7 +25,7 @@
 
         <label>
             Nhập từ file:
-            <InputFile @key="_fileInputKey" OnChange="OnFileSelectedAsync" accept=".xlsx,.docx,.pdf" disabled="@_isBusy" />
+            <input type="file" @key="_fileInputKey" @ref="_fileInput" @onchange="OnFileSelectedAsync" accept=".xlsx,.docx,.pdf" disabled="@_isBusy" />
         </label>
 
         @if (_dirtyIds.Count > 0)
@@ -84,6 +85,7 @@
     private string? _message;
     private bool _isBusy;
     private Guid _fileInputKey = Guid.NewGuid();
+    private ElementReference _fileInput;
     private List<SalesRow> _rows = new();
     private HashSet<string> _dirtyIds = new();
 
@@ -121,40 +123,25 @@
         }
     }
 
-    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
-    {
-        var file = e.File;
-        _isBusy = true;
-        _message = $"Đang đọc dữ liệu từ file '{file.Name}'...";
-        StateHasChanged();
-        await Task.Yield();
+    private sealed record FileRows(string Name, string[][] Rows);
 
-        var stage = "chuẩn bị";
+    private async Task OnFileSelectedAsync()
+    {
+        _isBusy = true;
+        _message = "Đang đọc file...";
+        StateHasChanged();
+
         try
         {
             if (_rows.Count == 0) await LoadAsync();
 
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            stage = "tải file lên server";
-            using var data = new MemoryStream();
-            using (var upload = new CancellationTokenSource(TimeSpan.FromSeconds(90)))
-            {
-                await using var stream = file.OpenReadStream(10 * 1024 * 1024, upload.Token);
-                await stream.CopyToAsync(data, upload.Token);
-            }
-            var uploadSeconds = timer.Elapsed.TotalSeconds;
-
-            data.Position = 0;
-            stage = "phân tích file";
-            _message = $"Đã tải lên sau {uploadSeconds:0.0}s, đang phân tích...";
-            StateHasChanged();
-            timer.Restart();
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            var items = await CostFileParser.ParseAsync(data, file.Name, cts.Token);
-            var info = $"{file.Size / 1024} KB, tải {uploadSeconds:0.0}s, phân tích {timer.Elapsed.TotalSeconds:0.0}s";
+            var file = await JS.InvokeAsync<FileRows>("vccCost.read", _fileInput);
+            var items = CostFileParser.FromRows(file.Rows);
+            var info = $"{timer.Elapsed.TotalSeconds:0.0}s";
             if (items.Count == 0)
             {
-                _message = $"Không tìm thấy dòng hợp lệ trong '{file.Name}'. Thứ tự cột: Tên sản phẩm, Giá vốn, Chi phí.";
+                _message = $"Không tìm thấy giá trong '{file.Name}'. Cần các cột: Tên sản phẩm, Giá vốn, Chi phí.";
                 return;
             }
 
@@ -193,7 +180,7 @@
         }
         catch (OperationCanceledException)
         {
-            _message = $"Quá thời gian ở bước {stage} ({file.Size / 1024} KB).";
+            _message = "Trình duyệt đọc file quá lâu, hãy thử file nhỏ hơn.";
         }
         catch (Exception ex)
         {

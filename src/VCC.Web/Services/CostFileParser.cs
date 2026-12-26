@@ -1,145 +1,24 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Wordprocessing;
-using UglyToad.PdfPig;
 
 namespace VCC.Web.Services;
 
+// Phân tích các dòng chữ đã được trình duyệt đọc ra (xem wwwroot/js/cost-import.js)
 public static class CostFileParser
 {
     public record ParsedCostItem(string ProductName, decimal UnitCost, decimal Expense);
 
-    public static async Task<List<ParsedCostItem>> ParseAsync(Stream fileStream, string fileName, CancellationToken ct = default)
-    {
-        var mem = new MemoryStream();
-        await fileStream.CopyToAsync(mem, ct);
-        mem.Position = 0;
-        var ext = Path.GetExtension(fileName).ToLowerInvariant();
-
-        return await Task.Run(() =>
-        {
-            using (mem)
-            {
-                return ext switch
-                {
-                    ".xlsx" => ParseExcel(mem, ct),
-                    ".docx" => ParseWord(mem, ct),
-                    ".pdf" => ParsePdf(mem, ct),
-                    _ => throw new InvalidOperationException("Chỉ hỗ trợ file .docx, .xlsx và .pdf")
-                };
-            }
-        }, ct);
-    }
-
-    private static List<ParsedCostItem> ParseExcel(Stream stream, CancellationToken ct)
+    public static List<ParsedCostItem> FromRows(IEnumerable<string[]> rows)
     {
         var results = new List<ParsedCostItem>();
-        using var doc = SpreadsheetDocument.Open(stream, false);
-        var wbPart = doc.WorkbookPart;
-        if (wbPart?.Workbook == null) return results;
-
-        var shared = new List<string>();
-        if (wbPart.SharedStringTablePart != null)
+        foreach (var row in rows)
         {
-            using var sst = OpenXmlReader.Create(wbPart.SharedStringTablePart);
-            while (sst.Read())
-            {
-                if (sst.ElementType == typeof(SharedStringItem) && sst.IsStartElement)
-                    shared.Add(((SharedStringItem)sst.LoadCurrentElement()!).InnerText.Trim());
-            }
-        }
-
-        var sheet = wbPart.Workbook.Descendants<Sheet>().FirstOrDefault();
-        if (sheet?.Id?.Value == null) return results;
-
-        using var reader = OpenXmlReader.Create((WorksheetPart)wbPart.GetPartById(sheet.Id.Value));
-        var rowCount = 0;
-        while (reader.Read())
-        {
-            if (reader.ElementType != typeof(Row) || !reader.IsStartElement) continue;
-            ct.ThrowIfCancellationRequested();
-            if (++rowCount > 3000) break;
-
-            var row = (Row)reader.LoadCurrentElement()!;
-            var cells = row.Elements<Cell>()
-                .Select(c => GetCellText(c, shared))
-                .Where(t => !string.IsNullOrWhiteSpace(t))
-                .ToList();
-
-            if (TryExtractRow(cells, out var item)) results.Add(item);
-        }
-        return results;
-    }
-
-    private static string GetCellText(Cell cell, List<string> shared)
-    {
-        var val = (cell.CellValue?.InnerText ?? cell.InnerText).Trim();
-        var type = cell.DataType?.Value;
-
-        if (type == CellValues.SharedString)
-            return int.TryParse(val, out var i) && i >= 0 && i < shared.Count ? shared[i] : "";
-
-        // Ô số: làm tròn về đồng để "12.500" (12 phẩy 5) không bị hiểu thành 12500
-        if ((type == null || type == CellValues.Number) &&
-            decimal.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out var n))
-            return Math.Round(n, 0).ToString("0", CultureInfo.InvariantCulture);
-
-        return val;
-    }
-
-    private static List<ParsedCostItem> ParseWord(Stream stream, CancellationToken ct)
-    {
-        var results = new List<ParsedCostItem>();
-        using var doc = WordprocessingDocument.Open(stream, false);
-        var body = doc.MainDocumentPart?.Document?.Body;
-        if (body == null) return results;
-
-        foreach (var table in body.Elements<DocumentFormat.OpenXml.Wordprocessing.Table>())
-        {
-            foreach (var tr in table.Elements<TableRow>())
-            {
-                ct.ThrowIfCancellationRequested();
-                var cells = tr.Elements<TableCell>()
-                    .Select(tc => tc.InnerText.Trim())
-                    .Where(t => !string.IsNullOrWhiteSpace(t))
-                    .ToList();
-
-                if (TryExtractRow(cells, out var item)) results.Add(item);
-            }
-        }
-
-        if (results.Count == 0)
-        {
-            foreach (var p in body.Elements<Paragraph>())
-            {
-                ct.ThrowIfCancellationRequested();
-                if (TryExtractFromLine(p.InnerText, out var item)) results.Add(item);
-            }
-        }
-        return results;
-    }
-
-    private static List<ParsedCostItem> ParsePdf(Stream stream, CancellationToken ct)
-    {
-        var results = new List<ParsedCostItem>();
-        using var pdf = PdfDocument.Open(stream);
-
-        foreach (var page in pdf.GetPages().Take(30))
-        {
-            ct.ThrowIfCancellationRequested();
-            var lines = page.GetWords()
-                .GroupBy(w => Math.Round(w.BoundingBox.Bottom / 5.0))
-                .OrderByDescending(g => g.Key);
-
-            foreach (var line in lines)
-            {
-                var text = string.Join(" ", line.OrderBy(w => w.BoundingBox.Left).Select(w => w.Text));
-                if (TryExtractFromLine(text, out var item)) results.Add(item);
-            }
+            ParsedCostItem item;
+            var ok = row.Length >= 2
+                ? TryExtractRow(row.ToList(), out item)
+                : TryExtractFromLine(row.FirstOrDefault() ?? "", out item);
+            if (ok) results.Add(item);
         }
         return results;
     }
