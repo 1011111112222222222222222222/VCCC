@@ -332,14 +332,30 @@
         }
     }
 
-    // Dùng Event Delegation trên document để bắt mọi cú click kể cả khi Blazor re-render
-    document.addEventListener('click', function (e) {
+    // Bộ xử lý phản hồi tức thì (0ms) ngay khi chạm/click, miễn nhiễm với Blazor re-render và chống lặp 2 lần
+    var _lastChatActionTs = 0;
+    function handleChatInteract(e) {
         var target = e.target;
-        if (!target) return;
+        if (!target || !target.closest) return;
+
+        var closeBtn = target.closest('#vcc-chat-close-btn');
+        var openBtn  = target.closest('#vcc-chat-btn');
+        var qBtn     = target.closest('#vcc-quick-replies button');
+        var phoneBtn = target.closest('#vcc-chat-phone-btn');
+
+        if (!closeBtn && !openBtn && !qBtn && !phoneBtn) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+
+        // Chống kích hoạt đúp giữa pointerdown và click (trong vòng 350ms)
+        var now = Date.now();
+        if (now - _lastChatActionTs < 350) return;
+        _lastChatActionTs = now;
 
         // 1. Nút đóng X
-        if (target.closest('#vcc-chat-close-btn')) {
-            e.preventDefault();
+        if (closeBtn) {
             var w = document.getElementById('vcc-chat-win');
             var b = document.getElementById('vcc-chat-btn');
             if (w) w.style.display = 'none';
@@ -348,8 +364,7 @@
         }
 
         // 2. Nút mở lại khung chat
-        if (target.closest('#vcc-chat-btn')) {
-            e.preventDefault();
+        if (openBtn) {
             var w = document.getElementById('vcc-chat-win');
             var b = document.getElementById('vcc-chat-btn');
             if (w) w.style.display = 'flex';
@@ -358,16 +373,14 @@
         }
 
         // 3. Các nút gợi ý nhanh
-        var qBtn = target.closest('#vcc-quick-replies button');
         if (qBtn) {
-            e.preventDefault();
-            askBot(qBtn.getAttribute('data-q') || qBtn.textContent);
+            var question = qBtn.getAttribute('data-q') || qBtn.textContent;
+            askBot(question);
             return;
         }
 
         // 4. Nút lưu SĐT/Zalo
-        if (target.closest('#vcc-chat-phone-btn')) {
-            e.preventDefault();
+        if (phoneBtn) {
             var pInp = document.getElementById('vcc-chat-phone-input');
             if (!pInp || !pInp.value.trim()) return;
             savedPhone = pInp.value.trim();
@@ -386,7 +399,10 @@
             }).catch(function () {});
             return;
         }
-    }, true);
+    }
+
+    document.addEventListener('pointerdown', handleChatInteract, true);
+    document.addEventListener('click', handleChatInteract, true);
 
     // 5. Gửi form câu hỏi (Enter hoặc bấm nút gửi ➤)
     document.addEventListener('submit', function (e) {
