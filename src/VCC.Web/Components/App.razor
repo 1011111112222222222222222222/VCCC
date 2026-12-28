@@ -268,7 +268,7 @@
         var matches = findMatchingProducts(q);
         if (!matches.length) matches = timTheoTu(q, _vccCachedProducts);
         var tu = ' ' + (q || '').toLowerCase().normalize('NFC').trim() + ' ';
-        if (!matches.length && (tu.includes(' s\u1ea7u ') || tu.includes(' sau rieng '))) {
+        if (!matches.length && /s\u1ea7u|sau rieng|\bri[\s-]*6\b|mon\s*thong/.test(lower)) {
             return 'D\u1ea1 anh/ch\u1ecb \u0111ang h\u1ecfi v\u1ec1 s\u1ea7u ri\u00eang \u0111\u00fang kh\u00f4ng \u1ea1? VCC c\u00f3 s\u1ea7u ri\u00eang Ri6 s\u1ea5y th\u0103ng hoa v\u00e0 s\u1ea7u ri\u00eang Ri6/Monthong c\u1ea5p \u0111\u00f4ng IQF. Anh/ch\u1ecb quan t\u00e2m lo\u1ea1i n\u00e0o \u1ea1?';
         }
         if (matches.length > 0) {

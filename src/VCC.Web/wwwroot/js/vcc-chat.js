@@ -41,7 +41,7 @@
     function getSmartReply(q) {
         var s = q.toLowerCase();
         function has(words) { return words.some(function (w) { return s.includes(w); }); }
-        if (has(['sầu riêng', 'sau rieng', 'sầu']))
+        if (has(['s\u1ea7u', 'sau rieng', 'ri6', 'ri 6', 'ri-6', 'monthong']))
             return 'Dạ Vietcold Chain hiện có sẵn Sầu Riêng Sấy Thăng Hoa (giòn xốp, giữ trọn vị béo thơm tự nhiên) và Sầu Riêng Cấp Đông IQF (múi/cơm sầu riêng xuất khẩu). Anh/chị cần báo giá bán lẻ hay nhập sỉ/OEM số lượng lớn để em gửi bảng giá chi tiết ạ?';
         if (has(['sỉ', 'oem', 'xuất khẩu', 'wholesale']))
             return 'Dạ với đơn hàng sỉ / gia công nhãn riêng OEM, Vietcold Chain hỗ trợ MOQ linh hoạt, đầy đủ chứng nhận FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo hoặc gọi Hotline 0963.543.039 để nhận bảng giá sỉ chi tiết nhé!';

@@ -273,7 +273,7 @@ public class AnalyticsController(
             }
         }
 
-        if (lower.Contains("sầu riêng", StringComparison.OrdinalIgnoreCase) || lower.Contains("sau rieng", StringComparison.OrdinalIgnoreCase) || lower.Contains("sầu", StringComparison.OrdinalIgnoreCase))
+        if (lower.Contains("s\u1ea7u") || System.Text.RegularExpressions.Regex.IsMatch(RemoveDiacritics(q), @"\b(ri\s*6|mon\s*thong|sau\s*rieng)\b"))
         {
             return "Dạ Vietcold Chain hiện có sẵn Sầu Riêng Sấy Thăng Hoa (giòn xốp, giữ trọn vị béo thơm tự nhiên) và Sầu Riêng Cấp Đông IQF (múi/cơm sầu riêng xuất khẩu). Anh/chị cần báo giá bán lẻ hay nhập sỉ/OEM số lượng lớn để em gửi bảng giá chi tiết ạ?";
         }
@@ -345,6 +345,7 @@ public class AnalyticsController(
                 2. Chỉ dựa trên DANH SÁCH SẢN PHẨM dưới đây, không tự bịa giá.
                 3. Nếu khách hỏi giá sỉ/OEM hoặc sản phẩm chưa niêm yết giá, mời khách để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline 0963.543.039.
                 4. Trả lời bằng tiếng Việt (nếu khách nhắn tiếng Anh thì trả lời bằng tiếng Anh).
+                5. "Ri6" and "Monthong" are durian varieties. A short message with these names is a question about durian.
                 DANH SÁCH SẢN PHẨM HIỆN CÓ CỦA VCC:
                 {catalogText}
                 LỊCH SỬ TRÒ CHUYỆN GẦN ĐÂY:
