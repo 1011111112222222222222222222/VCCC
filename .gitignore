@@ -19,3 +19,5 @@ Backups/
 backup-*/
 *.bak
 *.log
+.vercel
+.env*

@@ -1882,3 +1882,21 @@ main img[src*="/uploads/about/"]:hover {
     opacity: 1 !important;
     text-shadow: none !important;
 }
+
+/* === FIX: Nhan chung nhan tren the san pham (.vcc-cert-badges) === */
+.vcc-cert-badges span,
+.vcc-cert-badges > *,
+.vcc-cert-badge {
+    background: rgba(255, 255, 255, 0.96) !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.3px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+    backdrop-filter: blur(4px) !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+}
