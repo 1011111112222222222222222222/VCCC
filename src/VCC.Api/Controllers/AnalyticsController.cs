@@ -273,6 +273,10 @@ public class AnalyticsController(
             }
         }
 
+        if (lower.Contains("sầu riêng", StringComparison.OrdinalIgnoreCase) || lower.Contains("sau rieng", StringComparison.OrdinalIgnoreCase) || lower.Contains("sầu", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Dạ Vietcold Chain hiện có sẵn Sầu Riêng Sấy Thăng Hoa (giòn xốp, giữ trọn vị béo thơm tự nhiên) và Sầu Riêng Cấp Đông IQF (múi/cơm sầu riêng xuất khẩu). Anh/chị cần báo giá bán lẻ hay nhập sỉ/OEM số lượng lớn để em gửi bảng giá chi tiết ạ?";
+        }
         return "Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.";
     }
 
@@ -404,5 +408,6 @@ public class ChatSendRes { public bool Ok { get; set; } public string? BotReply 
 public class DailyStatDto { public DateTime Date { get; set; } public int TotalViews { get; set; } public int UniqueVisitors { get; set; } }
 public class ChatSessionDto { public string SessionId { get; set; } = ""; public string CustomerName { get; set; } = ""; public string CustomerPhone { get; set; } = ""; public string LastMessage { get; set; } = ""; public DateTime LastTime { get; set; } public int UnreadCount { get; set; } }
 public class ChatMsgDto { public string Sender { get; set; } = ""; public string Message { get; set; } = ""; public DateTime CreatedAt { get; set; } }
+
 
 

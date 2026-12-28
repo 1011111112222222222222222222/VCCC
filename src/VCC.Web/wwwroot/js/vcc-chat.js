@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
     if (window.vccChatReady) return;
     window.vccChatReady = true;
 
@@ -49,6 +49,9 @@
             return 'Dạ hệ thống kho lạnh công nghiệp 15.000m² của VCC tại Tây Ninh và TP.HCM đạt chuẩn nhiệt độ âm sâu (-40°C đến +15°C). Anh/chị liên hệ Hotline/Zalo 0963.543.039 để khảo sát và nhận báo giá thuê kho nhé!';
         if (has(['giá', 'bán lẻ', 'mua']))
             return 'Dạ các dòng trái cây & sữa chua sấy thăng hoa đang có giá bán lẻ từ 39.000đ – 79.000đ/gói. Anh/chị có thể bấm "+ Giỏ hàng" ngay trên trang hoặc nhắn tên sản phẩm em báo giá chi tiết ạ!';
+        if (/sầu riêng|sau rieng|sầu/i.test(id)) {
+            return 'Dạ Vietcold Chain hiện có sẵn Sầu Riêng Sấy Thăng Hoa (giòn xốp, giữ trọn vị béo thơm tự nhiên) và Sầu Riêng Cấp Đông IQF (múi/cơm sầu riêng xuất khẩu). Anh/chị cần báo giá bán lẻ hay nhập sỉ/OEM số lượng lớn để em gửi bảng giá chi tiết ạ?';
+        }
         return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Anh/chị vui lòng để lại SĐT/Zalo hoặc gọi 0963.543.039 để được tư vấn chi tiết ạ.';
     }
 
