@@ -2147,3 +2147,56 @@ main img[src*="/uploads/about/"]:hover {
     font-weight: 700 !important;
     color: #0f172a !important;
 }
+
+/* === FIX TRIET DE: Xoa sach khung vien chong cheo o muc Tieu chuan an toan quoc te === */
+.vcc-section,
+.vcc-certifications,
+.kfm-certs,
+section:has(.vcc-cert-grid),
+div:has(> .vcc-cert-grid),
+.vcc-cert-section,
+.kfm-cert-section {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* Go bo luon khung vien thua cua luoi bao ngoai 4 the -> de 4 the dung doc lap thoang dep */
+.vcc-cert-grid,
+.kfm-cert-grid {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 18px !important;
+}
+
+/* Moi the chung nhan la 1 card trang sach se, co vien manh tinh te */
+.vcc-cert-card,
+.kfm-cert-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06) !important;
+    padding: 24px 16px 20px !important;
+}
+
+/* Lam phang thanh ten FDA / HACCP / ISO 22000 / HALAL ben trong the (xoa vien + bong do thua) */
+.vcc-cert-card strong,
+.kfm-cert-card strong,
+.vcc-cert-card > span:last-child,
+.kfm-cert-card > span:last-child {
+    background: #f1f5f9 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 999px !important;
+    padding: 6px 20px !important;
+    width: auto !important;
+    min-width: 110px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+}
