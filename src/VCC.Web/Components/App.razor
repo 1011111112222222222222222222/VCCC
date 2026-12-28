@@ -221,6 +221,29 @@
         }
         // === END AUTO-UPGRADE ===
 
+        // === AUTO-UPGRADE: Tu van tu nhien (Sau rieng, Hoa/Say thang hoa, Sua chua, Xoai...) ===
+        const _vccMsg = String(text || '').trim().toLowerCase();
+        if (_vccMsg.includes('s\u1ea7u ri\u00eang') || _vccMsg.includes('sau rieng') || _vccMsg.includes('ri6')) {
+            return 'D\u1ea1 Vietcold Chain hi\u1ec7n c\u00f3 2 d\u00f2ng S\u1ea7u Ri\u00eang Ri6 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t \u0111\u01b0\u1ee3c \u01b0a chu\u1ed9ng: S\u1ea7u ri\u00eang m\u00fai s\u1ea5y th\u0103ng hoa (30g) gi\u00f2n x\u1ed1p tan ngay trong mi\u1ec7ng v\u00e0 S\u1ea7u ri\u00eang kem s\u1ea5y th\u0103ng hoa (30g) b\u00e9o ng\u1eady th\u01a1m l\u1eebng (ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9). Anh/ch\u1ecb quan t\u00e2m mua l\u1ebb d\u00f9ng th\u1eed hay nh\u1eadp s\u1ec9/OEM \u1ea1?';
+        }
+        if (_vccMsg === 'hoa' || _vccMsg.includes('th\u0103ng hoa') || _vccMsg.includes('thang hoa') || _vccMsg.includes('s\u1ea5y hoa')) {
+            return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) t\u1ea1i Vietcold Chain gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc, h\u00ecnh d\u00e1ng v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t t\u1ef1 nhi\u00ean, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c s\u1ea5y th\u0103ng hoa hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, v\u00e0 Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem b\u00e1o gi\u00e1 d\u00f2ng n\u00e0o \u1ea1?';
+        }
+        if (_vccMsg.includes('s\u1eefa chua') || _vccMsg.includes('sua chua') || _vccMsg.includes('7 v\u1ecb') || _vccMsg.includes('7 vi')) {
+            return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi \u0111\u1ee7 7 v\u1ecb: D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n (v\u00e0 g\u00f3i Mix 7 v\u1ecb). Vi\u00ean s\u1eefa chua gi\u00f2n x\u1ed1p, chua ng\u1ecdt thanh m\u00e1t, gi\u00e0u l\u1ee3i khu\u1ea9n. Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u0111\u1ec3 em t\u01b0 v\u1ea5n chi ti\u1ebft \u1ea1?';
+        }
+        if (_vccMsg.includes('xo\u00e0i') || _vccMsg.includes('xoai')) {
+            return 'D\u1ea1 d\u00f2ng Xo\u00e0i b\u00ean Vietcold Chain c\u00f3 \u0111\u1ee7 c\u1ea3 3 d\u00f2ng: Xo\u00e0i s\u1ea5y th\u0103ng hoa gi\u00f2n x\u1ed1p, Xo\u00e0i s\u1ea5y gi\u00f2n (nguy\u00ean b\u1ea3n & l\u1eafc ph\u00f4 mai) v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo 250g (nguy\u00ean b\u1ea3n, mu\u1ed1i \u1edbt, nh\u00fang matcha, nh\u00fang socola). Anh/ch\u1ecb th\u00edch d\u00f2ng gi\u00f2n hay d\u1ebbo \u1ea1?';
+        }
+        if (_vccMsg.includes('chu\u1ed1i') || _vccMsg.includes('chuoi') || _vccMsg.includes('m\u00edt') || _vccMsg.includes('mit') || _vccMsg.includes('khoai')) {
+            return 'D\u1ea1 b\u00ean em c\u00f3 Chu\u1ed1i s\u1ea5y th\u0103ng hoa gi\u00f2n x\u1ed1p t\u1ef1 nhi\u00ean, c\u00f9ng nh\u00f3m S\u1ea5y Gi\u00f2n g\u1ed3m M\u00edt s\u1ea5y gi\u00f2n (70g), Khoai lang s\u1ea5y gi\u00f2n (100g) v\u00e0 Khoai m\u00f4n s\u1ea5y gi\u00f2n \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL. Anh/ch\u1ecb c\u1ea7n \u0111\u1eb7t l\u1ebb hay l\u1ea5y s\u1ec9 \u1ea1?';
+        }
+        if (_vccMsg.includes('d\u1ebbo') || _vccMsg.includes('deo') || _vccMsg.includes('thanh long') || _vccMsg.includes('chanh d\u00e2y') || _vccMsg.includes('th\u01a1m')) {
+            return 'D\u1ea1 nh\u00f3m Tr\u00e1i C\u00e2y S\u1ea5y D\u1ebbo t\u1ef1 nhi\u00ean b\u00ean em g\u1ed3m: Xo\u00e0i s\u1ea5y d\u1ebbo (250g), Xo\u00e0i mu\u1ed1i \u1edbt, Xo\u00e0i nh\u00fang matcha/socola, Chanh d\u00e2y s\u1ea5y d\u1ebbo, Thanh long \u0111\u1ecf/tr\u1eafng s\u1ea5y d\u1ebbo v\u00e0 Th\u01a1m s\u1ea5y d\u1ebbo. Anh/ch\u1ecb \u0111ang t\u00ecm m\u1eb7t h\u00e0ng n\u00e0o \u1ea1?';
+        }
+        if (_vccMsg.includes('gi\u00e1') || _vccMsg.includes('gia') || _vccMsg.includes('s\u1ec9') || _vccMsg.includes('si') || _vccMsg.includes('oem') || _vccMsg.includes('m\u1eabu') || _vccMsg.includes('mau')) {
+            return 'D\u1ea1 b\u00ean em h\u1ed7 tr\u1ee3 c\u1ea3 mua l\u1ebb tr\u00ean web, \u0111\u01a1n s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111\u1ec3 l\u1ea1i S\u0110T/Zalo ho\u1eb7c nh\u1eafn t\u00ean s\u1ea3n ph\u1ea9m + s\u1ed1 l\u01b0\u1ee3ng d\u1ef1 ki\u1ebfn \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 t\u1ed1t nh\u1ea5t nh\u00e9!';
+        }
         if (!body) return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
         var row = document.createElement('div');
         row.className = 'msg ' + (sender === 'me' ? 'me' : 'bot');
