@@ -12,3 +12,10 @@ _backup_chatbot_*/
 
 _backup_*/
 appsettings.Development.json
+
+# Bỏ qua các thư mục build và sao lưu nặng
+_publish_somee/
+Backups/
+backup-*/
+*.bak
+*.log
