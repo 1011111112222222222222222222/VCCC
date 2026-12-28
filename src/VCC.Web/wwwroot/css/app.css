@@ -2114,3 +2114,36 @@ main img[src*="/uploads/about/"]:hover {
         line-height: 1.3 !important;
     }
 }
+
+/* === FIX: Go bo khung vien chong cheo o muc Tieu chuan an toan quoc te === */
+.vcc-cert-section,
+.vcc-cert-section .vcc-container {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+}
+
+/* Giu duy nhat 1 khung bao gon gang cho luoi 4 chung nhan */
+.vcc-cert-section .vcc-cert-grid {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    padding: 24px !important;
+    box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Lam sach thanh ten chung nhan phia duoi logo (bo vien thua chong cheo) */
+.vcc-cert-section .vcc-cert-grid .vcc-cert-card strong,
+.vcc-cert-section .vcc-cert-grid .kfm-cert-card strong {
+    background: #f8fafc !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    padding: 6px 16px !important;
+    width: 100% !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+}
