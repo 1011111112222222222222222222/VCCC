@@ -189,6 +189,38 @@
 
     function appendMsg(sender, text) {
         var body = document.getElementById('vcc-chat-body');
+// === AUTO-UPGRADE: Tu van tu nhien theo tu khoa ngan (sau rieng, hoa, sua chua, xoai...) ===
+        var _vccQ = (message ?? string.Empty).Trim().ToLowerInvariant();
+        if (_vccQ.Contains("sầu riêng") || _vccQ.Contains("sau rieng") || _vccQ.Contains("ri6"))
+        {
+            return "Dạ Vietcold Chain hiện có 2 dòng Sầu Riêng Ri6 Sấy Thăng Hoa (-40°C) rất được ưa chuộng: Sầu riêng múi sấy thăng hoa (30g) giòn xốp tan ngay trong miệng và Sầu riêng kem sấy thăng hoa (30g) béo ngậy thơm lừng (ngoài ra có sầu riêng múi/cơm cấp đông IQF cho khách sỉ). Anh/chị quan tâm mua lẻ dùng thử hay nhập sỉ/OEM ạ?";
+        }
+        if (_vccQ == "hoa" || _vccQ.Contains("thăng hoa") || _vccQ.Contains("thang hoa") || _vccQ.Contains("sấy hoa"))
+        {
+            return "Dạ công nghệ Sấy Thăng Hoa (-40°C) tại Vietcold Chain giữ nguyên 98% màu sắc, hình dáng và dưỡng chất tự nhiên, giòn tan không chiên dầu. Danh mục sấy thăng hoa hiện có: Sữa chua sấy (7 vị), Sầu riêng múi & kem, Xoài, và Chuối. Anh/chị muốn xem báo giá dòng nào ạ?";
+        }
+        if (_vccQ.Contains("sữa chua") || _vccQ.Contains("sua chua") || _vccQ.Contains("7 vị") || _vccQ.Contains("7 vi"))
+        {
+            return "Dạ Sữa Chua Sấy Thăng Hoa bên em có gói 20g và 40g với đủ 7 vị: Dâu, Việt quất, Chanh dây, Đào, Dưa lưới, Kiwi, Nguyên bản (và gói Mix 7 vị). Viên sữa chua giòn xốp, chua ngọt thanh mát, giàu lợi khuẩn. Anh/chị thích vị nào để em tư vấn chi tiết ạ?";
+        }
+        if (_vccQ.Contains("xoài") || _vccQ.Contains("xoai"))
+        {
+            return "Dạ dòng Xoài bên Vietcold Chain có đủ 3 dòng: Xoài sấy thăng hoa giòn xốp, Xoài sấy giòn (vị nguyên bản & lắc phô mai) và Xoài sấy dẻo 250g (nguyên bản, muối ớt, nhúng matcha, nhúng socola đen/trắng). Anh/chị thích dòng giòn hay dẻo ạ?";
+        }
+        if (_vccQ.Contains("chuối") || _vccQ.Contains("chuoi") || _vccQ.Contains("mít") || _vccQ.Contains("mit") || _vccQ.Contains("khoai"))
+        {
+            return "Dạ bên em có Chuối sấy thăng hoa giòn xốp tự nhiên, cùng nhóm Sấy Giòn gồm Mít sấy giòn (70g), Khoai lang sấy giòn (100g) và Khoai môn sấy giòn đạt chuẩn FDA, HACCP, ISO 22000, HALAL. Anh/chị cần đặt lẻ hay lấy sỉ ạ?";
+        }
+        if (_vccQ.Contains("sấy dẻo") || _vccQ.Contains("say deo") || _vccQ.Contains("dẻo") || _vccQ.Contains("deo") || _vccQ.Contains("thanh long") || _vccQ.Contains("chanh dây") || _vccQ.Contains("thơm"))
+        {
+            return "Dạ nhóm Trái Cây Sấy Dẻo tự nhiên bên em gồm: Xoài sấy dẻo (250g), Xoài muối ớt, Xoài nhúng matcha/socola, Chanh dây sấy dẻo, Thanh long đỏ/trắng sấy dẻo và Thơm sấy dẻo. Anh/chị đang tìm mặt hàng nào ạ?";
+        }
+        if (_vccQ.Contains("giá") || _vccQ.Contains("gia") || _vccQ.Contains("sỉ") || _vccQ.Contains("si") || _vccQ.Contains("oem") || _vccQ.Contains("mẫu") || _vccQ.Contains("mau"))
+        {
+            return "Dạ bên em hỗ trợ cả mua lẻ trên web, đơn sỉ thùng (Bulk) và gia công nhãn riêng (OEM/ODM) kèm COA từng lô. Anh/chị để lại SĐT/Zalo hoặc nhắn tên sản phẩm + số lượng dự kiến để em gửi bảng giá tốt nhất nhé!";
+        }
+        // === END AUTO-UPGRADE ===
+
         if (!body) return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
         var row = document.createElement('div');
         row.className = 'msg ' + (sender === 'me' ? 'me' : 'bot');
