@@ -195,6 +195,37 @@ public class AnalyticsController(
         }
     }
 
+    [HttpPost("chat/send")]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+    public async Task<IActionResult> SendChat([FromBody] ChatSendReq req, CancellationToken ct)
+    {
+        var text = (req.Message ?? "").Trim();
+        if (text.Length == 0 || string.IsNullOrWhiteSpace(req.SessionId)) return BadRequest();
+        if (text.Length > 1000) text = text.Substring(0, 1000);
+
+        async Task SaveAsync(string sender, string message)
+        {
+            try
+            {
+                db.ChatMessages.Add(new VCC.Domain.Analytics.ChatMessage
+                {
+                    SessionId = req.SessionId, Sender = sender, Message = message,
+                    CustomerName = req.CustomerName, CustomerPhone = req.CustomerPhone
+                });
+                await db.SaveChangesAsync(ct);
+            }
+            catch (Exception ex) { Console.WriteLine($"[CHAT SAVE ERROR] {ex.Message}"); }
+        }
+
+        await SaveAsync("Customer", text);
+        var reply = text.StartsWith("Khách để lại SĐT")
+            ? "Dạ em đã nhận số của anh/chị, bên em sẽ liên hệ sớm ạ."
+            : await GenerateGeminiReplyAsync(req.SessionId, text, ct);
+        await SaveAsync("Bot", reply);
+
+        return Ok(new ChatSendRes { Ok = true, BotReply = reply });
+    }
+
     private bool IsStaff() =>
         User.IsInRole("ADMIN") || User.IsInRole("MANAGER") || User.IsInRole("SALE");
 
