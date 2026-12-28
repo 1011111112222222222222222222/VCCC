@@ -215,69 +215,25 @@ public class AnalyticsController(
 
     private async Task<string> GetFastLocalFallbackAsync(string? q, CancellationToken ct = default)
     {
-        var lower = (q ?? "").ToLowerInvariant();
-        if (lower.Contains("cấp đông") || lower.Contains("cap dong") || lower.Contains("iqf") || lower.Contains("đông lạnh"))
-            return "Dạ công nghệ Cấp Đông Nhanh Rời Từng Phần (IQF) tại Vietcold Chain sử dụng dải nhiệt độ âm sâu (-35°C đến -45°C) giúp giữ trọn 98% cấu trúc tế bào, màu sắc và hương vị tươi ngon của nông sản/trái cây. Anh/chị để lại SĐT/Zalo hoặc gọi 0963.543.039 để nhận báo giá sỉ mặt hàng IQF nhé!";
-        if (lower.Contains("sấy thăng hoa") || lower.Contains("say thang hoa"))
-            return "Dạ công nghệ Sấy Thăng Hoa (Freeze Drying) của VCC giúp nông sản giòn xốp, giữ nguyên hình dáng và bảo toàn tới 97% dưỡng chất. Anh/chị đang quan tâm dòng trái cây hay sữa chua sấy thăng hoa ạ?";
-        if (lower.Contains("sấy giòn") || lower.Contains("sấy dẻo"))
-            return "Dạ VCC cung cấp đầy đủ nông sản Sấy Giòn chân không và Sấy Dẻo tự nhiên đạt chuẩn xuất khẩu FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo để nhận bảng giá chi tiết nhé!";
-
-        var stopWords = new HashSet<string> { "toi", "muon", "mua", "hoi", "gia", "tu", "van", "san", "pham", "co", "khong", "ban", "bao", "nhieu", "cho", "xin", "loai", "hang", "em", "anh", "chi", "shop", "ad", "oi", "nha", "nhe" };
-        var keywords = RemoveDiacritics(q)
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Where(w => !stopWords.Contains(w) && w.Length >= 2)
-            .Distinct()
-            .ToList();
-
-        if (keywords.Any())
+        try
         {
-            try
-            {
-                var rawList = ((System.Collections.IEnumerable)db.Products).Cast<object>().ToList();
-                var matched = rawList
-                    .Where(p => {
-                        var activeProp = p.GetType().GetProperty("IsActive") ?? p.GetType().GetProperty("IsPublished");
-                        return activeProp == null || activeProp.GetValue(p) is not bool b || b;
-                    })
-                    .Select(p => {
-                        var t = p.GetType();
-                        var name = t.GetProperty("Name")?.GetValue(p)?.ToString() ?? "";
-                        var desc = (t.GetProperty("ShortDescription") ?? t.GetProperty("Description"))?.GetValue(p)?.ToString() ?? "";
-                        var priceObj = t.GetProperty("Price")?.GetValue(p);
-                        decimal price = priceObj != null ? Convert.ToDecimal(priceObj) : 0;
+            var rows = await db.Products.AsNoTracking()
+                .Where(p => p.IsActive)
+                .OrderBy(p => p.SortOrder)
+                .Select(p => new { p.TitleVi, p.Category, p.ShortDescVi, p.RetailWeight, p.IsRetail, p.RetailPrice })
+                .ToListAsync(ct);
 
-                        var normName = RemoveDiacritics(name);
-                        var normDesc = RemoveDiacritics(desc);
+            var items = rows.Select(p => new LocalBot.Item(
+                p.TitleVi ?? "", Convert.ToString(p.Category) ?? "", p.ShortDescVi ?? "",
+                p.RetailWeight, p.IsRetail ? (decimal?)p.RetailPrice : null)).ToList();
 
-                        int score = keywords.Count(kw => normName.Contains(kw)) * 5 +
-                                    keywords.Count(kw => normDesc.Contains(kw)) * 1;
-                        return new { Name = name, Price = price, Score = score };
-                    })
-                    .Where(x => x.Score > 0)
-                    .OrderByDescending(x => x.Score)
-                    .Take(4)
-                    .ToList();
-
-                if (matched.Any())
-                {
-                    var lines = matched.Select(m => m.Price > 0
-                        ? $"• {m.Name} – Giá: {m.Price:N0}đ"
-                        : $"• {m.Name} (Liên hệ báo giá sỉ/lẻ)");
-                    return $"Dạ bên em đang kinh doanh các sản phẩm liên quan đến \"{q?.Trim()}\" gồm:\n{string.Join("\n", lines)}\nAnh/chị quan tâm dòng nào hoặc cần lấy số lượng sỉ/OEM, để lại SĐT/Zalo phía trên để em gửi bảng giá chi tiết nhé!";
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[BOT PRODUCT SEARCH ERROR] {ex.Message}");
-            }
+            return LocalBot.Reply(q, items);
         }
-
-        if (lower.Contains("s\u1ea7u") || System.Text.RegularExpressions.Regex.IsMatch(RemoveDiacritics(q), @"\b(ri\s*6|mon\s*thong|sau\s*rieng)\b"))
+        catch (Exception ex)
         {
-            return "Dạ Vietcold Chain hiện có sẵn Sầu Riêng Sấy Thăng Hoa (giòn xốp, giữ trọn vị béo thơm tự nhiên) và Sầu Riêng Cấp Đông IQF (múi/cơm sầu riêng xuất khẩu). Anh/chị cần báo giá bán lẻ hay nhập sỉ/OEM số lượng lớn để em gửi bảng giá chi tiết ạ?";
+            Console.WriteLine($"[BOT PRODUCT SEARCH ERROR] {ex.Message}");
+            return "Dạ hệ thống đang bận một chút, anh/chị nhắn lại giúp em hoặc gọi 0963.543.039 ạ.";
         }
-        return "Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.";
     }
 
     private async Task<string> GenerateGeminiReplyAsync(string sessionId, string userMessage, CancellationToken ct)
@@ -346,6 +302,7 @@ public class AnalyticsController(
                 3. Nếu khách hỏi giá sỉ/OEM hoặc sản phẩm chưa niêm yết giá, mời khách để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline 0963.543.039.
                 4. Trả lời bằng tiếng Việt (nếu khách nhắn tiếng Anh thì trả lời bằng tiếng Anh).
                 5. "Ri6" and "Monthong" are durian varieties. A short message with these names is a question about durian.
+                6. Chỉ mời để lại SĐT khi khách hỏi giá sỉ/OEM hoặc muốn đặt hàng, không lặp lại nếu đã mời.
                 DANH SÁCH SẢN PHẨM HIỆN CÓ CỦA VCC:
                 {catalogText}
                 LỊCH SỬ TRÒ CHUYỆN GẦN ĐÂY:
