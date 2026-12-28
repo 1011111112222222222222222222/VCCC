@@ -1127,6 +1127,33 @@
         setInterval(adjust, 1000);
     })();
 </script>
+<style id="vcc-card-style">
+  .vcc-ribbon{position:absolute!important;top:12px!important;left:12px!important;right:auto!important;bottom:auto!important;width:auto!important;max-width:calc(100% - 24px)!important;
+    padding:6px 14px!important;border-radius:999px!important;background:rgba(234,88,12,.94)!important;color:#fff!important;
+    font-size:11.5px!important;font-weight:700!important;letter-spacing:.05em!important;line-height:1.4!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
+  .vcc-certs{display:flex!important;flex-wrap:wrap!important;gap:6px!important;left:12px!important;right:12px!important;bottom:12px!important}
+  .vcc-certs>*{margin:0!important;padding:3px 9px!important;border:0!important;border-radius:999px!important;background:rgba(255,255,255,.92)!important;color:#14532d!important;
+    font-size:10px!important;font-weight:700!important;letter-spacing:.03em!important;line-height:1.5!important;white-space:nowrap!important;box-shadow:0 2px 8px rgba(0,0,0,.14)!important}
+</style>
+<script>
+(function () {
+  function tag() {
+    document.querySelectorAll('div,span,p,small,strong,b').forEach(function (e) {
+      if (e.children.length) return;
+      var t = e.textContent.normalize('NFC').trim(), p = e.parentElement;
+      if (/^s\u1ea3n ph\u1ea9m (s\u1ea5y|c\u1ea5p \u0111\u00f4ng)/i.test(t)) {
+        if (getComputedStyle(e).position === 'absolute') e.classList.add('vcc-ribbon');
+        else if (getComputedStyle(p).position === 'absolute' && p.textContent.normalize('NFC').trim() === t) p.classList.add('vcc-ribbon');
+      }
+      if (t === 'FDA' && !p.closest('footer') && p.textContent.indexOf('HALAL') > -1) p.classList.add('vcc-certs');
+    });
+  }
+  var wait;
+  new MutationObserver(function () { clearTimeout(wait); wait = setTimeout(tag, 100); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  tag();
+})();
+</script>
 </body>
 </html>
 <script id="vcc-img-fast-loader">
