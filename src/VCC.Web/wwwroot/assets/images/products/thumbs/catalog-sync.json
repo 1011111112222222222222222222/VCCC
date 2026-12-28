@@ -1,0 +1,210 @@
+﻿[
+    {
+        "id":  1,
+        "name":  "Sua chua say thang hoa mix 7 vi",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-say-7-vi.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-say-7-vi.jpg"
+    },
+    {
+        "id":  2,
+        "name":  "Sua chua say thang hoa vi viet quat",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-vi-viet-quat.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-vi-viet-quat.jpg"
+    },
+    {
+        "id":  3,
+        "name":  "Sua chua say thang hoa vi chanh day",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-vi-chanh-day.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-vi-chanh-day.jpg"
+    },
+    {
+        "id":  4,
+        "name":  "Sua chua say thang hoa vi dao",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-vi-dao.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-vi-dao.jpg"
+    },
+    {
+        "id":  5,
+        "name":  "Sua chua say thang hoa vi dau",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-vi-dau.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-vi-dau.jpg"
+    },
+    {
+        "id":  6,
+        "name":  "Sua chua say thang hoa vi dua luoi",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-vi-dua-luoi.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-vi-dua-luoi.jpg"
+    },
+    {
+        "id":  7,
+        "name":  "Sua chua say thang hoa vi kiwi",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-vi-kiwi.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-vi-kiwi.jpg"
+    },
+    {
+        "id":  8,
+        "name":  "Sua chua say thang hoa vi nguyen ban",
+        "specification":  "Goi 40g / 20g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sua-chua-vi-nguyen-ban.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sua-chua-vi-nguyen-ban.jpg"
+    },
+    {
+        "id":  9,
+        "name":  "Sau rieng mui say thang hoa - 30g",
+        "specification":  "Goi 30g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sau-rieng-mui-say-thang-hoa.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sau-rieng-mui-say-thang-hoa.jpg"
+    },
+    {
+        "id":  10,
+        "name":  "Sau rieng kem say thang hoa - 30g",
+        "specification":  "Goi 30g",
+        "group":  "Say thang hoa",
+        "imageFileName":  "sau-rieng-kem-say-thang-hoa.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/sau-rieng-kem-say-thang-hoa.jpg"
+    },
+    {
+        "id":  11,
+        "name":  "Chuoi say thang hoa",
+        "specification":  "",
+        "group":  "Say thang hoa",
+        "imageFileName":  "chuoi-say-thang-hoa.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/chuoi-say-thang-hoa.jpg"
+    },
+    {
+        "id":  12,
+        "name":  "Xoai say thang hoa",
+        "specification":  "",
+        "group":  "Say thang hoa",
+        "imageFileName":  "xoai-say-thang-hoa.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-thang-hoa.jpg"
+    },
+    {
+        "id":  13,
+        "name":  "Mit say gion - 70g",
+        "specification":  "Goi 70g",
+        "group":  "Say gion",
+        "imageFileName":  "mit-say-gion.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/mit-say-gion.jpg"
+    },
+    {
+        "id":  14,
+        "name":  "Khoai lang say gion - 100g",
+        "specification":  "Goi 100g",
+        "group":  "Say gion",
+        "imageFileName":  "khoai-lang-say-gion.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/khoai-lang-say-gion.jpg"
+    },
+    {
+        "id":  15,
+        "name":  "Khoai mon say gion",
+        "specification":  "",
+        "group":  "Say gion",
+        "imageFileName":  "khoai-mon-say-gion.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/khoai-mon-say-gion.jpg"
+    },
+    {
+        "id":  16,
+        "name":  "Xoai say gion",
+        "specification":  "",
+        "group":  "Say gion",
+        "imageFileName":  "xoai-say-gion.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-gion.jpg"
+    },
+    {
+        "id":  17,
+        "name":  "Xoai say gion lac pho mai",
+        "specification":  "",
+        "group":  "Say gion",
+        "imageFileName":  "xoai-say-gion-lac-pho-mai.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-gion-lac-pho-mai.jpg"
+    },
+    {
+        "id":  18,
+        "name":  "Xoai say deo - 250g",
+        "specification":  "Goi 250g",
+        "group":  "Say deo",
+        "imageFileName":  "xoai-say-deo.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-deo.jpg"
+    },
+    {
+        "id":  19,
+        "name":  "Xoai say deo muoi ot - 250g",
+        "specification":  "Goi 250g",
+        "group":  "Say deo",
+        "imageFileName":  "xoai-say-deo-muoi-ot.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-deo-muoi-ot.jpg"
+    },
+    {
+        "id":  20,
+        "name":  "Xoai say deo nhung matcha",
+        "specification":  "",
+        "group":  "Say deo",
+        "imageFileName":  "xoai-say-deo-nhung-matcha.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-deo-nhung-matcha.jpg"
+    },
+    {
+        "id":  21,
+        "name":  "Xoai say deo nhung socola",
+        "specification":  "",
+        "group":  "Say deo",
+        "imageFileName":  "xoai-say-deo-nhung-socola.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-deo-nhung-socola.jpg"
+    },
+    {
+        "id":  22,
+        "name":  "Xoai say deo nhung socola trang",
+        "specification":  "",
+        "group":  "Say deo",
+        "imageFileName":  "xoai-say-deo-nhung-socola-trang.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/xoai-say-deo-nhung-socola-trang.jpg"
+    },
+    {
+        "id":  23,
+        "name":  "Chanh day say deo",
+        "specification":  "",
+        "group":  "Say deo",
+        "imageFileName":  "chanh-day-say-deo.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/chanh-day-say-deo.jpg"
+    },
+    {
+        "id":  24,
+        "name":  "Thanh long do say deo",
+        "specification":  "",
+        "group":  "Say deo",
+        "imageFileName":  "thanh-long-do-say-deo.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/thanh-long-do-say-deo.jpg"
+    },
+    {
+        "id":  25,
+        "name":  "Thanh long trang say deo",
+        "specification":  "",
+        "group":  "Say deo",
+        "imageFileName":  "thanh-long-trang-say-deo.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/thanh-long-trang-say-deo.jpg"
+    },
+    {
+        "id":  26,
+        "name":  "Thom say deo",
+        "specification":  "",
+        "group":  "Say deo",
+        "imageFileName":  "thom-say-deo.jpg",
+        "imageUrl":  "/assets/images/products/thumbs/thom-say-deo.jpg"
+    }
+]
