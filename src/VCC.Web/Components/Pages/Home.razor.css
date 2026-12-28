@@ -130,3 +130,31 @@
 
 
 
+
+/* === FIX CHINH XAC: Nhan chung nhan tren the san pham (::deep .retail-certifications) === */
+::deep .retail-product-card ::deep .retail-certifications,
+::deep .retail-certifications {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    z-index: 3 !important;
+}
+
+::deep .retail-product-card ::deep .retail-certifications span,
+::deep .retail-certifications span {
+    background: rgba(255, 255, 255, 0.96) !important;
+    background-color: rgba(255, 255, 255, 0.96) !important;
+    color: #14532d !important;
+    -webkit-text-fill-color: #14532d !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.3px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(0, 0, 0, 0.14) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+    backdrop-filter: blur(4px) !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+    line-height: 1.1 !important;
+}
