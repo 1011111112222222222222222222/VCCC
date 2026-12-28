@@ -2,6 +2,34 @@
 <html lang="vi">
 <head>
 <script id="vcc-single-track-guard">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
     (function () {
         var origFetch = window.fetch;
         if (!origFetch) return;
@@ -21,6 +49,32 @@
             return origFetch.apply(this, arguments);
         };
     })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
@@ -37,6 +91,34 @@
     <link rel="stylesheet" href="css/responsive-base.css" />
     <HeadOutlet @rendermode="InteractiveServer" />
 <script id="vcc-single-track-guard">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
     (function () {
         var origFetch = window.fetch;
         if (!origFetch) return;
@@ -56,6 +138,32 @@
             return origFetch.apply(this, arguments);
         };
     })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 
 
@@ -63,13 +171,257 @@
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
-    <script src="_framework/blazor.web.js"></script>
-    <script src="js/cost-import.js?v=1"></script>
-    <script src="js/vcc-product-motion.js?v=20261217-01"></script>
+    <script src="_framework/blazor.web.js">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
+    <script src="js/cost-import.js?v=1">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
+    <script src="js/vcc-product-motion.js?v=20261217-01">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
     <script>
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
         /* giữ nguyên khối vccOpenCart / vccCloseCart của bạn */
-    </script>
+    document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
     <script>
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
           (function () {
             function getVisitorId() {
                 let vid = localStorage.getItem("vcc_visitor_id");
@@ -119,9 +471,117 @@
             };
             window.addEventListener("popstate", () => setTimeout(trackPageVisit, 200));
         })();
-    </script>
-<script src="/js/tiptap-interop.js?v=20261225"></script>
+    document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
+<script src="/js/tiptap-interop.js?v=20261225">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
 <script>
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 // vcc-img-fallback-v4: Khoi phuc anh tu server goc vccchain.somee.com & vccc-3.onrender.com
 (function () {
     const host1 = "https://" + "vccchain.somee.com";
@@ -174,8 +634,62 @@
     }
     setInterval(scanBrokenImages, 1000);
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 <script id="vcc-chatbot-engine">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
     if (window.__vccChatbotEngineLoaded) return;
     window.__vccChatbotEngineLoaded = true;
@@ -438,8 +952,62 @@
         }
     }, true);
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 <script id="vcc-admin-login-helper">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
     if (window.__vccAdminLoginBound) return;
     window.__vccAdminLoginBound = true;
@@ -502,8 +1070,62 @@
         }
     }, true);
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 <script id="vcc-admin-nav-guard">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
     // Đảm bảo bấm vào các tab trong Admin luôn chuyển trang mượt mà
     document.addEventListener('click', function (e) {
@@ -518,8 +1140,62 @@
         }
     }, true);
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 <script id="vcc-cms-tab-fallback">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
     document.addEventListener('click', function (e) {
         var btn = e.target && e.target.closest('.admin-cms-tab');
@@ -535,11 +1211,227 @@
         }
     }, true);
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script data-vcc="lib" src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script data-vcc="lib" src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
+<script data-vcc="lib" src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
+<script data-vcc="lib" src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
+</script>
 <script id="vcc-admin-tools-engine">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
     if (window.__vccAdminToolsLoaded) return;
     window.__vccAdminToolsLoaded = true;
@@ -1032,8 +1924,62 @@
         }
     }, true);
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 <script id="vcc-settings-tabs">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
     function set(el, prop, val) {
         if (el.style.getPropertyValue(prop) !== val) el.style.setProperty(prop, val, 'important');
@@ -1076,6 +2022,32 @@
     new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     fix();
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 
 <style id="vcc-floating-stack-fix">
@@ -1095,6 +2067,34 @@
     }
 </style>
 <script id="vcc-floating-stack-js">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
     (function fixFloatingButtons() {
         function adjust() {
             var contactEl = document.querySelector('details.ct, .ct');
@@ -1126,6 +2126,32 @@
         }
         setInterval(adjust, 1000);
     })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 <style id="vcc-card-style">
   .vcc-ribbon{position:absolute!important;top:12px!important;left:12px!important;right:auto!important;bottom:auto!important;width:auto!important;max-width:calc(100% - 24px)!important;
@@ -1136,6 +2162,34 @@
     font-size:10px!important;font-weight:700!important;letter-spacing:.03em!important;line-height:1.5!important;white-space:nowrap!important;box-shadow:0 2px 8px rgba(0,0,0,.14)!important}
 </style>
 <script>
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
   function tag() {
     document.querySelectorAll('div,span,p,small,strong,b').forEach(function (e) {
@@ -1153,11 +2207,65 @@
     .observe(document.documentElement, { childList: true, subtree: true });
   tag();
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 <style id="vcc-cert-style">
   .vcc-flat{border:0!important;box-shadow:none!important;outline:0!important;background:transparent!important}
 </style>
 <script>
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
   function flat() {
     document.querySelectorAll('h1,h2,h3').forEach(function (h) {
@@ -1177,10 +2285,64 @@
     .observe(document.documentElement, { childList: true, subtree: true });
   flat();
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
 </body>
 </html>
 <script id="vcc-img-fast-loader">
+// === AUTO-INSTANT: Tra loi tuc thi (<10ms) cho 3 nut goi y & tu khoa san pham ===
+window.__vccInstantReply = function(rawText) {
+    if (!rawText) return null;
+    const q = String(rawText).trim().toLowerCase();
+
+    if (q.includes('b\u00e1o gi\u00e1 s\u1ea3n ph\u1ea9m b\u00e1n l\u1ebb') || q.includes('b\u00e1o gi\u00e1 b\u00e1n l\u1ebb')) {
+        return 'D\u1ea1 anh/ch\u1ecb c\u00f3 th\u1ec3 \u0111\u1eb7t mua l\u1ebb tr\u1ef1c ti\u1ebfp tr\u00ean web c\u00e1c d\u00f2ng: S\u1eefa chua s\u1ea5y th\u0103ng hoa (20g/40g), S\u1ea7u ri\u00eang m\u00fai & kem s\u1ea5y th\u0103ng hoa (30g), M\u00edt/Khoai s\u1ea5y gi\u00f2n v\u00e0 Xo\u00e0i s\u1ea5y d\u1ebbo (250g). Anh/ch\u1ecb mu\u1ed1n em Linh b\u00e1o gi\u00e1 chi ti\u1ebft m\u00f3n n\u00e0o \u1ea1?';
+    }
+    if (q.includes('nh\u1eadp s\u1ec9') || q.includes('oem') || q.includes('xu\u1ea5t kh\u1ea9u')) {
+        return 'D\u1ea1 Vietcold Chain cung c\u1ea5p s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) \u0111\u1ea1t chu\u1ea9n FDA, HACCP, ISO 22000, HALAL k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111ang quan t\u00e2m d\u00f2ng s\u1ea5y th\u0103ng hoa, s\u1ea5y gi\u00f2n/d\u1ebbo hay c\u1ea5p \u0111\u00f4ng IQF \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 s\u1ec9 \u1ea1?';
+    }
+    if (q.includes('ch\u00ednh s\u00e1ch giao h\u00e0ng') || q.includes('giao h\u00e0ng')) {
+        return 'D\u1ea1 b\u00ean em giao h\u00e0ng to\u00e0n qu\u1ed1c (1-3 ng\u00e0y v\u1edbi \u0111\u01a1n l\u1ebb) v\u00e0 h\u1ed7 tr\u1ee3 xe l\u1ea1nh / container xu\u1ea5t kh\u1ea9u t\u1ea1i c\u1ea3ng cho \u0111\u01a1n s\u1ec9. Anh/ch\u1ecb \u1edf khu v\u1ef1c n\u00e0o \u0111\u1ec3 em ki\u1ec3m tra ph\u00ed v\u1eadn chuy\u1ec3n \u1ea1?';
+    }
+    if (q.includes('s\u1ea7u ri\u00eang') || q.includes('sau rieng') || q.includes('ri6') || q === 's\u1ea7u' || q === 'ri\u00eang') {
+        return 'D\u1ea1 S\u1ea7u Ri\u00eang Ri6 b\u00ean em c\u00f3 2 d\u00f2ng S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) r\u1ea5t hot l\u00e0 S\u1ea7u ri\u00eang m\u00fai (30g) gi\u00f2n x\u1ed1p v\u00e0 S\u1ea7u ri\u00eang kem (30g) b\u00e9o ng\u1eady, ngo\u00e0i ra c\u00f3 s\u1ea7u ri\u00eang c\u1ea5p \u0111\u00f4ng IQF cho kh\u00e1ch s\u1ec9. Anh/ch\u1ecb c\u1ea7n mua l\u1ebb hay nh\u1eadp s\u1ec9 \u1ea1?';
+    }
+    if (q === 'hoa' || q.includes('th\u0103ng hoa') || q.includes('thang hoa')) {
+        return 'D\u1ea1 c\u00f4ng ngh\u1ec7 S\u1ea5y Th\u0103ng Hoa (-40\u00b0C) gi\u1eef nguy\u00ean 98% m\u00e0u s\u1eafc v\u00e0 d\u01b0\u1ee1ng ch\u1ea5t, gi\u00f2n tan kh\u00f4ng chi\u00ean d\u1ea7u. Danh m\u1ee5c hi\u1ec7n c\u00f3: S\u1eefa chua s\u1ea5y (7 v\u1ecb), S\u1ea7u ri\u00eang m\u00fai & kem, Xo\u00e0i, Chu\u1ed1i. Anh/ch\u1ecb mu\u1ed1n xem chi ti\u1ebft d\u00f2ng n\u00e0o \u1ea1?';
+    }
+    if (q.includes('s\u1eefa chua') || q.includes('sua chua') || q.includes('kiwi') || q.includes('vi\u1ec7t qu\u1ea5t')) {
+        return 'D\u1ea1 S\u1eefa Chua S\u1ea5y Th\u0103ng Hoa b\u00ean em c\u00f3 g\u00f3i 20g v\u00e0 40g v\u1edbi 7 v\u1ecb (D\u00e2u, Vi\u1ec7t qu\u1ea5t, Chanh d\u00e2y, \u0110\u00e0o, D\u01b0a l\u01b0\u1edbi, Kiwi, Nguy\u00ean b\u1ea3n v\u00e0 Mix 7 v\u1ecb). Anh/ch\u1ecb th\u00edch v\u1ecb n\u00e0o \u1ea1?';
+    }
+    if (q.includes('xo\u00e0i') || q.includes('xoai') || q.includes('m\u00edt') || q.includes('khoai') || q.includes('d\u1ebbo') || q.includes('gi\u00f2n')) {
+        return 'D\u1ea1 nh\u00f3m tr\u00e1i c\u00e2y s\u1ea5y b\u00ean em c\u00f3 \u0111\u1ee7 S\u1ea5y Gi\u00f2n (M\u00edt 70g, Khoai lang 100g, Khoai m\u00f4n, Xo\u00e0i l\u1eafc ph\u00f4 mai) v\u00e0 S\u1ea5y D\u1ebbo (Xo\u00e0i 250g, Mu\u1ed1i \u1edbt, Nh\u00fang matcha/socola, Chanh d\u00e2y, Thanh long, Th\u01a1m). Anh/ch\u1ecb quan t\u00e2m m\u00f3n n\u00e0o \u1ea1?';
+    }
+    return null;
+};
 (function () {
     var thumbCache = new Map();
     var queue = [];
@@ -1283,7 +2445,34 @@
         enhancePreviewImages();
     }
 })();
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+    if (!btn) return;
+    const qText = btn.getAttribute('data-q') || btn.textContent.trim();
+    const reply = window.__vccInstantReply ? window.__vccInstantReply(qText) : null;
+    const body = document.getElementById('vcc-chat-body');
+    if (reply && body) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        const meDiv = document.createElement('div');
+        meDiv.className = 'msg me';
+        meDiv.innerHTML = '<div class="bubble"></div>';
+        meDiv.firstChild.textContent = qText;
+        body.appendChild(meDiv);
+
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg bot';
+        botDiv.innerHTML = '<div class="bubble"></div>';
+        botDiv.firstChild.textContent = reply;
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
+    }
+}, true);
 </script>
+
 
 
 
