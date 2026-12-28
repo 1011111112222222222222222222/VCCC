@@ -1862,3 +1862,23 @@ main img[src*="/uploads/about/"]:hover {
     }
 }
 /* === END BỐ CỤC === */
+
+/* === AUTO-FIX: Nhan chung nhan san pham (FDA, HACCP, ISO, HALAL) === */
+.cert-badge,
+.certification-badge,
+.product-cert-badge,
+[class*="cert-"] > span,
+[class*="badge-cert"] {
+    background: rgba(255, 255, 255, 0.96) !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.3px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
+    backdrop-filter: blur(4px) !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+}
