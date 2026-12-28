@@ -1,4 +1,4 @@
-﻿@implements IDisposable
+@implements IDisposable
 @inject UiState Ui
 @inject NavigationManager Nav
 
@@ -20,7 +20,6 @@
 
         <div id="vcc-chat-body" class="vcc-chat-body">
             <div class="msg bot">
-        
                 <div class="bubble">Xin chào anh/chị! Em là Linh – Tư vấn viên Vietcold Chain. Anh/chị cần tư vấn báo giá bán lẻ, nhập sỉ/OEM hay dịch vụ kho lạnh ạ?</div>
             </div>
             <div id="vcc-quick-replies" class="quick-replies">
@@ -84,5 +83,3 @@
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 }
-
-

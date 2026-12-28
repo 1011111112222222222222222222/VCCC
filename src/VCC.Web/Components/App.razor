@@ -189,10 +189,6 @@
 
     function appendMsg(sender, text) {
         var body = document.getElementById('vcc-chat-body');
-
-
-            return 'D\u1ea1 b\u00ean em h\u1ed7 tr\u1ee3 c\u1ea3 mua l\u1ebb tr\u00ean web, \u0111\u01a1n s\u1ec9 th\u00f9ng (Bulk) v\u00e0 gia c\u00f4ng nh\u00e3n ri\u00eang (OEM/ODM) k\u00e8m COA t\u1eebng l\u00f4. Anh/ch\u1ecb \u0111\u1ec3 l\u1ea1i S\u0110T/Zalo ho\u1eb7c nh\u1eafn t\u00ean s\u1ea3n ph\u1ea9m + s\u1ed1 l\u01b0\u1ee3ng d\u1ef1 ki\u1ebfn \u0111\u1ec3 em g\u1eedi b\u1ea3ng gi\u00e1 t\u1ed1t nh\u1ea5t nh\u00e9!';
-        }
         if (!body) return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
         var row = document.createElement('div');
         row.className = 'msg ' + (sender === 'me' ? 'me' : 'bot');
