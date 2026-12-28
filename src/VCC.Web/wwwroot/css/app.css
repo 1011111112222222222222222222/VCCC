@@ -2041,3 +2041,10 @@ main img[src*="/uploads/about/"]:hover {
     object-fit: cover !important;
     display: block !important;
 }
+
+/* === FIX: Khung anh san pham luon nen trang sach, khong dinh nen den === */
+.retail-product-card .retail-product-image,
+.retail-product-card .retail-product-image img {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+}
