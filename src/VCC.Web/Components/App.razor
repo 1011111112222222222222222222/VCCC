@@ -1154,6 +1154,30 @@
   tag();
 })();
 </script>
+<style id="vcc-cert-style">
+  .vcc-flat{border:0!important;box-shadow:none!important;outline:0!important;background:transparent!important}
+</style>
+<script>
+(function () {
+  function flat() {
+    document.querySelectorAll('h1,h2,h3').forEach(function (h) {
+      if (h.textContent.normalize('NFC').indexOf('an to\u00e0n qu\u1ed1c t\u1ebf') < 0) return;
+      var root = h.parentElement;
+      while (root && root.querySelectorAll('img,svg').length < 4) root = root.parentElement;
+      if (!root || root === document.body) return;
+      [root, root.parentElement].concat(Array.from(root.querySelectorAll('*'))).forEach(function (e) {
+        if (!e || e === document.body) return;
+        var label = !e.children.length && /^(FDA|HACCP|ISO 22000|HALAL)$/.test(e.textContent.trim());
+        if (label || (!/^(img|svg)$/i.test(e.tagName) && e.querySelectorAll('img,svg').length > 1)) e.classList.add('vcc-flat');
+      });
+    });
+  }
+  var wait;
+  new MutationObserver(function () { clearTimeout(wait); wait = setTimeout(flat, 100); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  flat();
+})();
+</script>
 </body>
 </html>
 <script id="vcc-img-fast-loader">
