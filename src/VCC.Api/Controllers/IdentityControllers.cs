@@ -23,11 +23,11 @@ public class AdminAuthController(IDispatcher bus) : ControllerBase
     [HttpPatch("accounts/{id}/active"), Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> SetActive(string id, [FromQuery] bool value, CancellationToken ct)
     { await bus.Send(new SetAdminActiveCommand(id, value), ct); return NoContent(); }
+
     [HttpPut("accounts/{id}/password"), Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> ResetPassword(string id, ResetPasswordRequest r, CancellationToken ct)
     { await bus.Send(new ResetAdminPasswordCommand(id, r.NewPassword), ct); return NoContent(); }
 }
-
 
 [ApiController, Route("api/identity/customer")]
 public class CustomerAuthController(IDispatcher bus) : ControllerBase

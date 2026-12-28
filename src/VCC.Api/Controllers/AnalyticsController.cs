@@ -67,7 +67,6 @@ public class AnalyticsController(
         }
     }
 
-
     [HttpGet("daily")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Daily([FromQuery] int days = 14)
@@ -409,6 +408,4 @@ public class ChatSendRes { public bool Ok { get; set; } public string? BotReply 
 public class DailyStatDto { public DateTime Date { get; set; } public int TotalViews { get; set; } public int UniqueVisitors { get; set; } }
 public class ChatSessionDto { public string SessionId { get; set; } = ""; public string CustomerName { get; set; } = ""; public string CustomerPhone { get; set; } = ""; public string LastMessage { get; set; } = ""; public DateTime LastTime { get; set; } public int UnreadCount { get; set; } }
 public class ChatMsgDto { public string Sender { get; set; } = ""; public string Message { get; set; } = ""; public DateTime CreatedAt { get; set; } }
-
-
 
