@@ -1,0 +1,1222 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script id="vcc-single-track-guard">
+    (function () {
+        var origFetch = window.fetch;
+        if (!origFetch) return;
+        window.__vccTrackedThisLoad = {};
+        window.fetch = function (input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            if (url.indexOf('/api/analytics/track') !== -1) {
+                var key = location.pathname;
+                if (window.__vccTrackedThisLoad[key]) {
+                    return Promise.resolve(new Response('{"ok":true,"deduplicated":true}', {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' }
+                    }));
+                }
+                window.__vccTrackedThisLoad[key] = true;
+            }
+            return origFetch.apply(this, arguments);
+        };
+    })();
+</script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <meta name="description" content="Vietcold Chain (VCC) - Nông sản sấy thăng hoa và chuỗi kho lạnh công nghiệp tại Việt Nam." />
+    <meta property="og:site_name" content="Vietcold Chain (VCC)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/images/hero/hero_home_desktop.webp" />
+    <base href="/" />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="stylesheet" href="css/app.css?v=20261228102244" />
+    <link rel="stylesheet" href="css/vcc.css?v=20261217-01" />
+    <link rel="stylesheet" href="css/admin.css?v=20261217-01" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="css/responsive-base.css" />
+    <HeadOutlet @rendermode="InteractiveServer" />
+<script id="vcc-single-track-guard">
+    (function () {
+        var origFetch = window.fetch;
+        if (!origFetch) return;
+        window.__vccTrackedThisLoad = {};
+        window.fetch = function (input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            if (url.indexOf('/api/analytics/track') !== -1) {
+                var key = location.pathname;
+                if (window.__vccTrackedThisLoad[key]) {
+                    return Promise.resolve(new Response('{"ok":true,"deduplicated":true}', {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' }
+                    }));
+                }
+                window.__vccTrackedThisLoad[key] = true;
+            }
+            return origFetch.apply(this, arguments);
+        };
+    })();
+</script>
+
+
+    <link rel="stylesheet" href="css/performance-multidevice.css" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+    <script src="js/cost-import.js?v=1"></script>
+    <script src="js/vcc-product-motion.js?v=20261217-01"></script>
+    <script>
+        /* giữ nguyên khối vccOpenCart / vccCloseCart của bạn */
+    </script>
+    <script>
+          (function () {
+            function getVisitorId() {
+                let vid = localStorage.getItem("vcc_visitor_id");
+                if (!vid) {
+                    vid = (typeof crypto !== "undefined" && crypto.randomUUID)
+                        ? crypto.randomUUID()
+                        : "v_" + Date.now() + "_" + Math.random().toString(36).substring(2, 10);
+                    localStorage.setItem("vcc_visitor_id", vid);
+                }
+                return vid;
+            }
+
+            function trackPageVisit() {
+                const path = window.location.pathname || "/";
+                // Bỏ qua các trang quản trị
+                if (path.toLowerCase().startsWith("/admin")) return;
+
+                // Tránh gửi trùng liên tục khi Blazor re-render
+                const key = "vcc_last_track_" + path;
+                const now = Date.now();
+                const last = parseInt(sessionStorage.getItem(key) || "0", 10);
+                if (now - last < 4000) return;
+                sessionStorage.setItem(key, now.toString());
+
+                fetch("/track-visit", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        visitorId: getVisitorId(),
+                        path: path
+                    }),
+                    keepalive: true
+                }).catch(() => {});
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", trackPageVisit);
+            } else {
+                trackPageVisit();
+            }
+
+            // Bắt sự kiện chuyển trang nội bộ của Blazor
+            const origPushState = history.pushState;
+            history.pushState = function () {
+                origPushState.apply(this, arguments);
+                setTimeout(trackPageVisit, 200);
+            };
+            window.addEventListener("popstate", () => setTimeout(trackPageVisit, 200));
+        })();
+    </script>
+<script src="/js/tiptap-interop.js?v=20261225"></script>
+<script>
+// vcc-img-fallback-v4: Khoi phuc anh tu server goc vccchain.somee.com & vccc-3.onrender.com
+(function () {
+    const host1 = "https://" + "vccchain.somee.com";
+    const host2 = "https://" + "vccc-3.onrender.com";
+    const origins = [host1, host2];
+
+    function fixImg(img) {
+        if (!img || img.tagName !== "IMG") return;
+        const rawSrc = img.getAttribute("src") || "";
+        if (!rawSrc || rawSrc.startsWith("data:")) return;
+
+        let cleanPath = rawSrc.split("?")[0];
+        if (cleanPath.startsWith("http")) {
+            try { cleanPath = new URL(cleanPath).pathname; } catch (e) {}
+        }
+        if (!cleanPath.startsWith("/")) cleanPath = "/" + cleanPath;
+
+        const step = parseInt(img.dataset.tryStep || "0", 10);
+        if (step === 0 && rawSrc.includes("?")) {
+            img.dataset.tryStep = "1";
+            img.src = cleanPath;
+        } else if (step <= 1) {
+            img.dataset.tryStep = "2";
+            img.src = origins[0] + cleanPath;
+        } else if (step === 2) {
+            img.dataset.tryStep = "3";
+            img.src = origins[1] + cleanPath;
+        } else if (step === 3) {
+            img.dataset.tryStep = "4";
+            img.src = "/favicon.ico";
+            img.style.objectFit = "contain";
+            img.style.padding = "10px";
+        }
+    }
+
+    document.addEventListener("error", function (e) {
+        if (e.target && e.target.tagName === "IMG") fixImg(e.target);
+    }, true);
+
+    function scanBrokenImages() {
+        document.querySelectorAll("img").forEach(function (img) {
+            if (img.complete && img.naturalWidth === 0) fixImg(img);
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", scanBrokenImages);
+    } else {
+        scanBrokenImages();
+    }
+    setInterval(scanBrokenImages, 1000);
+})();
+</script>
+<script id="vcc-chatbot-engine">
+(function () {
+    if (window.__vccChatbotEngineLoaded) return;
+    window.__vccChatbotEngineLoaded = true;
+
+    var sessionId = sessionStorage.getItem('vcc_chat_sid');
+    if (!sessionId) {
+        sessionId = 's_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        sessionStorage.setItem('vcc_chat_sid', sessionId);
+    }
+    var savedPhone = '';
+
+    function appendMsg(sender, text) {
+        var body = document.getElementById('vcc-chat-body');
+        if (!body) return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
+        var row = document.createElement('div');
+        row.className = 'msg ' + (sender === 'me' ? 'me' : 'bot');
+        var bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+        body.appendChild(row);
+        body.scrollTop = body.scrollHeight;
+        return bubble;
+    }
+
+    var _vccCachedProducts = null;
+    async function ensureVccProducts() {
+        if (_vccCachedProducts !== null) return _vccCachedProducts;
+        try {
+            var r = await fetch('/api/catalog/products');
+            if (r.ok) {
+                var list = await r.json();
+                _vccCachedProducts = Array.isArray(list) ? list.filter(function(p) { return p.isActive; }) : [];
+                return _vccCachedProducts;
+            }
+        } catch (e) {}
+        _vccCachedProducts = [];
+        return _vccCachedProducts;
+    }
+    ensureVccProducts();
+
+    function normalizeVi(str) {
+        return (str || '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd').replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ').trim();
+    }
+
+    function findMatchingProducts(q) {
+        if (!_vccCachedProducts || _vccCachedProducts.length === 0) return [];
+        var cleanQ = normalizeVi(q);
+        if (!cleanQ) return [];
+
+        var stopWords = ['co', 'khong', 'ban', 'gia', 'bao', 'nhieu', 'san', 'pham', 'tu', 'van', 'cho', 'em', 'anh', 'chi', 'xin', 'hoi', 'loai', 'nao', 'the', 'la', 'gi', 'mua', 'dat', 'hang', 'vcc', 'cua'];
+        var tokens = cleanQ.split(' ').filter(function(t) { return t.length >= 2 && stopWords.indexOf(t) === -1; });
+        if (tokens.length === 0) return [];
+
+        var scored = [];
+        for (var i = 0; i < _vccCachedProducts.length; i++) {
+            var p = _vccCachedProducts[i];
+            var titleNorm = normalizeVi(p.titleVi + ' ' + (p.titleEn || '') + ' ' + (p.category || ''));
+            var score = 0;
+            if (titleNorm.indexOf(cleanQ) !== -1) score += 10;
+            for (var j = 0; j < tokens.length; j++) {
+                if (titleNorm.indexOf(tokens[j]) !== -1) score += 3;
+            }
+            if (score > 0) scored.push({ product: p, score: score });
+        }
+        scored.sort(function(a, b) { return b.score - a.score; });
+        return scored.slice(0, 3).map(function(x) { return x.product; });
+    }
+
+    function getSmartReply(q) {
+        var lower = (q || '').toLowerCase();
+        var matches = findMatchingProducts(q);
+        if (matches.length > 0) {
+            var lines = matches.map(function(p) {
+                var priceTxt = (p.isRetail && p.retailPrice > 0)
+                    ? ('Giá lẻ: ' + Number(p.retailPrice).toLocaleString('vi-VN') + 'đ' + (p.retailWeight ? '/' + p.retailWeight : ''))
+                    : ('Hàng sỉ/OEM' + (p.moq ? ' (MOQ: ' + p.moq + ')' : ''));
+                return '• ' + p.titleVi + ' (' + priceTxt + ')';
+            });
+            return 'Dạ VCC đang có các sản phẩm phù hợp với nhu cầu của anh/chị:\n' + lines.join('\n') + '\nAnh/chị đang cần mua lẻ dùng thử hay nhập sỉ/OEM số lượng lớn để em báo giá chi tiết ạ?';
+        }
+
+        if (lower.includes('cấp đông') || lower.includes('cap dong') || lower.includes('iqf') || lower.includes('đông lạnh') || lower.includes('dong lanh')) {
+            return 'Dạ công nghệ Cấp Đông Nhanh Rời Từng Phần (IQF) tại Vietcold Chain sử dụng dải nhiệt độ âm sâu (-35°C đến -45°C) giúp kết tinh nước siêu nhanh, giữ trọn 98% cấu trúc tế bào, màu sắc và hương vị tươi ngon của nông sản/trái cây (sầu riêng, xoài, thanh long, chanh dây...). Anh/chị cần báo giá sỉ hoặc quy cách đóng gói mặt hàng IQF nào ạ?';
+        }
+        if (lower.includes('sấy thăng hoa') || lower.includes('say thang hoa') || lower.includes('freeze')) {
+            return 'Dạ công nghệ Sấy Thăng Hoa (Freeze Drying) của VCC giúp nông sản giữ nguyên hình dáng, màu sắc, giòn xốp và bảo toàn tới 97% dưỡng chất nhờ tách ẩm ở môi trường chân không âm sâu. Anh/chị đang quan tâm dòng trái cây hay sữa chua sấy thăng hoa ạ?';
+        }
+        if (lower.includes('sấy giòn') || lower.includes('say gion') || lower.includes('sấy dẻo') || lower.includes('say deo')) {
+            return 'Dạ VCC cung cấp đầy đủ các dòng nông sản Sấy Giòn chân không và Sấy Dẻo tự nhiên đạt chuẩn xuất khẩu FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo hoặc gọi 0963.543.039 để nhận bảng giá chi tiết theo số lượng nhé!';
+        }
+        if (lower.includes('sỉ') || lower.includes('oem') || lower.includes('xuất khẩu') || lower.includes('wholesale')) {
+            return 'Dạ với đơn hàng sỉ / gia công nhãn riêng OEM, Vietcold Chain hỗ trợ MOQ linh hoạt, đầy đủ chứng nhận FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo hoặc gọi Hotline 0963.543.039 để nhận bảng giá sỉ chi tiết nhé!';
+        }
+        if (lower.includes('giao hàng') || lower.includes('ship') || lower.includes('vận chuyển')) {
+            return 'Dạ VCC giao hàng toàn quốc từ 24–48h. Đơn nội thành TP.HCM & Tây Ninh giao nhanh trong ngày, hàng được đóng gói chuẩn chống ẩm giữ trọn độ giòn xốp ạ!';
+        }
+        if (lower.includes('giá') || lower.includes('bán lẻ') || lower.includes('mua')) {
+            return 'Dạ các dòng trái cây & sữa chua sấy thăng hoa đang có giá bán lẻ từ 39.000đ – 79.000đ/gói. Anh/chị có thể bấm "+ Giỏ hàng" ngay trên trang hoặc nhắn tên sản phẩm (ví dụ: sầu riêng, xoài, sữa chua...) em báo giá chi tiết ạ!';
+        }
+        if (lower.includes('kho lạnh') || lower.includes('bảo quản')) {
+            return 'Dạ hệ thống kho lạnh công nghiệp 15.000m² của VCC tại Tây Ninh và TP.HCM đạt chuẩn nhiệt độ âm sâu (-40°C đến +15°C). Anh/chị liên hệ Hotline/Zalo 0963.543.039 để khảo sát và nhận báo giá thuê kho nhé!';
+        }
+        if (lower.includes('địa chỉ') || lower.includes('nhà máy') || lower.includes('ở đâu') || lower.includes('liên hệ')) {
+            return 'Dạ nhà máy Vietcold Chain tọa lạc tại Lô K1-K2-K3, Đường số 10, CCN Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh. Hotline/Zalo hỗ trợ 24/7: 0963.543.039 ạ!';
+        }
+        return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
+    }
+
+
+    async function askBot(text) {
+        text = (text || '').trim();
+        if (!text) return;
+
+        var qr = document.getElementById('vcc-quick-replies');
+        if (qr) qr.style.display = 'none';
+
+        appendMsg('me', text);
+        var typingBubble = appendMsg('bot', 'Linh đang soạn tin...');
+        if (typingBubble) {
+            typingBubble.style.color = '#64748b';
+            typingBubble.style.fontStyle = 'italic';
+        }
+
+        var reply = '';
+        try {
+            var ctrl = new AbortController(); setTimeout(function(){ ctrl.abort(); }, 15000); var res = await fetch('/api/analytics/chat/send', { signal: ctrl.signal,
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    SessionId: sessionId,
+                    Sender: 'Customer',
+                    Message: text,
+                    CustomerPhone: savedPhone || null
+                })
+            });
+            if (res.ok) {
+                var data = await res.json();
+                reply = data.botReply || data.BotReply || '';
+            }
+        } catch (e) {}
+
+        if (!reply) {
+            reply = getSmartReply(text);
+        }
+
+        if (typingBubble) {
+            typingBubble.style.color = '#0f172a';
+            typingBubble.style.fontStyle = 'normal';
+            typingBubble.style.whiteSpace = 'pre-line'; typingBubble.textContent = reply || 'Dạ anh/chị vui lòng liên hệ Hotline/Zalo 0963.543.039 để em hỗ trợ ngay ạ!';
+            var body = document.getElementById('vcc-chat-body');
+            if (body) body.scrollTop = body.scrollHeight;
+        }
+    }
+
+    // Bộ xử lý phản hồi tức thì (0ms) ngay khi chạm/click, miễn nhiễm với Blazor re-render và chống lặp 2 lần
+    var _lastChatActionTs = 0;
+    function handleChatInteract(e) {
+        var target = e.target;
+        if (!target || !target.closest) return;
+
+        var closeBtn = target.closest('#vcc-chat-close-btn');
+        var openBtn  = target.closest('#vcc-chat-btn');
+        var qBtn     = target.closest('#vcc-quick-replies button');
+        var phoneBtn = target.closest('#vcc-chat-phone-btn');
+
+        if (!closeBtn && !openBtn && !qBtn && !phoneBtn) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+
+        // Chống kích hoạt đúp giữa pointerdown và click (trong vòng 350ms)
+        var now = Date.now();
+        if (now - _lastChatActionTs < 350) return;
+        _lastChatActionTs = now;
+
+        // 1. Nút đóng X
+        if (closeBtn) {
+            var w = document.getElementById('vcc-chat-win');
+            var b = document.getElementById('vcc-chat-btn');
+            if (w) w.style.display = 'none';
+            if (b) b.style.display = 'flex';
+            return;
+        }
+
+        // 2. Nút mở lại khung chat
+        if (openBtn) {
+            var w = document.getElementById('vcc-chat-win');
+            var b = document.getElementById('vcc-chat-btn');
+            if (w) w.style.display = 'flex';
+            if (b) b.style.display = 'none';
+            return;
+        }
+
+        // 3. Các nút gợi ý nhanh
+        if (qBtn) {
+            var question = qBtn.getAttribute('data-q') || qBtn.textContent;
+            askBot(question);
+            return;
+        }
+
+        // 4. Nút lưu SĐT/Zalo
+        if (phoneBtn) {
+            var pInp = document.getElementById('vcc-chat-phone-input');
+            if (!pInp || !pInp.value.trim()) return;
+            savedPhone = pInp.value.trim();
+            var pBox = document.getElementById('vcc-chat-phone-box');
+            if (pBox) pBox.style.display = 'none';
+            appendMsg('bot', 'Cảm ơn anh/chị! Chuyên viên kinh doanh VCC sẽ liên hệ qua Zalo/SĐT ' + savedPhone + ' ngay ạ.');
+            fetch('/api/analytics/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    SessionId: sessionId,
+                    Sender: 'Customer',
+                    Message: 'Khách để lại SĐT/Zalo: ' + savedPhone,
+                    CustomerPhone: savedPhone
+                })
+            }).catch(function () {});
+            return;
+        }
+    }
+
+    document.addEventListener('pointerdown', handleChatInteract, true);
+    document.addEventListener('click', handleChatInteract, true);
+
+    // 5. Gửi form câu hỏi (Enter hoặc bấm nút gửi ➤)
+    document.addEventListener('submit', function (e) {
+        if (e.target && e.target.id === 'vcc-chat-form') {
+            e.preventDefault();
+            var inp = document.getElementById('vcc-chat-input');
+            if (!inp || !inp.value.trim()) return;
+            var val = inp.value;
+            inp.value = '';
+            askBot(val);
+        }
+    }, true);
+})();
+</script>
+<script id="vcc-admin-login-helper">
+(function () {
+    if (window.__vccAdminLoginBound) return;
+    window.__vccAdminLoginBound = true;
+
+    async function doAdminLogin() {
+        var emailEl = document.getElementById('vcc-admin-email');
+        var passEl = document.getElementById('vcc-admin-password');
+        var btnEl = document.getElementById('vcc-admin-submit-btn');
+        if (!emailEl || !passEl) return;
+
+        var email = (emailEl.value || '').trim();
+        var password = passEl.value || '';
+        if (!email || !password) return;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.style.opacity = '0.7';
+        }
+
+        try {
+            var res = await fetch('/admin-login-proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: password })
+            });
+
+            if (res.ok) {
+                window.location.href = '/admin/settings';
+                return;
+            } else {
+                var errText = await res.text();
+                alert('Đăng nhập thất bại: ' + (errText || 'Sai email hoặc mật khẩu!'));
+            }
+        } catch (e) {
+            alert('Lỗi kết nối máy chủ: ' + e.message);
+        } finally {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.style.opacity = '1';
+            }
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest('#vcc-admin-submit-btn')) {
+            e.preventDefault();
+            doAdminLogin();
+        }
+        if (e.target && e.target.closest('.vcc-admin-logout')) {
+            fetch('/admin-logout-proxy', { method: 'POST' }).finally(function () {
+                window.location.href = '/admin';
+            });
+        }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target && (e.target.id === 'vcc-admin-email' || e.target.id === 'vcc-admin-password')) {
+            e.preventDefault();
+            doAdminLogin();
+        }
+    }, true);
+})();
+</script>
+<script id="vcc-admin-nav-guard">
+(function () {
+    // Đảm bảo bấm vào các tab trong Admin luôn chuyển trang mượt mà
+    document.addEventListener('click', function (e) {
+        var tab = e.target && e.target.closest('.vcc-admin-tab-link');
+        if (tab && tab.href) {
+            var targetUrl = tab.href;
+            setTimeout(function () {
+                if (window.location.href !== targetUrl) {
+                    window.location.href = targetUrl;
+                }
+            }, 350);
+        }
+    }, true);
+})();
+</script>
+<script id="vcc-cms-tab-fallback">
+(function () {
+    document.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest('.admin-cms-tab');
+        if (!btn) return;
+        var tabId = btn.getAttribute('data-tab-id');
+        if (!tabId && btn.textContent && btn.textContent.includes('7.')) tabId = 'certs';
+        if (tabId) {
+            setTimeout(function () {
+                if (!btn.classList.contains('active')) {
+                    window.location.href = '/admin/settings?tab=' + encodeURIComponent(tabId);
+                }
+            }, 300);
+        }
+    }, true);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script data-vcc="lib" src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script data-vcc="lib" src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script id="vcc-admin-tools-engine">
+(function () {
+    if (window.__vccAdminToolsLoaded) return;
+    window.__vccAdminToolsLoaded = true;
+
+    function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function money(v) {
+        return Math.round(Number(v || 0)).toLocaleString('vi-VN') + ' đ';
+    }
+    function isImgFile(s) {
+        return /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(String(s || '').trim());
+    }
+    function sum(a) {
+        return (a || new Array()).reduce(function (x, y) { return x + Number(y || 0); }, 0);
+    }
+    function td(v, extra) {
+        return '<td style="padding:10px 12px;' + (extra || '') + '">' + v + '</td>';
+    }
+    function th(v) {
+        return '<th style="padding:11px 12px;">' + v + '</th>';
+    }
+
+    // ===== 1. BÁO CÁO DOANH THU =====
+    var lastReportRows = new Array();
+
+    async function loadRevenueReport() {
+        var rvRoot = document.querySelector('.rv');
+        if (!rvRoot) return;
+        var yearInput = rvRoot.querySelector('input[type="number"]');
+        var year = (yearInput && parseInt(yearInput.value, 10)) || new Date().getFullYear();
+
+        var msgEl = rvRoot.querySelector('.rv-msg');
+        if (!msgEl) {
+            msgEl = document.createElement('p');
+            msgEl.className = 'rv-msg';
+            msgEl.style.cssText = 'margin:12px 0;font-weight:600;color:#0f4c81;';
+            var bar = rvRoot.querySelector('.rv-bar');
+            if (bar) bar.after(msgEl); else rvRoot.appendChild(msgEl);
+        }
+        msgEl.textContent = 'Đang tải dữ liệu báo cáo năm ' + year + '...';
+
+        try {
+            var res = await fetch('/admin-api/reports/sales?year=' + year);
+            if (!res.ok) {
+                msgEl.textContent = 'Không tải được báo cáo (HTTP ' + res.status + '). Vui lòng đăng nhập lại quyền Admin.';
+                return;
+            }
+            var rows = await res.json();
+            lastReportRows = Array.isArray(rows) ? rows : new Array();
+            msgEl.textContent = 'Đã tải xong báo cáo năm ' + year + ' (' + lastReportRows.length + ' sản phẩm).';
+            rvRoot.querySelectorAll('.rv-bar button').forEach(function (b) { b.disabled = false; });
+
+            var oldBox = document.getElementById('vcc-rv-js-render');
+            if (oldBox) oldBox.remove();
+
+            var totalRev = 0, totalCap = 0, totalExp = 0, totalQty = 0, htmlRows = '';
+            lastReportRows.forEach(function (r) {
+                var qty = sum(r.quantity || r.Quantity);
+                var rev = sum(r.revenue || r.Revenue);
+                var exp = sum(r.expense || r.Expense);
+                var unitCost = Number(r.unitCost || r.UnitCost || 0);
+                var cap = qty * unitCost;
+                var profit = rev - cap - exp;
+                totalQty += qty; totalRev += rev; totalCap += cap; totalExp += exp;
+
+                htmlRows += '<tr style="border-bottom:1px solid #f1f5f9;">' +
+                    td(escHtml(r.productName || r.ProductName), 'font-weight:600;') +
+                    td(money(r.price || r.Price)) +
+                    td(money(unitCost)) +
+                    td(qty.toLocaleString('vi-VN')) +
+                    td(money(rev), 'font-weight:700;') +
+                    td(money(cap)) +
+                    td(money(exp)) +
+                    td(money(profit), 'font-weight:700;color:' + (profit < 0 ? '#dc2626' : '#16a34a') + ';') +
+                    td(Number(r.stock || r.Stock || 0).toLocaleString('vi-VN')) +
+                    '</tr>';
+            });
+
+            var totalProfit = totalRev - totalCap - totalExp;
+            function kpi(label, value, color) {
+                return '<div style="background:#fff;padding:14px 16px;border-radius:12px;border:1px solid #e2e8f0;">' +
+                    '<span style="color:#64748b;font-size:12px;display:block;margin-bottom:4px;">' + label + '</span>' +
+                    '<b style="font-size:18px;color:' + (color || '#0f172a') + ';">' + value + '</b></div>';
+            }
+
+            var box = document.createElement('div');
+            box.id = 'vcc-rv-js-render';
+            box.innerHTML =
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:16px 0;">' +
+                    kpi('Doanh thu', money(totalRev)) +
+                    kpi('Giá vốn hàng bán', money(totalCap)) +
+                    kpi('Chi phí', money(totalExp)) +
+                    kpi('Lợi nhuận', money(totalProfit), totalProfit < 0 ? '#dc2626' : '#16a34a') +
+                    kpi('Số lượng đã bán', totalQty.toLocaleString('vi-VN')) +
+                '</div>' +
+                '<div style="background:#fff;color:#0f172a;border-radius:12px;border:1px solid #e2e8f0;overflow-x:auto;">' +
+                    '<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
+                        '<thead style="background:#f8fafc;border-bottom:2px solid #e2e8f0;"><tr>' +
+                            th('Sản phẩm') + th('Giá bán') + th('Giá vốn') + th('SL bán') + th('Doanh thu') +
+                            th('Vốn') + th('Chi phí') + th('Lãi') + th('Tồn') +
+                        '</tr></thead><tbody>' + htmlRows + '</tbody>' +
+                    '</table>' +
+                '</div>';
+            msgEl.after(box);
+        } catch (e) {
+            msgEl.textContent = 'Lỗi tải báo cáo: ' + e.message;
+        }
+    }
+
+    function exportReportCsv() {
+        if (!lastReportRows.length) return;
+        var lines = new Array('\uFEFFSan pham,Gia ban,Gia von,SL ban,Doanh thu,Chi phi,Ton kho');
+        lastReportRows.forEach(function (r) {
+            lines.push('"' + String(r.productName || r.ProductName || '').replace(/"/g, '""') + '",' +
+                (r.price || r.Price || 0) + ',' + (r.unitCost || r.UnitCost || 0) + ',' +
+                sum(r.quantity || r.Quantity) + ',' + sum(r.revenue || r.Revenue) + ',' +
+                sum(r.expense || r.Expense) + ',' + (r.stock || r.Stock || 0));
+        });
+        var blob = new Blob(new Array(lines.join('\n')), { type: 'text/csv;charset=utf-8;' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'bao-cao-doanh-thu.csv';
+        a.click();
+    }
+
+    // ===== 2. IMPORT WORD / EXCEL / PDF =====
+    var parsedWordRows = new Array();
+    var wordPage = 1;
+    var wordPageSize = 50;
+
+    function say(text, color, bg) {
+        var el = document.querySelector('.vcc-imp-message');
+        if (!el) return;
+        el.style.cssText = 'margin:14px 0;padding:10px 14px;border-radius:8px;font-weight:600;color:' + (color || '#1d4ed8') + ';background:' + (bg || '#eff6ff') + ';';
+        el.textContent = text;
+    }
+
+    function clean(v) {
+        return String(v == null ? '' : v).normalize('NFC').replace(/\s+/g, ' ').trim();
+    }
+
+    async function readDocx(file) {
+        if (!window.JSZip) throw new Error('Thư viện đọc Word chưa tải xong.');
+        var zip = await JSZip.loadAsync(await file.arrayBuffer());
+        var entry = zip.file('word/document.xml');
+        if (!entry) throw new Error('File Word không hợp lệ.');
+        var xml = new DOMParser().parseFromString(await entry.async('string'), 'application/xml');
+        return Array.from(xml.getElementsByTagNameNS('*', 'tbl')).map(function (tbl) {
+            return Array.from(tbl.getElementsByTagNameNS('*', 'tr')).map(function (tr) {
+                return Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(function (tc) { return clean(tc.textContent); });
+            });
+        });
+    }
+
+    async function readExcel(file) {
+        if (!window.XLSX) throw new Error('Thư viện đọc Excel chưa tải xong.');
+        var wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        return wb.SheetNames.map(function (n) {
+            return XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }).map(function (row) { return row.map(clean); });
+        });
+    }
+
+    // PDF: gom chữ cùng dòng, khoảng trống lớn = sang cột mới
+    async function readPdf(file) {
+        if (!window.pdfjsLib) throw new Error('Thư viện đọc PDF chưa tải xong.');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        var pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+        var rows = new Array();
+        for (var p = 1; p <= pdf.numPages; p++) {
+            var content = await (await pdf.getPage(p)).getTextContent();
+            var lines = new Map();
+            content.items.forEach(function (it) {
+                if (!it.str.trim()) return;
+                var y = Math.round(it.transform[5] / 4);
+                if (!lines.has(y)) lines.set(y, new Array());
+                lines.get(y).push(it);
+            });
+            Array.from(lines.keys()).sort(function (a, b) { return b - a; }).forEach(function (y) {
+                var cells = new Array(), end = null;
+                lines.get(y).sort(function (a, b) { return a.transform[4] - b.transform[4]; }).forEach(function (it) {
+                    var x = it.transform[4];
+                    if (end === null || x - end > 8) cells.push(it.str);
+                    else cells[cells.length - 1] += (x - end > 1 ? ' ' : '') + it.str;
+                    end = x + it.width;
+                });
+                rows.push(cells.map(clean));
+            });
+        }
+        return new Array(rows);
+    }
+
+    function toProducts(tables) {
+        var out = new Array();
+        tables.forEach(function (rows) {
+            var map = null;
+            rows.forEach(function (cols) {
+                if (cols.length < 2) return;
+                var low = cols.map(function (c) { return c.toLowerCase(); });
+                var nameCol = low.findIndex(function (c) { return c.includes('tên sản phẩm') || c === 'tên'; });
+                if (nameCol >= 0) {
+                    map = {
+                        name: nameCol,
+                        spec: low.findIndex(function (c) { return c.includes('quy cách'); }),
+                        price: low.findIndex(function (c) { return c.includes('giá'); }),
+                        file: low.findIndex(function (c, i) { return i !== nameCol && (c.includes('ảnh') || c.includes('file')); })
+                    };
+                    return;
+                }
+                var o = /^\d+$/.test(cols[0]) ? 1 : 0;
+                var img = cols.find(isImgFile) || '';
+                var name, spec, price;
+                if (map) {
+                    name = cols[map.name];
+                    spec = cols[map.spec];
+                    price = cols[map.price];
+                    img = img || cols[map.file];
+                } else {
+                    name = cols[o];
+                    spec = cols[o + 1];
+                    price = cols[o + 2];
+                }
+                if (!name || /^\d+$/.test(name)) return;
+                out.push({
+                    no: out.length + 1, name: name, spec: spec || '',
+                    price: isImgFile(price) ? '' : (price || ''),
+                    file: isImgFile(img) ? img : '', status: 'Sẵn sàng lưu'
+                });
+            });
+        });
+        return out;
+    }
+
+    async function handleImportFile(file) {
+        say('Đang đọc file "' + file.name + '"...');
+        try {
+            var ext = file.name.split('.').pop().toLowerCase();
+            var reader = ext === 'docx' ? readDocx : (ext === 'pdf' ? readPdf : (ext === 'xlsx' || ext === 'xls' ? readExcel : null));
+            if (!reader) throw new Error('Chỉ nhận .docx, .xlsx, .xls, .pdf');
+            parsedWordRows = toProducts(await reader(file));
+            wordPage = 1;
+            renderWordPreview();
+            if (!parsedWordRows.length) throw new Error('Không tìm thấy sản phẩm nào (PDF scan ảnh sẽ không đọc được).');
+            say('✓ Đã đọc ' + parsedWordRows.length + ' dòng từ "' + file.name + '". Hãy kiểm tra trước khi lưu.', '#047857', '#ecfdf5');
+        } catch (err) {
+            say('Lỗi đọc file: ' + err.message, '#b91c1c', '#fef2f2');
+        }
+    }
+
+    function renderWordPreview() {
+        var old = document.getElementById('vcc-word-js-preview');
+        if (old) old.remove();
+        if (!parsedWordRows.length) return;
+        var host = document.querySelector('.vcc-imp');
+        if (!host) return;
+
+        var totalPages = Math.max(1, Math.ceil(parsedWordRows.length / wordPageSize));
+        if (wordPage > totalPages) wordPage = totalPages;
+        var start = (wordPage - 1) * wordPageSize;
+
+        var rowsHtml = parsedWordRows.slice(start, start + wordPageSize).map(function (r, idx) {
+            var realIdx = start + idx;
+            var imgSrc = r.file ? ('/assets/images/products/thumbs/' + encodeURIComponent(r.file)) : '/favicon.ico';
+            var fullSrc = r.file ? ('/assets/images/products/' + encodeURIComponent(r.file)) : '';
+            var hasSpec = r.spec && !r.spec.includes('bổ sung');
+            var specBadge = '<span style="padding:3px 8px;border-radius:6px;font-size:12px;' +
+                (hasSpec ? 'background:#eff6ff;color:#1d4ed8;' : 'background:#fef3c7;color:#92400e;') + '">' +
+                escHtml(r.spec || 'Chưa có quy cách') + '</span>';
+
+            return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+                td(r.no) +
+                td('<img src="' + imgSrc + '" alt="' + escHtml(r.name) + '" width="56" height="56" loading="lazy" decoding="async" data-try-step="4" data-full="' + fullSrc + '" onerror="if(this.dataset.full){this.src=this.dataset.full;this.removeAttribute(\'data-full\');}else{this.onerror=null;this.src=\'/favicon.ico\';}" ' +
+                   'style="display:block;width:56px !important;height:56px !important;min-width:56px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;" />') +
+                td('<b>' + escHtml(r.name) + '</b><br><small style="color:#64748b;">' + escHtml(r.file || 'Chưa gắn file ảnh') + '</small>') +
+                td(specBadge) +
+                td('<input type="text" data-row-price="' + realIdx + '" value="' + escHtml(r.price) + '" placeholder="VD: 65.000 / 35.000" ' +
+                   'style="width:155px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;color:#0f172a;background:#fff;" />') +
+                td('<span style="padding:3px 8px;border-radius:6px;font-size:12px;' +
+                   (r.status.includes('✓') ? 'background:#dcfce7;color:#15803d;' : (r.status.includes('Lỗi') ? 'background:#fef9c3;color:#a16207;' : 'background:#f1f5f9;color:#475569;')) +
+                   '">' + escHtml(r.status) + '</span>') +
+                '</tr>';
+        }).join('');
+
+        var btnStyle = 'style="padding:6px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;cursor:pointer;"';
+        var pagerHtml = totalPages > 1
+            ? '<div style="display:flex;gap:10px;align-items:center;">' +
+              '<button type="button" id="vcc-word-prev" ' + (wordPage <= 1 ? 'disabled ' : '') + btnStyle + '>← Trước</button>' +
+              '<span>Trang ' + wordPage + ' / ' + totalPages + '</span>' +
+              '<button type="button" id="vcc-word-next" ' + (wordPage >= totalPages ? 'disabled ' : '') + btnStyle + '>Sau →</button></div>'
+            : '';
+
+        var card = document.createElement('div');
+        card.id = 'vcc-word-js-preview';
+        card.style.cssText = 'margin-top:18px;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;padding:18px;';
+        card.innerHTML =
+            '<h3 style="margin:0 0 4px;">Bước 3. Kiểm tra hình ảnh &amp; Lưu (' + parsedWordRows.length + ' sản phẩm)</h3>' +
+            '<p style="margin:0 0 12px;color:#64748b;">Hệ thống đã tự động nhận diện file ảnh và hiển thị xem trước bên dưới.</p>' +
+            '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
+                pagerHtml +
+                '<button type="button" id="vcc-word-js-save" style="padding:9px 18px;border:0;border-radius:8px;background:#047857;color:#fff;font-weight:700;cursor:pointer;">💾 Lưu ' + parsedWordRows.length + ' sản phẩm vào hệ thống</button>' +
+            '</div>' +
+            '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">' +
+                '<thead style="background:#f8fafc;border-bottom:2px solid #e2e8f0;"><tr>' +
+                    th('STT') + th('Hình ảnh') + th('Tên sản phẩm &amp; File ảnh') + th('Quy cách') + th('Giá bán (VNĐ)') + th('Trạng thái') +
+                '</tr></thead><tbody>' + rowsHtml + '</tbody>' +
+            '</table></div>';
+        host.appendChild(card);
+    }
+
+    function toSlug(str) {
+        return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    function apiCall(method, path, body) {
+        return fetch('/admin-api/products/proxy?method=' + method + '&path=' + path, {
+            method: method === 'GET' ? 'GET' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: body ? JSON.stringify(body) : undefined
+        });
+    }
+
+    async function saveParsedWordRows() {
+        var btn = document.getElementById('vcc-word-js-save');
+        if (!parsedWordRows.length) return;
+        if (!window.confirm('Thêm sản phẩm mới và bổ sung giá cho sản phẩm chưa có giá (' + parsedWordRows.length + ' dòng)?')) return;
+        if (btn) btn.disabled = true;
+
+        var added = 0, updated = 0, dup = 0, failed = 0, firstError = '';
+        var total = parsedWordRows.length;
+
+        try {
+            say('Đang tải danh sách sản phẩm hiện có để đối chiếu siêu tốc...');
+            var listRes = await apiCall('GET', 'api/catalog/products?pageSize=1000000');
+            if (!listRes.ok) throw new Error('Không tải được danh sách sản phẩm (HTTP ' + listRes.status + ')');
+            var data = await listRes.json();
+            var list = Array.isArray(data) ? data : (data.items || data.Items || data.data || []);
+
+            // Đưa vào Map để tra cứu O(1) trên RAM
+            var known = new Map();
+            for (var k = 0; k < list.length; k++) {
+                var p = list[k];
+                if (p.slug) known.set(p.slug.toLowerCase(), p);
+                var title = p.titleVi || p.name || p.title;
+                if (title) known.set(toSlug(clean(title)), p);
+            }
+
+            // Lọc trước trên RAM: tách riêng danh sách cần thêm mới / cập nhật và đánh dấu trùng ngay lập tức
+            var tasks = [];
+            for (var i = 0; i < total; i++) {
+                var r = parsedWordRows[i];
+                var price = parseFloat(String(r.price).split('/')[0].replace(/[^\d]/g, '')) || 0;
+                var slug = r.file ? r.file.replace(/\.[^.]+$/, '') : toSlug(r.name);
+                var nameSlug = toSlug(r.name);
+                var old = known.get(nameSlug) || known.get(slug.toLowerCase());
+
+                if (old) {
+                    if (old.isNew) { dup++; r.status = 'Trùng tên trong file'; continue; }
+                    if (Number(old.retailPrice || old.price || 0) > 0) { dup++; r.status = 'Trùng tên, đã có giá ' + money(old.retailPrice || old.price); continue; }
+                    if (!price) { dup++; r.status = 'Trùng tên, chưa có giá'; continue; }
+                    old.retailPrice = price; // Khóa trùng lặp tiếp theo trong file
+                    tasks.push({ type: 'UPDATE', row: r, old: old, price: price, slug: slug });
+                } else {
+                    var marker = { isNew: true };
+                    known.set(nameSlug, marker);
+                    known.set(slug.toLowerCase(), marker);
+                    tasks.push({ type: 'CREATE', row: r, price: price, slug: slug });
+                }
+            }
+
+            // Nếu 100% trùng lặp -> Kết thúc ngay trong 0.1 giây, không tốn 1 request ghi DB nào
+            if (tasks.length === 0) {
+                renderWordPreview();
+                say('Xong: thêm mới 0, cập nhật giá 0, trùng ' + dup + ', lỗi 0 (Không cần ghi thêm vào hệ thống).', '#047857', '#ecfdf5');
+                if (btn) btn.disabled = false;
+                return;
+            }
+
+            // Chạy song song theo nhóm 8 luồng (Concurrency = 8) để không làm sập server Render/DB
+            var CONCURRENCY = 8;
+            var cursor = 0;
+            var processed = 0;
+
+            async function worker() {
+                while (cursor < tasks.length) {
+                    var idx = cursor++;
+                    var t = tasks[idx];
+                    var r = t.row;
+                    try {
+                        var res;
+                        if (t.type === 'UPDATE') {
+                            var detail = await apiCall('GET', 'api/catalog/products/' + t.old.id);
+                            if (!detail.ok) throw new Error('HTTP ' + detail.status);
+                            var full = await detail.json();
+                            if (Number(full.retailPrice || 0) > 0) {
+                                dup++; r.status = 'Trùng tên, đã có giá ' + money(full.retailPrice);
+                                continue;
+                            }
+                            full.retailPrice = t.price;
+                            var specClean = clean(r.spec.split('/')[0]);
+                            if (specClean) full.retailWeight = specClean;
+                            if (r.file && !(full.images && full.images.length)) full.images = ['/assets/images/products/' + r.file];
+                            res = await apiCall('PUT', 'api/catalog/products/' + t.old.id, full);
+                        } else {
+                            var lower = r.name.toLowerCase();
+                            res = await apiCall('POST', 'api/catalog/products', {
+                                titleVi: r.name, titleEn: r.name, slug: t.slug,
+                                category: lower.includes('thăng hoa') ? 'freeze_dried' : (lower.includes('giòn') ? 'crispy_dried' : 'soft_dried'),
+                                images: r.file ? ['/assets/images/products/' + r.file] : [],
+                                isActive: true, isRetail: true, retailStock: 100, retailPrice: t.price,
+                                retailWeight: clean(r.spec.split('/')[0])
+                            });
+                        }
+
+                        if (res.ok) {
+                            if (t.type === 'UPDATE') { updated++; r.status = '✓ Đã cập nhật giá'; }
+                            else { added++; r.status = '✓ Đã thêm mới'; }
+                        } else if (res.status === 409) {
+                            dup++; r.status = 'Trùng';
+                        } else {
+                            var msg = (await res.text()).slice(0, 150);
+                            throw new Error('HTTP ' + res.status + ' ' + msg);
+                        }
+                    } catch (e) {
+                        failed++;
+                        r.status = 'Lỗi: ' + e.message;
+                        if (!firstError) firstError = e.message;
+                    } finally {
+                        processed++;
+                        // Chỉ cập nhật UI mỗi 50 bản ghi để tránh nghẽn DOM
+                        if (processed % 50 === 0 || processed === tasks.length) {
+                            say('Đang đồng bộ: ' + processed + '/' + tasks.length + ' bản ghi cần lưu (Bỏ qua ' + dup + ' trùng)...');
+                        }
+                    }
+                }
+            }
+
+            var pool = [];
+            for (var w = 0; w < Math.min(CONCURRENCY, tasks.length); w++) {
+                pool.push(worker());
+            }
+            await Promise.all(pool);
+
+            renderWordPreview();
+            say('Xong: thêm mới ' + added + ', cập nhật giá ' + updated + ', trùng ' + dup + ', lỗi ' + failed + '.' +
+                (firstError ? ' Lỗi đầu tiên: ' + firstError : ''), failed ? '#b91c1c' : '#047857', failed ? '#fef2f2' : '#ecfdf5');
+        } catch (e) {
+            say('Chưa lưu gì: ' + e.message, '#b91c1c', '#fef2f2');
+        }
+        btn = document.getElementById('vcc-word-js-save');
+        if (btn) btn.disabled = false;
+    }
+
+    // ===== 3. SỰ KIỆN =====
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadRevenueReport);
+    } else {
+        loadRevenueReport();
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.target && e.target.type === 'file' && e.target.closest('.vcc-imp')) e.target.accept = '.docx,.xlsx,.xls,.pdf';
+        if (!e.target || !e.target.closest) return;
+        var rvBtn = e.target.closest('.rv-bar button');
+        if (e.target.closest('.rv-bar .rv-main')) {
+            e.preventDefault(); loadRevenueReport();
+        } else if (rvBtn && rvBtn.textContent.includes('CSV')) {
+            e.preventDefault(); exportReportCsv();
+        } else if (rvBtn && rvBtn.textContent.includes('PDF')) {
+            e.preventDefault(); window.print();
+        } else if (e.target.closest('#vcc-word-js-save')) {
+            e.preventDefault(); saveParsedWordRows();
+        } else if (e.target.closest('#vcc-word-prev') && wordPage > 1) {
+            wordPage--; renderWordPreview();
+        } else if (e.target.closest('#vcc-word-next')) {
+            wordPage++; renderWordPreview();
+        }
+    }, true);
+
+    document.addEventListener('input', function (e) {
+        if (e.target && e.target.hasAttribute('data-row-price')) {
+            var idx = parseInt(e.target.getAttribute('data-row-price'), 10);
+            if (parsedWordRows[idx]) parsedWordRows[idx].price = e.target.value;
+        }
+    }, true);
+
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.type === 'file' && e.target.closest('.vcc-imp')) {
+            var file = e.target.files && e.target.files[0];
+            if (file) handleImportFile(file);
+        }
+    }, true);
+})();
+</script>
+<script id="vcc-settings-tabs">
+(function () {
+    function set(el, prop, val) {
+        if (el.style.getPropertyValue(prop) !== val) el.style.setProperty(prop, val, 'important');
+    }
+    function fix() {
+        var first = Array.from(document.querySelectorAll('button')).find(function (b) {
+            return b.textContent.includes('Liên Hệ & Hotline');
+        });
+        if (!first) return;
+        var bar = first.parentElement;
+        set(bar, 'display', 'flex');
+        set(bar, 'flex-wrap', 'wrap');
+        set(bar, 'gap', '8px');
+        // Khung trắng tự cao theo số hàng, không để thẻ bên dưới đè lên nút
+        [bar, bar.parentElement].forEach(function (el) {
+            set(el, 'height', 'auto');
+            set(el, 'max-height', 'none');
+            set(el, 'overflow', 'visible');
+        });
+        set(bar, 'position', 'relative');
+        set(bar, 'z-index', '5');
+
+        var buttons = Array.from(bar.children).filter(function (b) { return b.tagName === 'BUTTON'; });
+        var isOther = function (b) { return /^(\d+\.\s*)?Khác$/.test(b.textContent.trim()); };
+        buttons.sort(function (a, b) { return isOther(a) - isOther(b); });
+        buttons.forEach(function (btn, i) {
+            set(btn, 'order', String(i));
+            set(btn, 'margin', '0');
+            set(btn, 'cursor', 'pointer');
+            var walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+            var node;
+            while ((node = walker.nextNode())) {
+                if (!node.nodeValue.trim()) continue;
+                var text = (i + 1) + '. ' + node.nodeValue.trim().replace(/^\d+\.\s*/, '');
+                if (node.nodeValue.trim() !== text) node.nodeValue = text;
+                break;
+            }
+        });
+    }
+    new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    fix();
+})();
+</script>
+
+<style id="vcc-floating-stack-fix">
+    #vcc-chat-btn, #vcc-chat-launcher, .vcc-chat-btn, .vcc-chat-launcher {
+        position: fixed !important;
+        right: 20px !important;
+        bottom: 20px !important;
+        z-index: 99998 !important;
+        margin: 0 !important;
+    }
+    details.ct, .ct {
+        position: fixed !important;
+        right: 20px !important;
+        bottom: 88px !important;
+        z-index: 99999 !important;
+        margin: 0 !important;
+    }
+</style>
+<script id="vcc-floating-stack-js">
+    (function fixFloatingButtons() {
+        function adjust() {
+            var contactEl = document.querySelector('details.ct, .ct');
+            if (contactEl) {
+                contactEl.style.setProperty('position', 'fixed', 'important');
+                contactEl.style.setProperty('right', '20px', 'important');
+                contactEl.style.setProperty('bottom', '88px', 'important');
+                contactEl.style.setProperty('z-index', '99999', 'important');
+            }
+            var candidates = document.querySelectorAll('button, a, div');
+            for (var i = 0; i < candidates.length; i++) {
+                var el = candidates[i];
+                if (el.closest('.ct')) continue;
+                var txt = (el.textContent || '').trim();
+                if (txt === 'Tư vấn trực tuyến' || txt === 'Live Chat') {
+                    var target = el.closest('[style*="fixed"]') || el;
+                    target.style.setProperty('position', 'fixed', 'important');
+                    target.style.setProperty('right', '20px', 'important');
+                    target.style.setProperty('bottom', '20px', 'important');
+                    target.style.setProperty('z-index', '99998', 'important');
+                    break;
+                }
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', adjust);
+        } else {
+            adjust();
+        }
+        setInterval(adjust, 1000);
+    })();
+</script>
+</body>
+</html>
+<script id="vcc-img-fast-loader">
+(function () {
+    var thumbCache = new Map();
+    var queue = [];
+    var active = 0;
+    var MAX_CONCURRENT = 4;
+
+    function createFastThumb(src, cb) {
+        if (!src || src.startsWith('blob:')) return cb(src);
+        if (thumbCache.has(src)) return cb(thumbCache.get(src));
+
+        queue.push({ src: src, cb: cb });
+        pumpQueue();
+    }
+
+    function pumpQueue() {
+        while (active < MAX_CONCURRENT && queue.length > 0) {
+            var item = queue.shift();
+            if (thumbCache.has(item.src)) {
+                item.cb(thumbCache.get(item.src));
+                continue;
+            }
+            active++;
+            (function (task) {
+                var img = new Image();
+                img.decoding = 'async';
+                img.onload = function () {
+                    try {
+                        var size = 96;
+                        var canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        var ctx = canvas.getContext('2d');
+                        var ratio = Math.min(size / img.width, size / img.height);
+                        var w = Math.round(img.width * ratio);
+                        var h = Math.round(img.height * ratio);
+                        ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+                        var thumbUrl = canvas.toDataURL('image/webp', 0.78);
+                        thumbCache.set(task.src, thumbUrl);
+                        task.cb(thumbUrl);
+                    } catch (e) {
+                        thumbCache.set(task.src, task.src);
+                        task.cb(task.src);
+                    } finally {
+                        active--;
+                        pumpQueue();
+                    }
+                };
+                img.onerror = function () {
+                    active--;
+                    pumpQueue();
+                };
+                img.src = task.src;
+            })(item);
+        }
+    }
+
+    function enhancePreviewImages() {
+        var box = document.getElementById('vcc-word-js-preview');
+        if (!box) return;
+        var imgs = box.querySelectorAll('img');
+        for (var i = 0; i < imgs.length; i++) {
+            var img = imgs[i];
+            if (img.dataset.vccOpt === '1') continue;
+            img.dataset.vccOpt = '1';
+
+            // Sửa triệt để lỗi khung ảnh bị cắt khoảng trắng ở giữa
+            img.style.setProperty('display', 'block', 'important');
+            img.style.setProperty('width', '48px', 'important');
+            img.style.setProperty('height', '48px', 'important');
+            img.style.setProperty('max-width', '48px', 'important');
+            img.style.setProperty('max-height', '48px', 'important');
+            img.style.setProperty('object-fit', 'contain', 'important');
+            img.style.setProperty('background', '#f8fafc', 'important');
+            img.style.setProperty('border-radius', '6px', 'important');
+            img.setAttribute('loading', 'lazy');
+            img.setAttribute('decoding', 'async');
+
+            var rawSrc = img.getAttribute('src');
+            if (rawSrc && !rawSrc.startsWith('data:image/webp;base64,UklGR')) {
+                (function (el, orig) {
+                    if (thumbCache.has(orig)) {
+                        el.src = thumbCache.get(orig);
+                        return;
+                    }
+                    createFastThumb(orig, function (thumb) {
+                        if (el && el.isConnected) el.src = thumb;
+                    });
+                })(img, rawSrc);
+            }
+        }
+    }
+
+    new MutationObserver(function () {
+        enhancePreviewImages();
+    }).observe(document.documentElement, { childList: true, subtree: true });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', enhancePreviewImages);
+    } else {
+        enhancePreviewImages();
+    }
+})();
+</script>
+
+
+
+
+
+
+
