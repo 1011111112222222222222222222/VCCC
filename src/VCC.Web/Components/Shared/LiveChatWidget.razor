@@ -52,6 +52,42 @@
         }
         if (qNorm.Contains("giá") || qNorm.Contains("gia") || qNorm.Contains("sỉ") || qNorm.Contains("si") || qNorm.Contains("oem") || qNorm.Contains("mẫu") || qNorm.Contains("mau"))
         {
+// === AUTO-UPGRADE: Kich ban tu van tu nhien cua Linh ===
+        var qNorm = (message ?? string.Empty).Trim().ToLowerInvariant();
+        if (qNorm.Contains("sầu riêng") || qNorm.Contains("sau rieng") || qNorm.Contains("ri6"))
+        {
+            return "Dạ em Linh chào anh/chị! Bên em hiện có 2 dòng Sầu Riêng Ri6 Sấy Thăng Hoa (-40°C) rất được ưa chuộng: Sầu riêng múi sấy thăng hoa (30g) giữ nguyên múi giòn xốp tan ngay trong miệng và Sầu riêng kem sấy thăng hoa (30g) béo ngậy thơm lừng (ngoài ra còn có sầu riêng múi/cơm cấp đông IQF cho khách sỉ). Anh/chị đang quan tâm mua lẻ dùng thử hay nhập sỉ/OEM ạ?";
+        }
+        if (qNorm == "hoa" || qNorm.Contains("thăng hoa") || qNorm.Contains("thang hoa") || qNorm.Contains("sấy hoa"))
+        {
+            return "Dạ công nghệ Sấy Thăng Hoa (-40°C) của Vietcold Chain giúp giữ nguyên 98% màu sắc, hình dáng và dưỡng chất tự nhiên, giòn tan mà không chiên dầu. Danh mục sấy thăng hoa hiện có: Sữa chua sấy (7 vị), Sầu riêng múi & kem, Xoài, và Chuối. Anh/chị muốn em Linh gửi báo giá chi tiết dòng nào ạ?";
+        }
+        if (qNorm.Contains("sữa chua") || qNorm.Contains("sua chua") || qNorm.Contains("7 vị") || qNorm.Contains("7 vi"))
+        {
+            return "Dạ Sữa Chua Sấy Thăng Hoa bên em có gói 20g và 40g với đủ 7 vị: Dâu, Việt quất, Chanh dây, Đào, Dưa lưới, Kiwi, Nguyên bản (và gói Mix 7 vị). Viên sữa chua giòn xốp, chua ngọt thanh mát, giàu lợi khuẩn. Anh/chị thích vị nào để em tư vấn cụ thể ạ?";
+        }
+        if (qNorm.Contains("xoài") || qNorm.Contains("xoai"))
+        {
+            return "Dạ dòng Xoài bên Vietcold Chain có đủ cả 3 công nghệ chế biến: Xoài sấy thăng hoa giòn xốp, Xoài sấy giòn (vị nguyên bản & lắc phô mai) và Xoài sấy dẻo 250g (nguyên bản, muối ớt, nhúng matcha, nhúng socola đen/trắng). Anh/chị thích dòng giòn hay dẻo ạ?";
+        }
+        if (qNorm.Contains("sấy dẻo") || qNorm.Contains("say deo") || qNorm.Contains("dẻo") || qNorm.Contains("deo") || qNorm.Contains("thanh long") || qNorm.Contains("chanh dây") || qNorm.Contains("thơm"))
+        {
+            return "Dạ nhóm Trái Cây Sấy Dẻo tự nhiên bên em gồm: Xoài sấy dẻo (250g), Xoài muối ớt, Xoài nhúng matcha/socola, Chanh dây sấy dẻo, Thanh long đỏ/trắng sấy dẻo và Thơm sấy dẻo. Anh/chị cần đặt lẻ hay lấy sỉ số lượng lớn ạ?";
+        }
+        if (qNorm.Contains("sấy giòn") || qNorm.Contains("say gion") || qNorm.Contains("giòn") || qNorm.Contains("gion") || qNorm.Contains("mít") || qNorm.Contains("khoai"))
+        {
+            return "Dạ nhóm Nông Sản Sấy Giòn bên em có: Mít sấy giòn (70g), Khoai lang sấy giòn (100g), Khoai môn sấy giòn, Xoài sấy giòn và Xoài sấy giòn lắc phô mai. Tất cả đều đạt chuẩn xuất khẩu FDA, HACCP, ISO 22000, HALAL. Anh/chị quan tâm mặt hàng nào ạ?";
+        }
+        if (qNorm.Contains("cấp đông") || qNorm.Contains("cap dong") || qNorm.Contains("iqf") || qNorm.Contains("kho lạnh") || qNorm.Contains("kho lanh"))
+        {
+            return "Dạ hệ thống kho lạnh 15.000m² (-25°C ~ +15°C) và dây chuyền cấp đông nhanh IQF (-40°C) của Vietcold Chain nhận lưu trữ hàng hóa và cung cấp nông sản cấp đông xuất khẩu theo container. Anh/chị cần thuê kho hay nhập hàng IQF mặt hàng nào ạ?";
+        }
+        if (qNorm.Contains("giá") || qNorm.Contains("gia") || qNorm.Contains("sỉ") || qNorm.Contains("si") || qNorm.Contains("oem") || qNorm.Contains("mẫu") || qNorm.Contains("mau"))
+        {
+            return "Dạ bên em hỗ trợ cả đơn lẻ trực tiếp trên web, đơn sỉ thùng (Bulk) và gia công nhãn riêng (OEM/ODM) kèm đầy đủ COA từng lô. Anh/chị để lại SĐT/Zalo hoặc nhắn tên sản phẩm + số lượng dự kiến để em Linh gửi bảng giá tốt nhất nhé!";
+        }
+        // === END AUTO-UPGRADE ===
+
             return "Dạ bên em hỗ trợ cả đơn lẻ trực tiếp trên web, đơn sỉ thùng (Bulk) và gia công nhãn riêng (OEM/ODM) kèm đầy đủ COA từng lô. Anh/chị để lại SĐT/Zalo hoặc nhắn tên sản phẩm + số lượng dự kiến để em Linh gửi bảng giá tốt nhất nhé!";
         }
         // === END AUTO-UPGRADE ===
