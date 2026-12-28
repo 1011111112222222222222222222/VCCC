@@ -305,7 +305,7 @@
         if (lower.includes('địa chỉ') || lower.includes('nhà máy') || lower.includes('ở đâu') || lower.includes('liên hệ')) {
             return 'Dạ nhà máy Vietcold Chain tọa lạc tại Lô K1-K2-K3, Đường số 10, CCN Hải Sơn Đức Hòa Đông, Xã Mỹ Hạnh, Tỉnh Tây Ninh. Hotline/Zalo hỗ trợ 24/7: 0963.543.039 ạ!';
         }
-        return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Để được tư vấn chi tiết về sản phẩm Sấy Thăng Hoa, Cấp Đông IQF hoặc nhận bảng giá nhanh nhất, anh/chị vui lòng để lại SĐT/Zalo ở ô phía trên hoặc gọi Hotline/Zalo 0963.543.039 ạ.';
+        return 'Dạ em chưa kết nối được hệ thống tư vấn, anh/chị thử lại sau ít phút giúp em ạ.' + (location.hostname === 'localhost' ? ' [Lỗi: ' + window.__vccErr + ']' : '');
     }
 
 
@@ -335,11 +335,11 @@
                     CustomerPhone: savedPhone || null
                 })
             });
-            if (res.ok) {
+            window.__vccErr = 'HTTP ' + res.status; if (res.ok) {
                 var data = await res.json();
                 reply = data.botReply || data.BotReply || '';
             }
-        } catch (e) {}
+        } catch (e) { window.__vccErr = String(e); }
 
         if (!reply) {
             reply = getSmartReply(text);
