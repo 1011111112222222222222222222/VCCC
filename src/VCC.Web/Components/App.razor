@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <script id="vcc-single-track-guard">
@@ -3823,6 +3823,168 @@ document.addEventListener('submit', function(e) {
         body.scrollTop = body.scrollHeight;
     }
 }, true);
+</script>
+<script id="vcc-chatbot-product-cards">
+(function () {
+    if (window.__vccBotCardsLoaded) return;
+    window.__vccBotCardsLoaded = true;
+
+    var cachedList = null;
+    async function getCatalog() {
+        if (cachedList !== null) return cachedList;
+        try {
+            var res = await fetch('/api/catalog/products');
+            if (res.ok) {
+                var arr = await res.json();
+                cachedList = Array.isArray(arr) ? arr.filter(function (p) { return p && p.isActive !== false; }) : [];
+                return cachedList;
+            }
+        } catch (e) {}
+        cachedList = [];
+        return cachedList;
+    }
+    getCatalog();
+
+    function norm(s) {
+        return (s || '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd').replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ').trim();
+    }
+
+    function pickProducts(query, list) {
+        if (!list || !list.length) return [];
+        var q = norm(query);
+        if (!q) return [];
+
+        // Nếu hỏi chung về quà tặng / bán lẻ / sản phẩm nổi bật -> lấy 3 sản phẩm bán lẻ tiêu biểu có giá > 0
+        if (q.indexOf('qua tang') !== -1 || q.indexOf('ban le') !== -1 || q.indexOf('noi bat') !== -1 || q.indexOf('an vat') !== -1 || q.indexOf('goi y') !== -1) {
+            var featured = list.filter(function (p) { return p.isRetail && Number(p.retailPrice) > 0; });
+            return featured.slice(0, 3);
+        }
+
+        var stop = ['co', 'khong', 'ban', 'gia', 'bao', 'nhieu', 'san', 'pham', 'tu', 'van', 'cho', 'em', 'anh', 'chi', 'xin', 'hoi', 'loai', 'nao', 'the', 'la', 'gi', 'mua', 'dat', 'hang', 'vcc', 'cua', 'tim', 'de', 'lam'];
+        var tokens = q.split(' ').filter(function (t) { return t.length >= 2 && stop.indexOf(t) === -1; });
+        if (!tokens.length) return [];
+
+        var scored = [];
+        for (var i = 0; i < list.length; i++) {
+            var p = list[i];
+            var hay = norm((p.titleVi || '') + ' ' + (p.titleEn || '') + ' ' + (p.category || ''));
+            var score = 0;
+            if (hay.indexOf(q) !== -1) score += 10;
+            for (var j = 0; j < tokens.length; j++) {
+                if (hay.indexOf(tokens[j]) !== -1) score += 3;
+            }
+            if (score > 0) scored.push({ p: p, s: score });
+        }
+        scored.sort(function (a, b) { return b.s - a.s; });
+        return scored.slice(0, 3).map(function (x) { return x.p; });
+    }
+
+    function renderCards(items) {
+        if (!items || !items.length) return null;
+        var box = document.createElement('div');
+        box.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px;width:100%;';
+
+        items.forEach(function (p) {
+            var imgSrc = (p.images && p.images.length > 0) ? p.images[0] : '/assets/images/products/xoai-say-thang-hoa.jpg';
+            var price = Number(p.retailPrice || 0);
+            var priceText = (p.isRetail && price > 0)
+                ? (price.toLocaleString('vi-VN') + 'đ' + (p.retailWeight ? ' / ' + p.retailWeight : ''))
+                : ('Báo giá sỉ / OEM' + (p.moq ? ' (MOQ: ' + p.moq + ')' : ''));
+
+            var card = document.createElement('a');
+            card.href = '/products/' + (p.slug || '');
+            card.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,0.05);transition:border-color 0.15s ease;';
+            card.onmouseenter = function () { card.style.borderColor = '#1d4ed8'; };
+            card.onmouseleave = function () { card.style.borderColor = '#e2e8f0'; };
+
+            var img = document.createElement('img');
+            img.src = imgSrc;
+            img.alt = p.titleVi || 'Sản phẩm VCC';
+            img.style.cssText = 'width:48px;height:48px;min-width:48px;border-radius:8px;object-fit:cover;border:1px solid #f1f5f9;background:#f8fafc;';
+
+            var info = document.createElement('div');
+            info.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;';
+
+            var title = document.createElement('div');
+            title.textContent = p.titleVi || '';
+            title.style.cssText = 'font-size:12.5px;font-weight:700;color:#0f172a;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;';
+
+            var meta = document.createElement('div');
+            meta.textContent = priceText;
+            meta.style.cssText = 'font-size:12px;font-weight:700;color:#dc2626;';
+
+            info.appendChild(title);
+            info.appendChild(meta);
+            card.appendChild(img);
+            card.appendChild(info);
+            box.appendChild(card);
+        });
+
+        return box;
+    }
+
+    var lastUserText = '';
+    var attachedForLast = false;
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('#vcc-quick-replies button') : null;
+        if (btn) {
+            lastUserText = btn.getAttribute('data-q') || btn.textContent.trim();
+            attachedForLast = false;
+        }
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+        if (e.target && e.target.id === 'vcc-chat-form') {
+            var inp = document.getElementById('vcc-chat-input');
+            if (inp && inp.value.trim()) {
+                lastUserText = inp.value.trim();
+                attachedForLast = false;
+            }
+        }
+    }, true);
+
+    // Tự động gắn thẻ sản phẩm ngay sau khi bong bóng trả lời của Linh hoàn tất
+    function attachCardsIfNeeded() {
+        if (!lastUserText || attachedForLast) return;
+        var body = document.getElementById('vcc-chat-body');
+        if (!body) return;
+        var botMsgs = body.querySelectorAll('.msg.bot');
+        if (!botMsgs.length) return;
+        var lastBot = botMsgs[botMsgs.length - 1];
+        var txt = (lastBot.textContent || '').trim();
+        if (!txt || txt.indexOf('đang soạn tin') !== -1) return;
+
+        attachedForLast = true;
+        getCatalog().then(function (list) {
+            var matched = pickProducts(lastUserText, list);
+            var cardDom = renderCards(matched);
+            if (cardDom) {
+                lastBot.style.flexDirection = 'column';
+                lastBot.style.alignItems = 'flex-start';
+                lastBot.appendChild(cardDom);
+                body.scrollTop = body.scrollHeight;
+            }
+        });
+    }
+
+    var observer = new MutationObserver(function () {
+        attachCardsIfNeeded();
+    });
+
+    function initObserver() {
+        var body = document.getElementById('vcc-chat-body');
+        if (body) {
+            observer.observe(body, { childList: true, subtree: true, characterData: true });
+        } else {
+            setTimeout(initObserver, 400);
+        }
+    }
+    initObserver();
+})();
 </script>
 </body>
 </html>
