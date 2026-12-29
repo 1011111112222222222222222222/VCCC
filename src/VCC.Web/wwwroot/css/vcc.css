@@ -5271,3 +5271,82 @@ grid-template-columns: 1fr !important;
 .vcc-shop-card h3, .vcc-shop-card h4, .vcc-shop-card a:not([class*="btn"]) {
     color: #0f172a !important;
 }
+
+/* === FIX KHOANG CACH KHUNG TRANG CHI TIET SAN PHAM === */
+.product-info-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) !important;
+    gap: 24px !important;
+    margin-top: 24px !important;
+    align-items: start !important;
+}
+
+.product-info-card,
+.product-quality-card {
+    padding: 28px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    height: auto !important;
+}
+
+.product-info-card h2,
+.product-quality-card h3 {
+    margin-top: 0 !important;
+    margin-bottom: 18px !important;
+}
+
+.product-description-heading {
+    margin-top: 28px !important;
+}
+
+.product-description {
+    line-height: 1.7 !important;
+    margin-bottom: 20px !important;
+}
+
+.product-highlight-box {
+    padding: 18px 20px !important;
+    margin-top: 16px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+}
+
+.product-highlight-box ul {
+    margin: 10px 0 0 0 !important;
+    padding-left: 4px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+}
+
+.product-quality-card {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 18px !important;
+}
+
+.product-quality-card > div p {
+    margin: 6px 0 0 0 !important;
+    line-height: 1.55 !important;
+}
+
+.product-wholesale-box {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 14px 20px !important;
+    margin-top: 8px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+}
+
+@media (max-width: 900px) {
+    .product-info-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .product-info-card,
+    .product-quality-card {
+        padding: 20px !important;
+    }
+}
