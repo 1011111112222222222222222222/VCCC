@@ -69,7 +69,21 @@
 
     // Trang chủ chỉ giới thiệu danh mục đầu tiên.
     // Trang danh sách sản phẩm (/products) vẫn giữ đầy đủ tất cả danh mục.
-    var homeCategories = allCategories.Take(1).ToList();
+    // Trang chủ mặc định chỉ hiển thị sản phẩm sấy thăng hoa.
+    var homeCategories = allCategories
+        .Where(g =>
+        {
+            var categoryKey = (g.Key ?? string.Empty)
+                .Trim()
+                .ToLowerInvariant()
+                .Replace('-', '_')
+                .Replace(' ', '_');
+
+            return categoryKey == "freeze_dried"
+                || categoryKey == "freezedried"
+                || categoryKey == "san_pham_say_thang_hoa";
+        })
+        .ToList();
 
     var categoryGroups = (string.IsNullOrWhiteSpace(_selectedCategory)
             ? homeCategories
