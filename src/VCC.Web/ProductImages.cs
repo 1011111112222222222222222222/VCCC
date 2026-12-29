@@ -1,11 +1,11 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace VCC.Web;
 
 /// <summary>
 /// Tìm ảnh sản phẩm theo tên có dấu hoặc không dấu, đuôi jpg/jpeg/png/webp.
-/// VD: "sua_chua_vi_dao.jpg" sẽ trỏ tới file "sua_chua_vi_dao.png".
+/// VD: "sua-chua-vi-dao.jpg" sẽ trỏ tới file "sữa chua vị đào.png".
 /// Việc resize và gửi file do ImageSharp / StaticFiles đảm nhận.
 /// </summary>
 public static class ProductImages
