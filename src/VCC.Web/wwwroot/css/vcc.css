@@ -5272,8 +5272,8 @@ grid-template-columns: 1fr !important;
     color: #0f172a !important;
 }
 
-/* === FIX TRANG CHI TIET SAN PHAM (CHONG TRAN CHU & SAT VIEN) === */
-.product-info-grid {
+/* === FIX TRANG CHI TIET SAN PHAM (CHONG TRAN CHU & BAO TRON NOI DUNG) === */
+.product-detail-page .product-info-grid {
     display: grid !important;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) !important;
     gap: 24px !important;
@@ -5281,116 +5281,95 @@ grid-template-columns: 1fr !important;
     align-items: start !important;
 }
 
-.product-info-card,
-.product-quality-card {
-    padding: 28px 30px !important;
-    box-sizing: border-box !important;
-    overflow-wrap: break-word !important;
-    word-wrap: break-word !important;
-    overflow: visible !important;
+.product-detail-page .product-info-card,
+.product-detail-page .product-quality-card {
+    padding: 28px 32px !important;
     height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    word-break: break-word !important;
 }
 
-.product-info-card h2,
-.product-quality-card h3 {
+.product-detail-page .product-info-card h2,
+.product-detail-page .product-quality-card h3 {
     margin: 0 0 18px 0 !important;
+    padding: 0 !important;
     line-height: 1.35 !important;
 }
 
-.product-spec-table {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 10px !important;
-}
-
-.product-spec-row {
+.product-detail-page .product-spec-row {
     display: grid !important;
     grid-template-columns: 150px minmax(0, 1fr) !important;
-    gap: 12px !important;
-    padding: 8px 0 !important;
-    border-bottom: 1px solid #f1f5f9 !important;
-    line-height: 1.5 !important;
+    gap: 14px !important;
+    padding: 10px 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    line-height: 1.55 !important;
 }
 
-.product-description-heading {
+.product-detail-page .product-description-heading {
     margin-top: 28px !important;
     margin-bottom: 12px !important;
 }
 
-.product-description {
+.product-detail-page .product-description {
     line-height: 1.7 !important;
     margin: 0 0 20px 0 !important;
-    color: #334155 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
 }
 
-.product-highlight-box {
+.product-detail-page .product-highlight-box {
     padding: 18px 22px !important;
-    margin-top: 16px !important;
-    background: #f8fafc !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 12px !important;
+    margin-top: 18px !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     box-sizing: border-box !important;
 }
 
-.product-highlight-box h3 {
-    margin: 0 0 10px 0 !important;
-    font-size: 16px !important;
-}
-
-.product-highlight-box ul {
-    margin: 0 !important;
+.product-detail-page .product-highlight-box ul {
+    margin: 10px 0 0 0 !important;
     padding: 0 !important;
     list-style: none !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
-    line-height: 1.5 !important;
+    line-height: 1.55 !important;
 }
 
-.product-quality-card {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 18px !important;
-}
-
-.product-quality-card > div {
-    padding-bottom: 14px !important;
+.product-detail-page .product-quality-card > div {
+    padding: 0 0 14px 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     border-bottom: 1px solid #f1f5f9 !important;
 }
 
-.product-quality-card > div:last-of-type {
+.product-detail-page .product-quality-card > div:last-of-type {
     border-bottom: none !important;
     padding-bottom: 0 !important;
 }
 
-.product-quality-card > div p {
+.product-detail-page .product-quality-card > div p {
     margin: 6px 0 0 0 !important;
     line-height: 1.55 !important;
-    color: #475569 !important;
-}
-
-.product-wholesale-box {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 100% !important;
-    padding: 14px 20px !important;
-    margin-top: 6px !important;
-    border-radius: 12px !important;
-    box-sizing: border-box !important;
-    text-align: center !important;
-    line-height: 1.4 !important;
 }
 
 @media (max-width: 900px) {
-    .product-info-grid {
+    .product-detail-page .product-info-grid {
         grid-template-columns: 1fr !important;
     }
-    .product-info-card,
-    .product-quality-card {
+    .product-detail-page .product-info-card,
+    .product-detail-page .product-quality-card {
         padding: 20px !important;
     }
-    .product-spec-row {
+    .product-detail-page .product-spec-row {
         grid-template-columns: 1fr !important;
         gap: 4px !important;
     }

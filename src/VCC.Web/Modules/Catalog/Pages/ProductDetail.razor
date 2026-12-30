@@ -1,4 +1,4 @@
-﻿@page "/products/{Slug}"
+@page "/products/{Slug}"
 @implements IDisposable
 @inject CatalogApi Api
 @inject CartState Cart
@@ -89,8 +89,8 @@
                 </div>
             </section>
 
-            <section class="product-info-grid">
-                <div class="product-info-card">
+            <section class="product-info-grid" style="display:grid !important; grid-template-columns:minmax(0,7fr) minmax(0,5fr) !important; gap:24px !important; margin-top:24px !important; align-items:start !important; width:100% !important; box-sizing:border-box !important;">
+                <div class="product-info-card" style="padding:28px 32px !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; box-sizing:border-box !important; background:#ffffff !important; border:1px solid #e2e8f0 !important; border-radius:16px !important;">
                     <h2>@Ui.T("Chi tiết sản phẩm", "Product specifications")</h2>
                     <div class="product-spec-table">
                         @SpecRow(Ui.T("Danh mục", "Category"), Site.CategoryName(_p?.Category ?? "", Ui.Lang))
@@ -106,16 +106,16 @@
                     <p class="product-description">@((Ui.IsEn ? _p?.FullDescEn : _p?.FullDescVi) ?? _p?.ShortDesc(Ui.Lang))</p>
                     @if (ProductSpecs.StringArray(_p?.Specs, "highlights") is { Count: > 0 } highlights)
                     {
-                        <div class="product-highlight-box"><h3>@Ui.T("Đặc điểm nổi bật", "Key highlights")</h3><ul>@foreach (var item in highlights) { <li>✓ @item</li> }</ul></div>
+                        <div class="product-highlight-box" style="padding:18px 22px !important; margin-top:18px !important; height:auto !important; max-height:none !important; overflow:visible !important; box-sizing:border-box !important; background:#f8fafc !important; border:1px solid #e2e8f0 !important; border-radius:12px !important;"><h3>@Ui.T("Đặc điểm nổi bật", "Key highlights")</h3><ul>@foreach (var item in highlights) { <li>✓ @item</li> }</ul></div>
                     }
                 </div>
 
-                <aside class="product-quality-card">
+                <aside class="product-quality-card" style="padding:28px 32px !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; box-sizing:border-box !important; display:flex !important; flex-direction:column !important; gap:18px !important; background:#ffffff !important; border:1px solid #e2e8f0 !important; border-radius:16px !important;">
                     <h3>@Ui.T("Cam kết chất lượng VCC", "VCC Quality Assurance")</h3>
                     <div><strong>@Ui.T("Sản xuất trực tiếp tại nhà máy", "Direct factory production")</strong><p>@Ui.T("Quy trình kiểm soát chất lượng nghiêm ngặt.", "Strictly controlled quality process.")</p></div>
                     <div><strong>@Ui.T("Chứng nhận quốc tế", "International certifications")</strong><p>FDA • HACCP • ISO 22000 • HALAL</p></div>
                     <div><strong>@Ui.T("Đóng gói an toàn", "Safe packaging")</strong><p>@Ui.T("Bảo quản và giao hàng toàn quốc.", "National delivery and safe storage.")</p></div>
-                    <a class="product-wholesale-box" href="/contact">@Ui.T("Liên hệ báo giá sỉ / đại lý / OEM", "Wholesale / distributor / OEM") →</a>
+                    <a class="product-wholesale-box" style="display:flex !important; align-items:center !important; justify-content:center !important; width:100% !important; padding:14px 20px !important; margin-top:8px !important; height:auto !important; box-sizing:border-box !important; border-radius:12px !important; text-align:center !important;" href="/contact">@Ui.T("Liên hệ báo giá sỉ / đại lý / OEM", "Wholesale / distributor / OEM") →</a>
                 </aside>
             </section>
 

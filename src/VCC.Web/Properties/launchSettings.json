@@ -4,7 +4,7 @@
         "commandName": "Project",
         "dotnetRunMessages": true,
         "launchBrowser": true,
-        "applicationUrl": "http://192.168.88.140:7200",
+        "applicationUrl": "http://192.168.1.30:7200",
         "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Production" }
       }
     }

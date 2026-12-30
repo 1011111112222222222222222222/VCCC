@@ -2200,3 +2200,21 @@ div:has(> .vcc-cert-grid),
     font-weight: 700 !important;
     color: #0f172a !important;
 }
+
+/* === FIX HIỂN THỊ 6 SẢN PHẨM / HÀNG === */
+@media (min-width: 1200px) {
+    .products-grid.cols-6,
+    .grid-cols-6,
+    [data-cols="6"] {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 16px !important;
+    }
+
+    .container:has(.products-grid.cols-6),
+    .container:has(.grid-cols-6),
+    .container:has([data-cols="6"]) {
+        max-width: 1560px !important;
+        width: 96% !important;
+    }
+}
