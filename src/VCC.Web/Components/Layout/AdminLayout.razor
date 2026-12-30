@@ -1,4 +1,4 @@
-﻿@using VCC.Web.Components.Shared
+@using VCC.Web.Components.Shared
 <link rel="stylesheet" href="/css/admin.css" />
 <link rel="stylesheet" href="/css/app.css" />
 <link rel="stylesheet" href="/css/responsive-base.css" />
@@ -150,36 +150,36 @@ else
 
         <nav class="vcc-admin-tabs" aria-label="Admin navigation">
             <div class="vcc-admin-tabs-inner">
-                <a href="/admin/settings" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/settings") ? "active" : "")">
+                <a href="/admin/settings" class="vcc-admin-tab-link @(IsTabActive("/admin/settings") ? "active" : "")">
                     <span class="vcc-tab-icon">◎</span>
                     @Ui.T("Nội Dung Website (CMS)", "Website Content (CMS)")
                 </a>
-                <a href="/admin/certifications" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/certifications") ? "active" : "")">
+                <a href="/admin/certifications" class="vcc-admin-tab-link @(IsTabActive("/admin/certifications") ? "active" : "")">
                     <span class="vcc-tab-icon">🏅</span>
                     @Ui.T("Chứng Nhận (Logo)", "Certifications")
                 </a>
 
                 @if (Session.IsAdminOrManager)
                 {
-                    <a href="/admin/products" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/products") ? "active" : "")">
+                    <a href="/admin/products" class="vcc-admin-tab-link @(IsTabActive("/admin/products") ? "active" : "")">
                         <span class="vcc-tab-icon">▦</span>
                         @Ui.T("Quản Lý Sản Phẩm (20)", "Product Management (20)")
                     </a>
                 }
 
-                <a href="/admin/orders" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/orders") ? "active" : "")">
+                <a href="/admin/orders" class="vcc-admin-tab-link @(IsTabActive("/admin/orders") ? "active" : "")">
                     <span class="vcc-tab-icon">▧</span>
                     @Ui.T("Yêu Cầu Báo Giá (23)", "Quotation Requests (23)")
                 </a>
 
                 @if (Session.IsAdminOrManager)
                 {
-                    <a href="/admin/analytics" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/analytics") ? "active" : "")">
+                    <a href="/admin/analytics" class="vcc-admin-tab-link @(IsTabActive("/admin/analytics") ? "active" : "")">
                         <span class="vcc-tab-icon">▥</span>
                         @Ui.T("Thống Kê Truy Cập", "Website Analytics")
                     </a>
 
-                    <a href="/admin/chat" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/chat") ? "active" : "")">
+                    <a href="/admin/chat" class="vcc-admin-tab-link @(IsTabActive("/admin/chat") ? "active" : "")">
                         <span class="vcc-tab-icon">▤</span>
                         @Ui.T("Quản Lý Chat", "Chat Management")
                     </a>
@@ -187,26 +187,26 @@ else
 
                 @if (Session.IsAdmin)
                 {
-                    <a href="/admin/accounts" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/accounts") ? "active" : "")">
+                    <a href="/admin/accounts" class="vcc-admin-tab-link @(IsTabActive("/admin/accounts") ? "active" : "")">
                         <span class="vcc-tab-icon">♙</span>
                         @Ui.T("Tài Khoản Nhân Viên", "Staff Accounts")
                     </a>
 
-                    <a href="/admin/revenue" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/revenue") ? "active" : "")">
+                    <a href="/admin/revenue" class="vcc-admin-tab-link @(IsTabActive("/admin/revenue") ? "active" : "")">
                         <span class="vcc-tab-icon">📊</span>
                         @Ui.T("Báo Cáo Doanh Thu", "Revenue Reports")
                     </a>
                     @if (Session.IsAdminOrManager)
                     {
-                        <a href="/admin/categories" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/categories") ? "active" : "")">
+                        <a href="/admin/categories" class="vcc-admin-tab-link @(IsTabActive("/admin/categories") ? "active" : "")">
                             <span class="vcc-tab-icon">🗂️</span>
                             @Ui.T("Danh Mục Sản Phẩm", "Categories")
                         </a>
-                        <a href="/admin/costs" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/costs") ? "active" : "")">
+                        <a href="/admin/costs" class="vcc-admin-tab-link @(IsTabActive("/admin/costs") ? "active" : "")">
                             <span class="vcc-tab-icon">💰</span>
                             @Ui.T("Quản Lý Chi Phí", "Cost Management")
                         </a>
-                        <a href="/admin/emails" data-enhance-nav="false" class="vcc-admin-tab-link @(IsTabActive("/admin/emails") ? "active" : "")">
+                        <a href="/admin/emails" class="vcc-admin-tab-link @(IsTabActive("/admin/emails") ? "active" : "")">
                             <span class="vcc-tab-icon">✉️</span>
                             @Ui.T("Hộp Thư Email", "Email Logs")
                         </a>
@@ -536,12 +536,13 @@ else
     private bool _forceLoaded;
     private string? _loginError;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync()
     {
         Session.Changed += Refresh;
         Ui.Changed += Refresh;
         Site.Changed += Refresh;
-        await Site.EnsureAsync();
+        _ = Site.EnsureAsync();
+        return Task.CompletedTask;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -647,7 +648,10 @@ else
             if (res.Ok && res.Data is { } auth)
             {
                 await TrySignInSessionAsync(auth);
-                await Session.InitAsync();
+                if (!Session.Initialized)
+                {
+                    await Session.InitAsync();
+                }
                 StateHasChanged();
 
                 if (!Session.IsStaff)
