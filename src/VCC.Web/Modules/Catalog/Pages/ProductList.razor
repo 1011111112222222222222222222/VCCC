@@ -944,6 +944,53 @@
         height: auto !important; aspect-ratio: 1 / 1; background: #fff; }
     .catalog-section .catalog-product-grid .retail-product-image img {
         width: 100% !important; height: 100% !important; object-fit: cover; object-position: center; }
+
+    /* === TOI UU DA NEN TANG (PC / TABLET / MOBILE) === */
+    @@media (max-width: 1199px) and (min-width: 769px) {
+        .catalog-section .catalog-product-grid,
+        .catalog-section .catalog-product-grid.cols-6 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 14px !important;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .catalog-section .vcc-container,
+        .catalog-section .vcc-container:has(.cols-6) {
+            padding: 0 10px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        .catalog-section .catalog-product-grid,
+        .catalog-section .catalog-product-grid.cols-6 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+        }
+        .catalog-section .vcc-shop-card .retail-product-body {
+            padding: 10px 8px !important;
+        }
+        .catalog-section .vcc-shop-card h3 {
+            font-size: 13.5px !important;
+            min-height: 2.7em !important;
+        }
+        .catalog-section .vcc-shop-card .retail-price-value {
+            font-size: 14.5px !important;
+        }
+        .catalog-section .vcc-shop-card .retail-add-cart,
+        .catalog-section .vcc-shop-card .retail-detail {
+            font-size: 12px !important;
+            padding: 8px 6px !important;
+            min-height: 38px !important;
+            white-space: nowrap !important;
+        }
+        /* Thu gọn khung chat bot trên điện thoại để không che sản phẩm */
+        .vcc-chat-window, .chat-widget-box, [class*="chat-window"] {
+            width: calc(100vw - 24px) !important;
+            right: 12px !important;
+            bottom: 70px !important;
+            max-height: 60vh !important;
+        }
+    }
 </style>
 
 @code {
