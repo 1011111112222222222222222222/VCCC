@@ -52,8 +52,32 @@ public class CartState(ProtectedLocalStorage store)
 
     public async Task AddAsync(CartLine line)
     {
-        var ex = Lines.FirstOrDefault(l => l.ProductId == line.ProductId && l.OptionLabel == line.OptionLabel);
-        if (ex is null) Lines.Add(line); else ex.Quantity += line.Quantity;
+        static string NormOpt(string? s) => string.IsNullOrWhiteSpace(s) || s.Trim().Equals("Tiêu chuẩn", StringComparison.OrdinalIgnoreCase)
+            ? ""
+            : s.Trim().ToLowerInvariant();
+
+        var targetOpt = NormOpt(line.OptionLabel);
+        var targetTitle = (line.TitleVi ?? "").Trim();
+
+        var ex = Lines.FirstOrDefault(l =>
+            NormOpt(l.OptionLabel) == targetOpt &&
+            (
+                l.ProductId == line.ProductId ||
+                (!string.IsNullOrEmpty(targetTitle) &&
+                 string.Equals((l.TitleVi ?? "").Trim(), targetTitle, StringComparison.OrdinalIgnoreCase) &&
+                 Math.Abs(l.Price - line.Price) < 1)
+            )
+        );
+
+        if (ex is null)
+        {
+            line.OptionLabel = string.IsNullOrWhiteSpace(line.OptionLabel) ? "" : line.OptionLabel.Trim();
+            Lines.Add(line);
+        }
+        else
+        {
+            ex.Quantity += line.Quantity;
+        }
         await SaveAsync();
     }
 
