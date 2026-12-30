@@ -1,4 +1,4 @@
-@page "/"
+﻿@page "/"
 @using System.Net.Http.Json
 @inject HttpClient Http
 @using VCC.Web.Modules.Catalog.Pages
@@ -247,7 +247,7 @@
                                 <h3><a href="/products/@p.Slug">@name</a></h3>
                                 <p class="retail-product-desc">@p.ShortDesc(Ui.Lang)</p>
 
-                                @if (p.IsRetail)
+                                @if ((p.IsRetail && p.RetailPrice > 0))
                                 {
                                     <div class="retail-price-box" data-vcc-price>
                                         <span class="retail-price-label">@Site.T(Ui.Lang, "Giá bán lẻ:", "Retail price:")</span>
@@ -275,7 +275,7 @@
                                 }
 
                                 <div class="retail-product-actions">
-                                    @if (p.IsRetail)
+                                    @if ((p.IsRetail && p.RetailPrice > 0))
                                     {
                                         <button class="retail-add-cart" type="button" data-vcc-add-cart
                                                 @onclick="() => AddToCart(p, selectedOption)">
@@ -352,7 +352,7 @@
                                 <h3><a href="/products/@p.Slug">@name</a></h3>
                                 <p class="retail-product-desc">@p.ShortDesc(Ui.Lang)</p>
 
-                                @if (p.IsRetail)
+                                @if ((p.IsRetail && p.RetailPrice > 0))
                                 {
                                     <div class="retail-price-box" data-vcc-price>
                                         <span class="retail-price-label">@Site.T(Ui.Lang, "Giá bán lẻ:", "Retail price:")</span>
@@ -380,7 +380,7 @@
                                 }
 
                                 <div class="retail-product-actions">
-                                    @if (p.IsRetail)
+                                    @if ((p.IsRetail && p.RetailPrice > 0))
                                     {
                                         <button class="retail-add-cart" type="button" data-vcc-add-cart
                                                 @onclick="() => AddToCart(p, selectedOption)">
@@ -1563,3 +1563,4 @@
         catch { }
     }
 }
+

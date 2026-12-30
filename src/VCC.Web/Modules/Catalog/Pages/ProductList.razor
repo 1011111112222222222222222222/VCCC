@@ -1,4 +1,4 @@
-@page "/products"
+﻿@page "/products"
 @page "/shop"
 @implements IDisposable
 @inject CatalogApi Api
@@ -92,7 +92,7 @@
                                 <h3><a href="/products/@p.Slug">@name</a></h3>
                                 <p class="retail-product-desc">@p.ShortDesc(Ui.Lang)</p>
 
-                                @if (p.IsRetail)
+                                @if ((p.IsRetail && p.RetailPrice > 0))
                                 {
                                     <div class="retail-price-box" data-vcc-price>
                                         <span class="retail-price-label">@Ui.T("Giá bán lẻ:", "Retail price:")</span>
@@ -120,7 +120,7 @@
                                 }
 
                                 <div class="retail-product-actions">
-                                    @if (p.IsRetail)
+                                    @if ((p.IsRetail && p.RetailPrice > 0))
                                     {
                                         <button class="retail-add-cart" type="button" data-vcc-add-cart
                                                 @onclick="() => AddToCart(p, selectedOption)">
@@ -1596,4 +1596,5 @@
         _toastCts?.Dispose();
     }
 }
+
 
