@@ -1292,6 +1292,30 @@
         padding: 8px 16px 24px 16px !important;
         align-items: stretch !important;
     }
+
+    /* === LAM RO ANH NEN NHÀ MAY / KHO LANH O HERO BANNER === */
+    .vcc-hero img,
+    .hero-section img,
+    [class*="hero"] img[src*="facility"],
+    [class*="hero"] img[src*="banner"],
+    [class*="hero"] img[src*="hero"] {
+        opacity: 0.92 !important;
+        filter: brightness(1.12) contrast(1.06) !important;
+    }
+
+    /* Giảm độ tối của lớp phủ gradient để lộ rõ phần mái nhà xưởng và logo VCC */
+    .vcc-hero-overlay,
+    .hero-overlay,
+    [class*="hero"]::before,
+    [class*="hero"]::after {
+        background: linear-gradient(
+            90deg,
+            rgba(15, 23, 42, 0.85) 0%,
+            rgba(15, 23, 42, 0.45) 48%,
+            rgba(15, 23, 42, 0.12) 100%
+        ) !important;
+        opacity: 1 !important;
+    }
 </style>
 
 @code {
