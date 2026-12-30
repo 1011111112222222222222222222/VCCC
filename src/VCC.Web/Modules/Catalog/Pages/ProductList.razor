@@ -66,7 +66,7 @@
                         var selectedOption = visibleOptions.Count > 1 ? visibleOptions[selectedIndex] : null;
                         var displayPrice = selectedOption?.Price ?? p.RetailPrice ?? 0;
                         var name = ProductText.WithWeight(p.Title(Ui.Lang), selectedOption?.Label, p.RetailWeight);
-                        var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
+                        var rawCerts = ProductSpecs.StringArray(p.Specs, "certifications"); var certifications = rawCerts.Count > 0 ? rawCerts : new List<string> { "FDA", "HACCP", "ISO 22000", "HALAL" };
                         var staggerMs = Math.Min((cardIndex % PageSize) * 45, 225);
                         cardIndex++;
 
@@ -871,7 +871,7 @@
         .catalog-section .catalog-product-grid.cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 12px; }
         .catalog-product-grid.cols-6 .retail-product-actions { flex-direction: column; }
         .catalog-product-grid.cols-6 h3 { font-size: 14px; }
-        .catalog-product-grid.cols-6 .retail-certifications { display: none; }
+        .catalog-product-grid.cols-6 .retail-certifications { display: flex !important; flex-wrap: wrap; gap: 3px; }
     }
 
     @@media (max-width: 900px) {

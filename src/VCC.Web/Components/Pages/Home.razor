@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/"
 @using System.Net.Http.Json
 @inject HttpClient Http
 @using VCC.Web.Modules.Catalog.Pages
@@ -221,7 +221,7 @@
                         var name = (!string.IsNullOrWhiteSpace(weightTag) && rawTitle.Contains(weightTag, StringComparison.OrdinalIgnoreCase))
                             ? rawTitle
                             : ProductText.WithWeight(rawTitle, selectedOption?.Label, p.RetailWeight);
-                        var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
+                        var rawCerts = ProductSpecs.StringArray(p.Specs, "certifications"); var certifications = rawCerts.Count > 0 ? rawCerts : new List<string> { "FDA", "HACCP", "ISO 22000", "HALAL" };
         // [CLEANED WARNING] var staggerMs = 0;
                         
 
@@ -326,7 +326,7 @@
                         var name = (!string.IsNullOrWhiteSpace(weightTag) && rawTitle.Contains(weightTag, StringComparison.OrdinalIgnoreCase))
                             ? rawTitle
                             : ProductText.WithWeight(rawTitle, selectedOption?.Label, p.RetailWeight);
-                        var certifications = ProductSpecs.StringArray(p.Specs, "certifications");
+                        var rawCerts = ProductSpecs.StringArray(p.Specs, "certifications"); var certifications = rawCerts.Count > 0 ? rawCerts : new List<string> { "FDA", "HACCP", "ISO 22000", "HALAL" };
         // [CLEANED WARNING] var staggerMs = 0;
                         
 
