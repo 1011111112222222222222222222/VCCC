@@ -2218,3 +2218,21 @@ div:has(> .vcc-cert-grid),
         width: 96% !important;
     }
 }
+
+/* === HIEN THI DAY DU 4 NHAN CHUNG NHAN TREN MOI THE SAN PHAM === */
+.retail-certifications {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    z-index: 2;
+}
+.retail-certifications span {
+    background: #ffffff !important;
+    color: #14532d !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    padding: 2px 5px !important;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15) !important;
+    line-height: 1.2 !important;
+}
