@@ -493,10 +493,20 @@
     // =====================================================================
     //  REVENUE REPORT
     // =====================================================================
+    private DateTime _lastReportLoadedAt = DateTime.MinValue;
+
     private async Task OpenReportTabAsync()
     {
         _activeTab = "reports";
+        StateHasChanged();
+        await Task.Yield();
+
+        // Nếu dữ liệu mới tải trong vòng 60 giây thì hiển thị ngay không cần gọi lại API
+        if ((DateTime.UtcNow - _lastReportLoadedAt).TotalSeconds < 60 && _groupRows.Count > 0)
+            return;
+
         await RefreshReportAsync();
+        _lastReportLoadedAt = DateTime.UtcNow;
     }
 
     private async Task RefreshReportAsync()
