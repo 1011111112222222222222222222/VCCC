@@ -1,4 +1,4 @@
-﻿@page "/products"
+@page "/products"
 @page "/shop"
 @implements IDisposable
 @inject CatalogApi Api
@@ -1437,6 +1437,11 @@
             "retail_combo" => Ui.T("Combo bán lẻ", "Retail combos"),
             "retail_fruit" => Ui.T("Trái cây bán lẻ", "Retail fruit"),
             "cold_chain" => Ui.T("Kho lạnh công nghiệp", "Industrial cold storage"),
+            "crispy_dried" => Ui.T("Sản phẩm sấy giòn", "Crispy dried products"),
+            "retail_yogurt" => Ui.T("Sữa chua bán lẻ", "Retail yogurt"),
+            "say_deo" => Ui.T("Sản phẩm sấy dẻo", "Chewy dried products"),
+            "say_gion" => Ui.T("Trái cây sấy giòn", "Crispy dried fruit"),
+            "soft_dried" => Ui.T("Sản phẩm sấy mềm", "Soft dried products"),
             _ => code.Replace('_', ' ')
         };
     }

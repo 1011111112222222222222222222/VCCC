@@ -1,4 +1,4 @@
-﻿@page "/admin/products/edit"
+@page "/admin/products/edit"
 @page "/admin/products/new"
 @page "/admin/products/edit/{Id}"
 @layout AdminLayout
@@ -148,6 +148,11 @@
                                     <option value="cold_chain">Kho lạnh công nghiệp</option>
                                     <option value="retail_fruit">Trái cây bán lẻ (retail_fruit)</option>
                                     <option value="retail_combo">Combo bán lẻ (retail_combo)</option>
+                                    <option value="crispy_dried">Sản phẩm sấy giòn (crispy_dried)</option>
+                                    <option value="retail_yogurt">Sữa chua bán lẻ (retail_yogurt)</option>
+                                    <option value="say_deo">Sản phẩm sấy dẻo (say_deo)</option>
+                                    <option value="say_gion">Trái cây sấy giòn (say_gion)</option>
+                                    <option value="soft_dried">Sản phẩm sấy mềm (soft_dried)</option>
                                     @if (!string.IsNullOrWhiteSpace(_m.Category) && !KnownCategories.Contains(_m.Category))
                                     {
                                         <option value="@_m.Category">@_m.Category</option>
@@ -912,7 +917,7 @@
 
     private static readonly HashSet<string> KnownCategories = new(StringComparer.OrdinalIgnoreCase)
     {
-        "frozen", "freeze_dried", "cold_chain", "retail_fruit", "retail_combo"
+        "frozen", "freeze_dried", "cold_chain", "retail_fruit", "retail_combo", "crispy_dried", "retail_yogurt", "say_deo", "say_gion", "soft_dried"
     };
 
     private static readonly HashSet<string> KnownStockStatuses = new(StringComparer.OrdinalIgnoreCase)
