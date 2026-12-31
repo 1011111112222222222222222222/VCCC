@@ -1,4 +1,4 @@
-﻿@page "/admin/products/import"
+@page "/admin/products/import"
 @layout AdminLayout
 @using System.Diagnostics
 @using System.Globalization
@@ -244,7 +244,92 @@
     }
 </style>
 
+
+@* === CRUD_ABOUT_CONTACT_BLOCK START === *@
+<div class="card mt-4 shadow-sm border-primary">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Quản lý Menu: Về chúng tôi & Liên hệ (CRUD)</h5>
+        <button type="button" class="btn btn-sm btn-light" @onclick="AddMenuNavItem">+ Thêm mục mới</button>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 180px;">Nhóm Menu</th>
+                        <th>Tên hiển thị</th>
+                        <th>Đường dẫn (URL)</th>
+                        <th style="width: 100px;">Thứ tự</th>
+                        <th style="width: 100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in CustomNavItems)
+                    {
+                        <tr>
+                            <td>
+                                <select class="form-select form-select-sm" @bind="item.Group">
+                                    <option value="AboutUs">Về chúng tôi</option>
+                                    <option value="Contact">Liên hệ</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" @bind="item.Title" placeholder="VD: Lịch sử hình thành" />
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" @bind="item.Url" placeholder="VD: /ve-chung-toi/lich-su" />
+                            </td>
+                            <td>
+                                <input type="number" class="form-control form-control-sm" @bind="item.Order" />
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-danger" @onclick="() => RemoveMenuNavItem(item)">Xóa</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="text-end mt-2">
+            <button type="button" class="btn btn-success" @onclick="SaveCustomNavItems">Lưu thay đổi Menu</button>
+        </div>
+    </div>
+</div>
+@* === CRUD_ABOUT_CONTACT_BLOCK END === *@
+
 @code {
+
+    // === CRUD_ABOUT_CONTACT_LOGIC START ===
+    public class CustomNavMenuItem
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Group { get; set; } = "AboutUs";
+        public string Title { get; set; } = "";
+        public string Url { get; set; } = "";
+        public int Order { get; set; } = 1;
+    }
+
+    private List<CustomNavMenuItem> CustomNavItems { get; set; } = new()
+    {
+        new CustomNavMenuItem { Group = "AboutUs", Title = "Giới thiệu chung", Url = "/ve-chung-toi", Order = 1 },
+        new CustomNavMenuItem { Group = "Contact", Title = "Liên hệ", Url = "/lien-he", Order = 1 }
+    };
+
+    private void AddMenuNavItem()
+    {
+        CustomNavItems.Add(new CustomNavMenuItem { Order = CustomNavItems.Count + 1 });
+    }
+
+    private void RemoveMenuNavItem(CustomNavMenuItem item)
+    {
+        CustomNavItems.Remove(item);
+    }
+
+    private async Task SaveCustomNavItems()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+    // === CRUD_ABOUT_CONTACT_LOGIC END ===
     private const long MaxFileSize = 20 * 1024 * 1024;
     private const string ImagePattern = @"[^\\/\t]+\.(jpg|jpeg|png|webp)$";
     private InputFile? _input;
