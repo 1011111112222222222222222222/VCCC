@@ -45,8 +45,11 @@
                 </div>
 
                 <div class="product-purchase-panel">
-                    <div class="product-official-row"><span class="product-official-badge">@Ui.T("Chính hãng VCC", "VCC Official")</span><span>SKU: VCC-@(_p.Id.Length > 10 ? _p.Id[..10].ToUpperInvariant() : _p.Id.ToUpperInvariant())</span></div>
-                    <h1>@_p.Title(Ui.Lang)</h1>
+                    <div class="product-official-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+                        <span class="product-official-badge" style="display:inline-flex; align-items:center; width:fit-content; flex:0 0 auto; padding:5px 12px; border-radius:999px; background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; line-height:1.2;">✓ @Ui.T("Chính hãng VCC", "VCC Official")</span>
+                        <span class="product-sku-tag" style="font-size:13px; color:#64748b; font-weight:500; white-space:nowrap; background:#f8fafc; padding:4px 10px; border-radius:6px; border:1px solid #e2e8f0;">SKU: VCC-@(_p.Id.Length > 10 ? _p.Id[..10].ToUpperInvariant() : _p.Id.ToUpperInvariant())</span>
+                    </div>
+                    <h1 style="margin:0 0 10px 0; font-size:clamp(22px, 2.5vw, 28px); font-weight:800; line-height:1.3; color:#0f172a;">@_p.Title(Ui.Lang)</h1>
                     <p class="product-subtitle">@(Ui.IsEn ? _p.SubtitleEn : _p.SubtitleVi)</p>
 
                     <div class="product-status-row">
