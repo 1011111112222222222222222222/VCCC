@@ -1,0 +1,31 @@
+﻿name: Deploy .NET to Plesk FTP
+
+on:
+  push:
+    branches:
+      - TonyTan1997
+
+jobs:
+  build-and-deploy:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish project
+        run: dotnet publish src/VCC.Web/VCC.Web.csproj -c Release -o ./publish
+
+      - name: Sync files to Plesk via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./publish/
+          server-dir: /httpdocs/
