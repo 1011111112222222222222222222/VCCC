@@ -58,7 +58,7 @@
                         @if (!string.IsNullOrWhiteSpace(_p.Temperature)) { <span><b>@Ui.T("Bảo quản:", "Storage:")</b> @_p.Temperature</span> }
                     </div>
 
-                    @if (_p.IsRetail)
+                    @if (_p.IsRetail && ((_opt?.Price ?? _p.RetailPrice ?? 0) > 0))
                     {
                         <div class="product-price-box"><strong>@UiState.Money(_opt?.Price ?? _p.RetailPrice ?? 0)</strong><span>@Ui.T("Quy cách đang chọn:", "Selected pack:") <b>@(_opt?.Label ?? _p.RetailWeight)</b></span></div>
                         @if (_options.Count > 0)
