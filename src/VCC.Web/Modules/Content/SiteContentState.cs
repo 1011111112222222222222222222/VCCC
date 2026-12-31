@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 
 namespace VCC.Web.Modules.Content;
 
@@ -96,6 +96,19 @@ public class SiteContentState : IDisposable
                 if (c.TryGetProperty("id", out var cid) && cid.GetString() == id &&
                     c.TryGetProperty(lang == "en" ? "nameEn" : "nameVi", out var n) && n.GetString() is { Length: > 0 } name)
                     return name;
-        return id.Replace('_', ' ');
+        return id?.Trim().ToLowerInvariant() switch
+        {
+            "frozen" => lang == "en" ? "IQF Frozen Produce" : "Nông sản cấp đông (IQF)",
+            "freeze_dried" => lang == "en" ? "Freeze-Dried Products" : "Sản phẩm sấy thăng hoa",
+            "cold_chain" => lang == "en" ? "Industrial Cold Storage" : "Kho lạnh công nghiệp",
+            "retail_fruit" => lang == "en" ? "Retail Fruit" : "Trái cây bán lẻ",
+            "retail_combo" => lang == "en" ? "Retail Combos" : "Combo bán lẻ",
+            "crispy_dried" => lang == "en" ? "Crispy Dried Products" : "Sản phẩm sấy giòn",
+            "retail_yogurt" => lang == "en" ? "Retail Yogurt" : "Sữa chua bán lẻ",
+            "say_deo" => lang == "en" ? "Chewy Dried Products" : "Sản phẩm sấy dẻo",
+            "say_gion" => lang == "en" ? "Crispy Dried Fruit" : "Trái cây sấy giòn",
+            "soft_dried" => lang == "en" ? "Soft Dried Products" : "Sản phẩm sấy mềm",
+            _ => (id ?? string.Empty).Replace('_', ' ')
+        };
     }
 }
