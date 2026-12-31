@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -268,17 +268,17 @@ public class AnalyticsController(
 
     private async Task<string> GenerateGeminiReplyAsync(string sessionId, string userMessage, CancellationToken ct)
     {
-        var fallbackMsg = (await GetFastLocalFallbackAsync(userMessage));
+        // Lazy fallback chỉ chạy khi Gemini lỗi/timeout
         var apiKey = config["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
-            return fallbackMsg;
+            return await GetFastLocalFallbackAsync(userMessage, ct);
 
         try
         {
             // Cache danh sách sản phẩm trong RAM 30 phút
             var catalogText = await cache.GetOrCreateAsync("vcc_bot_products_prompt", async entry =>
             {
-                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
                 var products = await db.Products
                     .AsNoTracking()
                     .Where(p => p.IsActive)
@@ -362,11 +362,11 @@ public class AnalyticsController(
                 }
             };
 
-            var model = config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
+            var model = config["Gemini:Model"] ?? "gemini-2.5-flash";
             var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(8));
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(5));
 
             using var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Headers.Add("x-goog-api-key", apiKey.Trim());
@@ -379,7 +379,7 @@ public class AnalyticsController(
             if (!response.IsSuccessStatusCode)
             {
                 Console.WriteLine($"[GEMINI ERROR] Status: {response.StatusCode} | Body: {json}");
-                return fallbackMsg;
+                return await GetFastLocalFallbackAsync(userMessage, ct);
             }
 
             using var doc = JsonDocument.Parse(json);
@@ -392,12 +392,12 @@ public class AnalyticsController(
                 .Where(p => !(p.TryGetProperty("thought", out var t) && t.ValueKind == JsonValueKind.True))
                 .Select(p => p.TryGetProperty("text", out var text) ? text.GetString() : ""));
 
-            return string.IsNullOrWhiteSpace(reply) ? fallbackMsg : reply.Trim();
+            return string.IsNullOrWhiteSpace(reply) ? await GetFastLocalFallbackAsync(userMessage, ct) : reply.Trim();
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[GEMINI EXCEPTION] {ex.Message}");
-            return fallbackMsg;
+            return await GetFastLocalFallbackAsync(userMessage, ct);
         }
     }
 }

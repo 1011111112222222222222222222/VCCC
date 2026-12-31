@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
     if (window.vccChatReady) return;
     window.vccChatReady = true;
 
@@ -54,6 +54,17 @@
         return 'Dạ em đã ghi nhận câu hỏi của anh/chị! Anh/chị vui lòng để lại SĐT/Zalo hoặc gọi 0963.543.039 để được tư vấn chi tiết ạ.';
     }
 
+    function getInstantQuickReply(q) {
+        var s = q.toLowerCase().trim();
+        if (s === 'tôi cần báo giá sản phẩm bán lẻ' || s === 'báo giá bán lẻ')
+            return 'Dạ các dòng trái cây & sữa chua sấy thăng hoa đang có giá bán lẻ từ 39.000đ – 80.000đ/gói (Chuối sấy 39k, Sữa chua sấy 45k-50k, Sầu riêng sấy 65k-80k). Anh/chị muốn xem chi tiết dòng nào ạ?';
+        if (s === 'tôi muốn nhập sỉ / oem xuất khẩu' || s === 'tư vấn nhập sỉ / oem')
+            return 'Dạ với đơn hàng sỉ / gia công nhãn riêng OEM, Vietcold Chain hỗ trợ MOQ linh hoạt, đầy đủ chứng nhận FDA, ISO 22000, HACCP và HALAL. Anh/chị để lại SĐT/Zalo bên dưới hoặc gọi 0963.543.039 để em gửi bảng giá sỉ ngay ạ!';
+        if (s === 'chính sách giao hàng như thế nào?' || s === 'chính sách giao hàng')
+            return 'Dạ VCC giao hàng toàn quốc từ 24–48h. Đơn nội thành TP.HCM & Tây Ninh giao nhanh trong ngày, đóng gói chuẩn chống ẩm giữ trọn độ giòn xốp ạ!';
+        return null;
+    }
+
     async function askBot(text) {
         text = (text || '').trim();
         if (!text) return;
@@ -61,6 +72,15 @@
         if (qr) qr.style.display = 'none';
 
         appendMsg('me', text);
+
+        // Trả lời tức thì 0ms cho các nút chọn nhanh phổ biến và vẫn lưu ngầm vào lịch sử chat
+        var instant = getInstantQuickReply(text);
+        if (instant) {
+            appendMsg('bot', instant);
+            send(text).catch(function () { });
+            return;
+        }
+
         var bubble = appendMsg('bot', 'Linh đang soạn tin...');
         var reply = '';
         try {
