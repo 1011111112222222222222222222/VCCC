@@ -21,7 +21,7 @@
     <div class="catalog-toolbar">
         <div class="catalog-search-wrap" style="margin-left:auto">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M16 16l4 4" /></svg>
-            <input class="catalog-search" placeholder="@Ui.T("Tìm kiếm sầu riêng, xoài, thanh long...", "Search durian, mango, dragon fruit...")" value="@_search" @oninput="OnSearchInput" />
+            <input class="catalog-search" placeholder="@Ui.T("Tìm kiếm sầu riêng, xoài, thanh long...", "Search durian, mango, dragon fruit...")" @oninput="OnSearchInput" autocomplete="off" spellcheck="false" />
         </div>
     </div>
 
@@ -1515,7 +1515,7 @@
 
         try
         {
-            await Task.Delay(250, token);
+            await Task.Delay(350, token);
             await LoadPageAsync(1);
         }
         catch (TaskCanceledException)
