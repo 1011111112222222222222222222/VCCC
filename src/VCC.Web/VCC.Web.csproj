@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <None Include="Components\Pages\OrderSuccess.razor" />
   </ItemGroup>
@@ -6,8 +6,7 @@
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\VCC.Api\VCC.Api.csproj" />
+    <ProjectReference Include="..\VCC.Api\VCC.Api.csproj" ExcludeAssets="contentFiles" />
     <ProjectReference Include="..\VCC.Contracts\VCC.Contracts.csproj" />
   </ItemGroup>
 </Project>
-
