@@ -1,4 +1,4 @@
-﻿@page "/admin/analytics"
+@page "/admin/analytics"
 
 <div class="vcc-analytics-top-nav" style="max-width:1200px; margin:16px auto 8px; padding:0 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
     <a href="/admin" data-enhance-nav="false" style="display:inline-flex !important; align-items:center !important; gap:8px !important; padding:10px 20px !important; border-radius:10px !important; background:linear-gradient(135deg, #16a34a, #15803d) !important; color:#ffffff !important; font-weight:700 !important; font-size:14px !important; text-decoration:none !important; box-shadow:0 4px 12px rgba(21,128,61,0.25) !important;">
@@ -111,6 +111,122 @@
                     }
                 </tbody>
             </table>
+        }
+    </div>
+
+    @* Bảng nhật ký từng lượt truy cập thời gian thực *@
+    <div class="table-card" style="margin-top: 22px;">
+        <div style="padding: 14px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f8fafc;">
+            <div>
+                <strong style="font-size: 15px; color: #0f172a;">🕒 Nhật ký truy cập chi tiết (50 lượt gần nhất)</strong>
+                <div style="font-size: 12.5px; color: #64748b;">Tự động cập nhật mỗi 5 giây theo giờ Việt Nam (GMT+7)</div>
+            </div>
+            <span style="font-size: 12px; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 99px; font-weight: 600;">● Đang theo dõi trực tiếp</span>
+        </div>
+
+        @if (_recentVisits.Count == 0)
+        {
+            <div class="empty-state">Chưa ghi nhận lượt truy cập chi tiết nào.</div>
+        }
+        else
+        {
+            <div style="overflow-x: auto;">
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 155px;">Thời gian (GMT+7)</th>
+                            <th>Trang đã xem</th>
+                            <th style="width: 150px;">Mã khách</th>
+                            <th style="width: 185px;">Thiết bị / Trình duyệt</th>
+                            <th style="width: 130px;">Địa chỉ IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in _recentVisits)
+                        {
+                            var isJustNow = (DateTime.UtcNow.AddHours(7) - v.VisitedAtVn).TotalMinutes <= 2;
+                            <tr class="@(isJustNow ? "today-row" : "")">
+                                <td style="white-space: nowrap;">
+                                    <strong>@v.VisitedAtVn.ToString("HH:mm:ss")</strong>
+                                    <span style="color: #64748b; font-size: 12.5px;"> @v.VisitedAtVn.ToString("dd/MM")</span>
+                                    @if (isJustNow)
+                                    {
+                                        <span class="today-badge" style="background:#16a34a;">Mới</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="@v.Path" target="_blank" style="color: #0f4c81; font-weight: 600; text-decoration: none;">@v.Path</a>
+                                </td>
+                                <td style="font-family: monospace; font-size: 12.5px; color: #475569;">
+                                    @(v.VisitorId.Length > 10 ? v.VisitorId[..10] : v.VisitorId)
+                                </td>
+                                <td style="font-size: 13px; color: #334155;">@FormatDevice(v.UserAgent)</td>
+                                <td style="font-family: monospace; font-size: 12.5px; color: #64748b;">
+                                    @(string.IsNullOrWhiteSpace(v.IpAddress) ? "-" : v.IpAddress)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @* Bảng nhật ký từng lượt truy cập thời gian thực *@
+    <div class="table-card" style="margin-top: 22px;">
+        <div style="padding: 14px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f8fafc;">
+            <div>
+                <strong style="font-size: 15px; color: #0f172a;">🕒 Nhật ký truy cập chi tiết (50 lượt gần nhất)</strong>
+                <div style="font-size: 12.5px; color: #64748b;">Tự động cập nhật mỗi 5 giây theo giờ Việt Nam (GMT+7)</div>
+            </div>
+            <span style="font-size: 12px; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 99px; font-weight: 600;">● Đang theo dõi trực tiếp</span>
+        </div>
+
+        @if (_recentVisits.Count == 0)
+        {
+            <div class="empty-state">Chưa ghi nhận lượt truy cập chi tiết nào.</div>
+        }
+        else
+        {
+            <div style="overflow-x: auto;">
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 155px;">Thời gian (GMT+7)</th>
+                            <th>Trang đã xem</th>
+                            <th style="width: 150px;">Mã khách</th>
+                            <th style="width: 185px;">Thiết bị / Trình duyệt</th>
+                            <th style="width: 130px;">Địa chỉ IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in _recentVisits)
+                        {
+                            var isJustNow = (DateTime.UtcNow.AddHours(7) - v.VisitedAtVn).TotalMinutes <= 2;
+                            <tr class="@(isJustNow ? "today-row" : "")">
+                                <td style="white-space: nowrap;">
+                                    <strong>@v.VisitedAtVn.ToString("HH:mm:ss")</strong>
+                                    <span style="color: #64748b; font-size: 12.5px;"> @v.VisitedAtVn.ToString("dd/MM")</span>
+                                    @if (isJustNow)
+                                    {
+                                        <span class="today-badge" style="background:#16a34a;">Mới</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="@v.Path" target="_blank" style="color: #0f4c81; font-weight: 600; text-decoration: none;">@v.Path</a>
+                                </td>
+                                <td style="font-family: monospace; font-size: 12.5px; color: #475569;">
+                                    @(v.VisitorId.Length > 10 ? v.VisitorId[..10] : v.VisitorId)
+                                </td>
+                                <td style="font-size: 13px; color: #334155;">@FormatDevice(v.UserAgent)</td>
+                                <td style="font-family: monospace; font-size: 12.5px; color: #64748b;">
+                                    @(string.IsNullOrWhiteSpace(v.IpAddress) ? "-" : v.IpAddress)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         }
     </div>
 </div>
@@ -297,6 +413,7 @@
 
 @code {
     private List<DailyStatDto> _stats = new();
+    private List<RecentVisitDto> _recentVisits = new();
     private int _days = 14;
     private bool _loading = true;
     private PeriodicTimer? _timer;
@@ -373,7 +490,7 @@
     private void StartAutoRefresh()
     {
         _cts = new CancellationTokenSource();
-        _timer = new PeriodicTimer(TimeSpan.FromSeconds(30)); // Cập nhật mỗi 2 giây
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(5)); // Cập nhật mỗi 2 giây
 
         _ = Task.Run(async () =>
         {
@@ -392,7 +509,24 @@
         });
     }
 
-    public void Dispose()
+    private static string FormatDevice(string? ua)
+{
+if (string.IsNullOrWhiteSpace(ua)) return "Không rõ";
+var s = ua.ToLowerInvariant();
+var os = s.Contains("iphone") || s.Contains("ipad") ? "iOS"
+: s.Contains("android") ? "Android"
+: s.Contains("windows") ? "Windows"
+: s.Contains("mac os") ? "macOS"
+: s.Contains("linux") ? "Linux" : "Khác";
+var browser = s.Contains("zalo") ? "Zalo"
+: s.Contains("fban") || s.Contains("fbav") ? "Facebook"
+: s.Contains("edg/") ? "Edge"
+: s.Contains("chrome") && !s.Contains("edg/") ? "Chrome"
+: s.Contains("safari") && !s.Contains("chrome") ? "Safari"
+: s.Contains("firefox") ? "Firefox" : "Web";
+return $"{os} • {browser}";
+}
+public void Dispose()
     {
         _cts?.Cancel();
         _timer?.Dispose();

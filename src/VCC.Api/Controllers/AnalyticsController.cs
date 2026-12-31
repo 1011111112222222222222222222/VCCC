@@ -67,6 +67,42 @@ public class AnalyticsController(
         }
     }
 
+        [HttpGet("recent")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Recent([FromQuery] int take = 50)
+    {
+        try
+        {
+            if (take <= 0 || take > 200) take = 50;
+            var cacheKey = $"vcc_analytics_recent_{take}";
+            if (cache.TryGetValue(cacheKey, out List<RecentVisitDto>? cached) && cached != null)
+                return Ok(cached);
+
+            var rows = await db.PageViews
+                .AsNoTracking()
+                .OrderByDescending(x => x.CreatedAt)
+                .Take(take)
+                .Select(x => new RecentVisitDto
+                {
+                    Id = x.Id,
+                    VisitorId = x.VisitorId,
+                    Path = x.Path,
+                    IpAddress = x.IpAddress ?? "",
+                    UserAgent = x.UserAgent ?? "",
+                    VisitedAtVn = x.CreatedAt.AddHours(7)
+                })
+                .ToListAsync();
+
+            cache.Set(cacheKey, rows, TimeSpan.FromSeconds(10));
+            return Ok(rows);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[API RECENT VISITS ERROR] {ex.Message}");
+            return Ok(new List<RecentVisitDto>());
+        }
+    }
+
     [HttpGet("daily")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Daily([FromQuery] int days = 14)
@@ -409,3 +445,5 @@ public class DailyStatDto { public DateTime Date { get; set; } public int TotalV
 public class ChatSessionDto { public string SessionId { get; set; } = ""; public string CustomerName { get; set; } = ""; public string CustomerPhone { get; set; } = ""; public string LastMessage { get; set; } = ""; public DateTime LastTime { get; set; } public int UnreadCount { get; set; } }
 public class ChatMsgDto { public string Sender { get; set; } = ""; public string Message { get; set; } = ""; public DateTime CreatedAt { get; set; } }
 
+
+public class RecentVisitDto { public string Id { get; set; } = ""; public string VisitorId { get; set; } = ""; public string Path { get; set; } = ""; public string IpAddress { get; set; } = ""; public string UserAgent { get; set; } = ""; public DateTime VisitedAtVn { get; set; } }

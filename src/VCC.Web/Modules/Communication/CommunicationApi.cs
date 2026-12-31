@@ -16,6 +16,9 @@ public class CommunicationApi(HttpClient http, AuthSession session) : ApiClientB
     public Task<ApiResult<object>> TrackVisitAsync(string visitorId, string path) =>
         PostAsync<object>("api/analytics/track", new { VisitorId = visitorId, Path = path });
 
+    public Task<ApiResult<List<RecentVisitDto>>> RecentVisitsAsync(int take = 50) =>
+        GetAsync<List<RecentVisitDto>>($"api/analytics/recent?take={take}");
+
     public Task<ApiResult<List<DailyStatDto>>> DailyStatsAsync(int days = 14) =>
         GetAsync<List<DailyStatDto>>($"api/analytics/daily?days={days}");
 
@@ -27,6 +30,8 @@ public class CommunicationApi(HttpClient http, AuthSession session) : ApiClientB
 
     public Task<ApiResult<List<ChatMsgDto>>> ChatMessagesAsync(string sessionId) =>
         GetAsync<List<ChatMsgDto>>($"api/analytics/chat/{Uri.EscapeDataString(sessionId)}");
+
+    public class RecentVisitDto { public string Id { get; set; } = ""; public string VisitorId { get; set; } = ""; public string Path { get; set; } = ""; public string IpAddress { get; set; } = ""; public string UserAgent { get; set; } = ""; public DateTime VisitedAtVn { get; set; } }
 
     public class DailyStatDto
     {
