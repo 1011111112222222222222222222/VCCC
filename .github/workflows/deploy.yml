@@ -19,7 +19,7 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Publish project
-        run: dotnet publish src/VCC.Web/VCC.Web.csproj -c Release -o ./publish
+        run: dotnet publish src/VCC.Web/VCC.Web.csproj -c Release -o ./publish -p:ErrorOnDuplicatePublishOutputFiles=false
 
       - name: Sync files to Plesk via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
