@@ -126,7 +126,7 @@
                                     <img class="vcc-admin-product-thumb"
                                          src="@thumb"
                                          alt="@p.TitleVi"
-                                         loading="lazy" decoding="async" />
+                                         loading="lazy" decoding="async" style="width:56px;height:56px;object-fit:cover;border-radius:8px;background:#f3f4f6;" />
                                 }
                                 else
                                 {
@@ -612,7 +612,7 @@
                         <div class="vcc-pm-detail-gallery">
                             @foreach (var img in v.Images)
                             {
-                                <img src="@img" alt="@v.TitleVi" loading="lazy" decoding="async" />
+                                <img src="@img" alt="@v.TitleVi" loading="lazy" decoding="async" style="width:56px;height:56px;object-fit:cover;border-radius:8px;background:#f3f4f6;" />
                             }
                         </div>
                     }
@@ -2642,3 +2642,8 @@
         }
     }, 4000);
 </script>
+
+<style id="vcc-import-opt">
+    table tbody tr { content-visibility: auto; contain-intrinsic-size: 72px; }
+    table img { will-change: transform; image-rendering: -webkit-optimize-contrast; }
+</style>
