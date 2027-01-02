@@ -307,4 +307,82 @@ app.MapMethods("/admin-api/content/settings", new[] { "GET", "PUT" }, async (Htt
         return Results.Problem(detail: ex.Message, statusCode: 500);
     }
 }).DisableAntiforgery();
+
+// Tự động tối ưu toàn bộ ảnh nặng trong Database ngay khi ứng dụng khởi động (chạy ngầm không làm chậm startup)
+_ = Task.Run(async () =>
+{
+    await Task.Delay(3000);
+    try
+    {
+        var connStr = app.Configuration.GetConnectionString("VccDb") ?? app.Configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrEmpty(connStr)) return;
+
+        using var conn = new Microsoft.Data.SqlClient.SqlConnection(connStr);
+        await conn.OpenAsync();
+
+        var tablesAndCols = new List<(string Table, string Col)>();
+        using (var cmdSchema = new Microsoft.Data.SqlClient.SqlCommand("SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE DATA_TYPE IN ('nvarchar','varchar','text','ntext') AND TABLE_NAME NOT LIKE '__EF%'", conn))
+        using (var r = await cmdSchema.ExecuteReaderAsync())
+        {
+            while (await r.ReadAsync()) tablesAndCols.Add((r.GetString(0), r.GetString(1)));
+        }
+
+        var encoder = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders().First(c => c.MimeType == "image/jpeg");
+        var encParams = new System.Drawing.Imaging.EncoderParameters(1);
+        encParams.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 75L);
+
+        foreach (var tc in tablesAndCols)
+        {
+            try
+            {
+                var items = new List<(object Id, string Img)>();
+                using (var cmdSel = new Microsoft.Data.SqlClient.SqlCommand($"SELECT Id, [{tc.Col}] FROM [{tc.Table}] WHERE [{tc.Col}] LIKE 'data:image/%' AND LEN([{tc.Col}]) > 45000", conn))
+                using (var r = await cmdSel.ExecuteReaderAsync())
+                {
+                    while (await r.ReadAsync()) items.Add((r.GetValue(0), r.GetString(1)));
+                }
+
+                foreach (var item in items)
+                {
+                    try
+                    {
+                        var base64 = item.Img.Substring(item.Img.IndexOf(',') + 1);
+                        var bytes = Convert.FromBase64String(base64);
+                        using var msIn = new System.IO.MemoryStream(bytes);
+                        using var srcImg = System.Drawing.Image.FromStream(msIn);
+
+                        int maxDim = 450;
+                        double ratio = Math.Min((double)maxDim / srcImg.Width, (double)maxDim / srcImg.Height);
+                        if (ratio > 1) ratio = 1;
+                        int w = Math.Max(1, (int)(srcImg.Width * ratio));
+                        int h = Math.Max(1, (int)(srcImg.Height * ratio));
+
+                        using var bmp = new System.Drawing.Bitmap(w, h);
+                        using (var g = System.Drawing.Graphics.FromImage(bmp))
+                        {
+                            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            g.DrawImage(srcImg, 0, 0, w, h);
+                        }
+
+                        using var msOut = new System.IO.MemoryStream();
+                        bmp.Save(msOut, encoder, encParams);
+                        var newData = "data:image/jpeg;base64," + Convert.ToBase64String(msOut.ToArray());
+
+                        if (newData.Length < item.Img.Length)
+                        {
+                            using var cmdUpd = new Microsoft.Data.SqlClient.SqlCommand($"UPDATE [{tc.Table}] SET [{tc.Col}] = @img WHERE Id = @id", conn);
+                            cmdUpd.Parameters.AddWithValue("@img", newData);
+                            cmdUpd.Parameters.AddWithValue("@id", item.Id);
+                            await cmdUpd.ExecuteNonQueryAsync();
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+    }
+    catch { }
+});
+
 app.Run();
