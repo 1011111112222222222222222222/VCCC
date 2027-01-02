@@ -40,6 +40,12 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
+            **/appsettings.json
+            **/appsettings.*.json
+            **/web.config
+          exclude: |
+            **/.git*
+            **/.git*/**
             **/node_modules/**
             appsettings*.json
             logs/**
