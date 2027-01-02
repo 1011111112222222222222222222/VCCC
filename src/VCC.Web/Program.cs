@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -18,6 +18,11 @@ using VCC.Web.Services;
 using VCC.Application;
 using VCC.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = new[] { "application/json", "text/plain", "application/javascript", "text/html" };
+});
 
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<VCC.Application.Common.Performance.ICatalogMemoryCache, VCC.Application.Common.Performance.CatalogMemoryCache>();
@@ -104,6 +109,8 @@ builder.Services.AddControllers()
     .AddApplicationPart(typeof(ExceptionMiddleware).Assembly);
 builder.Services.AddHttpClient("ChatbotClient", c => c.Timeout = TimeSpan.FromSeconds(12));
 var app = builder.Build();
+app.UseStaticFiles();
+app.UseResponseCompression();
 app.UseWebSockets();
 var fwdOpts = new ForwardedHeadersOptions
 {
@@ -112,8 +119,6 @@ var fwdOpts = new ForwardedHeadersOptions
 fwdOpts.KnownNetworks.Clear();
 fwdOpts.KnownProxies.Clear();
 app.UseForwardedHeaders(fwdOpts);
-app.UseResponseCompression();
-
 app.UseImageOptimization(); // thu nhỏ ảnh khi URL có ?width=
 VCC.Web.ProductImages.UseProductImages(app);
 app.UseStaticFiles(new StaticFileOptions
