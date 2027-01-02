@@ -24,6 +24,11 @@ jobs:
       - name: Publish project
         run: dotnet publish src/VCC.Web/VCC.Web.csproj -c Release -o ./publish
 
+      - name: Stop app
+        run: |
+          "Updating..." | Set-Content app_offline.htm
+          curl.exe --fail -T app_offline.htm --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}/httpdocs/app_offline.htm"
+
       - name: Sync files to Plesk via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -32,3 +37,13 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./publish/
           server-dir: /httpdocs/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            appsettings*.json
+            logs/**
+
+      - name: Start app
+        if: always()
+        run: curl.exe --fail --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}/" -Q "DELE httpdocs/app_offline.htm"

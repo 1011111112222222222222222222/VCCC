@@ -1,0 +1,146 @@
+@page "/admin/messages"
+@layout AdminLayout
+@inject CommunicationApi Api
+
+<h1>Tin nhắn liên hệ</h1>
+<Alert Error="@_error" />
+<select class="input" @bind="_status" @bind:after="Reload">
+    <option value="">Tất cả</option><option value="unread">Chưa đọc</option><option value="read">Đã đọc</option>
+    <option value="replied">Đã phản hồi</option><option value="archived">Lưu trữ</option>
+</select>
+
+@foreach (var m in _items)
+{
+    <div class="card @(m.Status == "unread" ? "unread" : "")">
+        <div class="row between">
+            <b>@m.Name</b><small>@UiState.Date(m.CreatedAt) · <span class="pill @m.Status">@m.Status</span></small>
+        </div>
+        <small>✉ @m.Email @(string.IsNullOrEmpty(m.Phone) ? "" : $"· 📞 {m.Phone}") @(string.IsNullOrEmpty(m.Company) ? "" : $"· {m.Company}")</small>
+        @if (!string.IsNullOrEmpty(m.Subject)) { <p><b>@m.Subject</b></p> }
+        <p class="pre">@m.Message</p>
+        <div class="row gap">
+            <button class="btn sm" @onclick='() => Set(m, "read")'>Đã đọc</button>
+            <button class="btn sm" @onclick='() => Set(m, "replied")'>Đã phản hồi</button>
+            <button class="btn sm" @onclick='() => Set(m, "archived")'>Lưu trữ</button>
+            <a class="btn sm" href="mailto:@m.Email?subject=Re: @m.Subject">Trả lời</a>
+        </div>
+    </div>
+}
+<Pager Page="_page" TotalPages="_totalPages" OnPage="GoTo" />
+
+
+@* === CRUD_ABOUT_CONTACT_BLOCK START === *@
+<div class="card mt-4 shadow-sm border-primary">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Quản lý Menu: Về chúng tôi & Liên hệ (CRUD)</h5>
+        <button type="button" class="btn btn-sm btn-light" @onclick="AddMenuNavItem">+ Thêm mục mới</button>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 180px;">Nhóm Menu</th>
+                        <th>Tên hiển thị</th>
+                        <th>Đường dẫn (URL)</th>
+                        <th style="width: 100px;">Thứ tự</th>
+                        <th style="width: 100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in CustomNavItems)
+                    {
+                        <tr>
+                            <td>
+                                <select class="form-select form-select-sm" @bind="item.Group">
+                                    <option value="AboutUs">Về chúng tôi</option>
+                                    <option value="Contact">Liên hệ</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" @bind="item.Title" placeholder="VD: Lịch sử hình thành" />
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" @bind="item.Url" placeholder="VD: /ve-chung-toi/lich-su" />
+                            </td>
+                            <td>
+                                <input type="number" class="form-control form-control-sm" @bind="item.Order" />
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-danger" @onclick="() => RemoveMenuNavItem(item)">Xóa</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="text-end mt-2">
+            <button type="button" class="btn btn-success" @onclick="SaveCustomNavItems">Lưu thay đổi Menu</button>
+        </div>
+    </div>
+</div>
+@* === CRUD_ABOUT_CONTACT_BLOCK END === *@
+
+@code {
+
+    // === CRUD_ABOUT_CONTACT_LOGIC START ===
+    public class CustomNavMenuItem
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Group { get; set; } = "AboutUs";
+        public string Title { get; set; } = "";
+        public string Url { get; set; } = "";
+        public int Order { get; set; } = 1;
+    }
+
+    private List<CustomNavMenuItem> CustomNavItems { get; set; } = new()
+    {
+        new CustomNavMenuItem { Group = "AboutUs", Title = "Giới thiệu chung", Url = "/ve-chung-toi", Order = 1 },
+        new CustomNavMenuItem { Group = "Contact", Title = "Liên hệ", Url = "/lien-he", Order = 1 }
+    };
+
+    private void AddMenuNavItem()
+    {
+        CustomNavItems.Add(new CustomNavMenuItem { Order = CustomNavItems.Count + 1 });
+    }
+
+    private void RemoveMenuNavItem(CustomNavMenuItem item)
+    {
+        CustomNavItems.Remove(item);
+    }
+
+    private async Task SaveCustomNavItems()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+    // === CRUD_ABOUT_CONTACT_LOGIC END ===
+    private List<ContactMessageDto> _items = new(); private string? _status, _error; private int _page = 1, _totalPages;
+
+    protected override async Task OnInitializedAsync() => await Load();
+    private async Task Reload() { _page = 1; await Load(); }
+    private async Task GoTo(int p) { _page = p; await Load(); }
+
+    private async Task Load()
+    {
+        var r = await Api.MessagesAsync(_status, _page, 20);
+        if (r.Ok && r.Data is { } d) { _items = d.Items; _totalPages = d.TotalPages; _error = null; } else _error = r.Error;
+    }
+
+    private async Task Set(ContactMessageDto m, string status)
+    {
+        var r = await Api.SetMessageStatusAsync(m.Id, status);
+        if (r.Ok) await Load(); else _error = r.Error;
+    }
+}
+
+<script id="vcc-admin-loading-guard">
+    setTimeout(function () {
+        // Nếu sau 4 giây vẫn kẹt màn hình Đang tải thì tự động reload hoặc mở lại kết nối
+        if (document.body && document.body.innerText.includes('Đang tải...')) {
+            console.warn('Admin loading timeout - forcing Blazor reconnect');
+            if (window.Blazor && typeof window.Blazor.reconnect === 'function') {
+                window.Blazor.reconnect();
+            }
+        }
+    }, 4000);
+</script>

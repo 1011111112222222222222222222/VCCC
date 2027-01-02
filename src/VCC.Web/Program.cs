@@ -1,8 +1,13 @@
-using System.IO.Compression;
-using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.IdentityModel.Tokens;
+using System.IO.Compression;
 using System.Reflection;
+using System.Text;
+using VCC.Api.Middleware;
+using VCC.Infrastructure;
 using VCC.Web.Components;
 using VCC.Web.Modules.Catalog;
 using VCC.Web.Modules.Communication;
@@ -10,7 +15,8 @@ using VCC.Web.Modules.Content;
 using VCC.Web.Modules.Identity;
 using VCC.Web.Modules.Sales;
 using VCC.Web.Services;
-
+using VCC.Application;
+using VCC.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddMemoryCache();
@@ -67,7 +73,36 @@ foreach (var clientType in apiClients)
 builder.Services.AddScoped(typeof(CartState));
 builder.Services.AddScoped(typeof(SiteContentState));
 builder.Services.AddSingleton(typeof(CatalogState));
+var cfg = builder.Configuration;
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(cfg);
 
+var jwtKey = cfg["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+    throw new InvalidOperationException("Jwt:Key is missing");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = cfg["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = cfg["Jwt:Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddControllers()
+    .AddApplicationPart(typeof(ExceptionMiddleware).Assembly);
+builder.Services.AddHttpClient("ChatbotClient", c => c.Timeout = TimeSpan.FromSeconds(12));
 var app = builder.Build();
 app.UseWebSockets();
 var fwdOpts = new ForwardedHeadersOptions
@@ -89,9 +124,14 @@ app.UseStaticFiles(new StaticFileOptions
         ctx.Context.Response.Headers["Cache-Control"] = $"public,max-age={durationInSeconds}";
     }
 });
+app.UseWhen(c => c.Request.Path.StartsWithSegments("/api"),
+    b => b.UseMiddleware<ExceptionMiddleware>());
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
-
-var mapMethod = typeof(RazorComponentsEndpointRouteBuilderExtensions)
+app.MapControllers();
+app.MapGet("/api/health", async (VccReadDbContext db) =>
+    Results.Ok(new { database = await db.Database.CanConnectAsync() })); var mapMethod = typeof(RazorComponentsEndpointRouteBuilderExtensions)
     .GetMethod(nameof(RazorComponentsEndpointRouteBuilderExtensions.MapRazorComponents), BindingFlags.Public | BindingFlags.Static)!
     .MakeGenericMethod(typeof(App));
 
@@ -236,15 +276,6 @@ app.Map("/admin-api/products/proxy", async (HttpContext ctx, IHttpClientFactory 
     return await ForwardToApi(ctx, factory, new HttpMethod(method), path, string.IsNullOrEmpty(body) ? null : body);
 }).DisableAntiforgery();
 
-// 2. Proxy cho /api/catalog/products và các route con (Sửa lỗi 404 trong App.razor dòng 207)
-app.Map("/api/catalog/products/{**catchAll}", async (HttpContext ctx, IHttpClientFactory factory) =>
-{
-    var path = ctx.Request.Path.Value?.TrimStart('/') + ctx.Request.QueryString;
-    using var reader = new StreamReader(ctx.Request.Body);
-    var body = await reader.ReadToEndAsync();
-    var isRead = HttpMethods.IsGet(ctx.Request.Method);
-    return await ForwardToApi(ctx, factory, new HttpMethod(ctx.Request.Method), path, string.IsNullOrEmpty(body) ? null : body, requireAuth: !isRead);
-}).DisableAntiforgery();
 
 // 3. Proxy dự phòng cho các request /api/analytics/... từ trang admin/analytics
 app.Map("/api/analytics/{**catchAll}", async (HttpContext ctx, IHttpClientFactory factory) =>

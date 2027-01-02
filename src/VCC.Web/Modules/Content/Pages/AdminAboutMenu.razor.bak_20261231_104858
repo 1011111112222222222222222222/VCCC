@@ -1,0 +1,244 @@
+@page "/admin/about-menu"
+@layout AdminLayout
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using VCC.Web.Services
+@using VCC.Web.Modules.Content
+@inject ContentApi Api
+@inject SiteContentState Site
+@inject IJSRuntime JS
+
+<style>
+    .vcc-menu-row, .vcc-menu-edit {
+        box-sizing: border-box !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #fff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 14px !important;
+    }
+    .vcc-menu-row { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; padding: 12px 16px !important; margin: 0 0 10px !important; }
+    .vcc-menu-row > b { line-height: 1.5 !important; }
+    .vcc-menu-row > button { margin: 0 !important; }
+    .vcc-menu-edit { display: grid !important; gap: 12px !important; padding: 18px !important; margin: 16px 0 0 !important; }
+</style>
+<section class="vcc-admin-page">
+    <h1>Mục con của “Về chúng tôi”</h1>
+    <p>Thêm, sửa, xóa, sắp xếp rồi bấm <b>Lưu</b>. Mục cha được giữ cố định.</p>
+
+    @if (_message is not null)
+    {
+        <p role="status"><b>@_message</b></p>
+    }
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+        <a class="vcc-admin-btn vcc-admin-btn-secondary" href="/admin/settings">← Nội dung website</a>
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" disabled="@(!_loaded)" @onclick="Add">＋ Thêm mục</button>
+        <button type="button" class="vcc-admin-btn vcc-admin-btn-primary" disabled="@(!_loaded || _busy)" @onclick="Save">@(_busy ? "Đang lưu..." : "Lưu")</button>
+    </div>
+
+    @foreach (var item in _items)
+    {
+        <div class="vcc-menu-row" @key="item.Id">
+            <b style="flex:1; min-width:160px;">@(string.IsNullOrWhiteSpace(item.NameVi) ? "(chưa đặt tên)" : item.NameVi) @(item.Visible ? "" : "(đang ẩn)")</b>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" title="Lên" @onclick="() => Move(item, -1)">↑</button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" title="Xuống" @onclick="() => Move(item, 1)">↓</button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" @onclick="() => _current = item">Sửa</button>
+            <button type="button" class="vcc-admin-btn vcc-admin-btn-secondary" @onclick="() => Delete(item)">Xóa</button>
+        </div>
+    }
+
+    @if (_current is { } c)
+    {
+        <div class="vcc-menu-edit" @key='"edit-" + c.Id'>
+            <label>Tên menu (Tiếng Việt)<input style="width:100%" @bind="c.NameVi" /></label>
+            <label>Tên menu (Tiếng Anh)<input style="width:100%" @bind="c.NameEn" /></label>
+            <label>Đường dẫn: /ve-chung-toi/...<input style="width:100%" @bind="c.Slug" placeholder="Để trống sẽ tự tạo từ tên" /></label>
+            <label><input type="checkbox" @bind="c.Visible" /> Hiện trên menu</label>
+            @if (!string.IsNullOrWhiteSpace(c.Link))
+            {
+                <p>Khi bài tiếng Việt còn trống, menu vẫn mở trang cũ <a href="@c.Link" target="_blank">@c.Link</a>.</p>
+            }
+            <div>
+                <b>Nội dung tiếng Việt</b>
+                <VCC.Web.Components.Shared.TiptapEditor @key='c.Id + "-vi"' Value="@c.HtmlVi" ValueChanged="@(v => c.HtmlVi = v ?? "")" />
+            </div>
+            <div>
+                <b>Nội dung tiếng Anh</b>
+                <VCC.Web.Components.Shared.TiptapEditor @key='c.Id + "-en"' Value="@c.HtmlEn" ValueChanged="@(v => c.HtmlEn = v ?? "")" />
+            </div>
+        </div>
+    }
+</section>
+
+
+@* === CRUD_ABOUT_CONTACT_BLOCK START === *@
+<div class="card mt-4 shadow-sm border-primary">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Quản lý Menu: Về chúng tôi & Liên hệ (CRUD)</h5>
+        <button type="button" class="btn btn-sm btn-light" @onclick="AddMenuNavItem">+ Thêm mục mới</button>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 180px;">Nhóm Menu</th>
+                        <th>Tên hiển thị</th>
+                        <th>Đường dẫn (URL)</th>
+                        <th style="width: 100px;">Thứ tự</th>
+                        <th style="width: 100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in CustomNavItems)
+                    {
+                        <tr>
+                            <td>
+                                <select class="form-select form-select-sm" @bind="item.Group">
+                                    <option value="AboutUs">Về chúng tôi</option>
+                                    <option value="Contact">Liên hệ</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" @bind="item.Title" placeholder="VD: Lịch sử hình thành" />
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" @bind="item.Url" placeholder="VD: /ve-chung-toi/lich-su" />
+                            </td>
+                            <td>
+                                <input type="number" class="form-control form-control-sm" @bind="item.Order" />
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-danger" @onclick="() => RemoveMenuNavItem(item)">Xóa</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="text-end mt-2">
+            <button type="button" class="btn btn-success" @onclick="SaveCustomNavItems">Lưu thay đổi Menu</button>
+        </div>
+    </div>
+</div>
+@* === CRUD_ABOUT_CONTACT_BLOCK END === *@
+
+@code {
+
+    // === CRUD_ABOUT_CONTACT_LOGIC START ===
+    public class CustomNavMenuItem
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Group { get; set; } = "AboutUs";
+        public string Title { get; set; } = "";
+        public string Url { get; set; } = "";
+        public int Order { get; set; } = 1;
+    }
+
+    private List<CustomNavMenuItem> CustomNavItems { get; set; } = new()
+    {
+        new CustomNavMenuItem { Group = "AboutUs", Title = "Giới thiệu chung", Url = "/ve-chung-toi", Order = 1 },
+        new CustomNavMenuItem { Group = "Contact", Title = "Liên hệ", Url = "/lien-he", Order = 1 }
+    };
+
+    private void AddMenuNavItem()
+    {
+        CustomNavItems.Add(new CustomNavMenuItem { Order = CustomNavItems.Count + 1 });
+    }
+
+    private void RemoveMenuNavItem(CustomNavMenuItem item)
+    {
+        CustomNavItems.Remove(item);
+    }
+
+    private async Task SaveCustomNavItems()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+    // === CRUD_ABOUT_CONTACT_LOGIC END ===
+    [Parameter] public EventCallback<string> OnSaved { get; set; }
+    private List<AboutItem> _items = new();
+    private AboutItem? _current;
+    private string? _message;
+    private bool _loaded, _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var content = await ReadAsync();
+        if (content is null) return;
+        _items = AboutMenu.Parse(content[AboutMenu.Key]?.ToString());
+        _loaded = true;
+    }
+
+    private async Task<JsonObject?> ReadAsync()
+    {
+        var r = await Api.GetAsync();
+        if (!r.Ok || r.Data is null) { _message = r.Error; return null; }
+        try { return JsonNode.Parse(r.Data.Content) as JsonObject ?? new(); }
+        catch (JsonException) { _message = "Nội dung đang lưu không phải JSON hợp lệ."; return null; }
+    }
+
+    private void Add()
+    {
+        _current = new AboutItem();
+        _items.Add(_current);
+    }
+
+    private void Move(AboutItem item, int step)
+    {
+        var from = _items.IndexOf(item);
+        var to = from + step;
+        if (from < 0 || to < 0 || to >= _items.Count) return;
+        (_items[from], _items[to]) = (_items[to], _items[from]);
+    }
+
+    private async Task Delete(AboutItem item)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Xóa mục “{item.NameVi}”?")) return;
+        _items.Remove(item);
+        if (_current == item) _current = null;
+        _message = "Đã xóa khỏi danh sách, bấm Lưu để áp dụng.";
+    }
+
+    private async Task Save()
+    {
+        if (_items.Any(x => string.IsNullOrWhiteSpace(x.NameVi))) { _message = "Mục nào cũng cần tên tiếng Việt."; return; }
+
+        var used = new HashSet<string>();
+        foreach (var item in _items)
+        {
+            var slug = AboutMenu.Slugify(string.IsNullOrWhiteSpace(item.Slug) ? item.NameVi : item.Slug);
+            if (slug.Length == 0) slug = "muc";
+            var unique = slug;
+            for (var i = 2; !used.Add(unique); i++) unique = $"{slug}-{i}";
+            item.Slug = unique;
+        }
+
+        _busy = true;
+        try
+        {
+            // Doc lai ban moi nhat, chi thay phan menu
+            var content = await ReadAsync();
+            if (content is null) return;
+            content[AboutMenu.Key] = JsonSerializer.Serialize(_items);
+            var r = await Api.UpdateAsync(content.ToJsonString());
+            if (r.Ok) { await OnSaved.InvokeAsync(JsonSerializer.Serialize(_items)); await Site.EnsureAsync(force: true); _message = "Đã lưu."; }
+            else _message = r.Error;
+        }
+        finally { _busy = false; }
+    }
+}
+<script id="vcc-admin-loading-guard">
+    setTimeout(function () {
+        // Nếu sau 4 giây vẫn kẹt màn hình Đang tải thì tự động reload hoặc mở lại kết nối
+        if (document.body && document.body.innerText.includes('Đang tải...')) {
+            console.warn('Admin loading timeout - forcing Blazor reconnect');
+            if (window.Blazor && typeof window.Blazor.reconnect === 'function') {
+                window.Blazor.reconnect();
+            }
+        }
+    }, 4000);
+</script>
